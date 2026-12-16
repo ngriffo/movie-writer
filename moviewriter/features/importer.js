@@ -575,13 +575,8 @@ async function parseAny(name, bytes, baseParse){
     else throw new Error('unsupported file type');
   }
   if(!res.blocks.length) throw new Error('no script content found');
-  if(['fdx','fountain'].includes(kind) && root.MW?.coverDesigner && !res.extra?.pageLocks){
-    const start=res.blocks.findIndex(b=>b.t==='scene' && b.x.trim() && !/^(?:TITLE|FADE IN)\s*:\s*$/i.test(b.x.trim()));
-    if(start>0){
-      const cover=root.MW.coverDesigner;
-      res.title.layoutPages=[...cover.pages(res.title),...cover.openingPages(res.blocks.splice(0,start))];
-    }
-  }
+  // Title pages come only from the file's own title page section. Everything in the script body, including a cold open,
+  // "FADE IN:" or an epigraph before the first scene heading, stays in the script and is paginated from page 1.
   res.summary = summarize(res);
   res.hash = hashBlocks(res.blocks);
   if(['Final Draft','Fountain'].includes(res.format))res.hash+=':'+hashBlocks([{t:'title',x:JSON.stringify(res.title)}]);

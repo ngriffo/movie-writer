@@ -1023,7 +1023,6 @@ function openScript(id){
   if(state.id) saveNow();
   const l = lib(); const d = l[id]; if(!d) return;
   updateSampleContact(d);
-  MW.coverDesigner?.prepare(d);
   state.id = id; state.name = d.name || 'Untitled'; state.title = d.title || {}; state.extra = d.extra || {};
   $('#docName').value = state.name; renderTitle();
   load(d.blocks); undo = []; redo = []; commit();
