@@ -394,8 +394,13 @@ function parseFdx(xml){
     return {src:'data:image/'+mime+';base64,'+btoa(parts.join('')),width:width/scale,height:height/scale,...(scale!==1?{scale}:{})};
   }
   const revisions=new Map(findAll(fd,'Revision').map(n=>[n.a.ID,n.a.Name]));
+  // Final Draft outline elements (Outline 1-3, Summary, Sequence, Note) do not print: keep them as notes on the next element
+  let outlineNotes = [];
+  const noteText = n => findAll(n, 'Text').map(textIn).join('').trim();
   const push = (p, dual) => {
-    const type = TYPE_OF[(p.a.Type || 'Action').toLowerCase()] || 'action';
+    const kind = (p.a.Type || 'Action').toLowerCase();
+    if(/^(outline \d|summary|sequence|note)$/.test(kind)){ const txt = fdxRuns(p).x.trim(); if(txt) outlineNotes.push(txt); return; }
+    const type = TYPE_OF[kind] || 'action';
     const {x, r} = fdxRuns(p);
     const pictures=kids(p,'Picture');
     if(pictures.length){
@@ -429,6 +434,10 @@ function parseFdx(xml){
     if(dual && type === 'character' && dual.seen++ === 1) b.m.dual = true;
     const sp = kid(p, 'SceneProperties');
     if(sp){ const syn = find(sp, 'Paragraph'); if(sp.a.Title) b.m.synopsis = sp.a.Title; if(syn){ const s = textIn(syn).trim(); if(s) b.m.synopsis = (b.m.synopsis ? b.m.synopsis + '. ' : '') + s; } }
+    // notes Final Draft stores inline in the paragraph, plus any outline text waiting for an element
+    const inline = kids(p, 'ScriptNote').map(noteText).filter(Boolean);
+    const notes = [...outlineNotes, ...inline]; outlineNotes = [];
+    if(notes.length){ b.m.notes = notes.map(note); stats.notes += notes.length; }
     stats.runs += r.length;
     blocks.push(finish(b));
   };
@@ -437,6 +446,8 @@ function parseFdx(xml){
     if(dd){ const d = {seen: 0}; kids(dd, 'Paragraph').forEach(q => push(q, d)); return; }
     push(p);
   });
+  const tail = blocks[blocks.length - 1];
+  if(outlineNotes.length && tail){ tail.m = tail.m || {}; (tail.m.notes = tail.m.notes || []).push(...outlineNotes.map(note)); stats.notes += outlineNotes.length; }
   // script notes: attach to the paragraph whose text range contains them (by order), else to the first block
   const notesNode = kid(fd, 'ScriptNotes');
   if(notesNode) kids(notesNode, 'ScriptNote').forEach(n => {
