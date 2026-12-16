@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "Movie Writer",
+  "short_name": "Movie Writer",
+  "description": "Write, revise and organize screenplays.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#151617",
+  "theme_color": "#151617",
+  "icons": [
+    {"src": "/app-icons/192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/app-icons/512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

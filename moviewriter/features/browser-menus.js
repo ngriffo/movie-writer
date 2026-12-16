@@ -1,0 +1,99 @@
+(() => {
+  const mw = window.MW;
+  if (!mw || mw.NATIVE) return;
+  const bar = document.createElement('nav');
+  bar.className = 'browser-menubar';
+  bar.setAttribute('aria-label','Application menus');
+  const menu = document.createElement('div');
+  menu.className = 'browser-menu-popup';
+  menu.setAttribute('role','menu');
+  menu.hidden = true;
+  document.body.append(bar,menu);
+  let active, selection, titleContext;
+  const act = (label, key) => [label, () => mw.ACTIONS[key]()];
+  const command = label => [label, () => mw.runCommand(label)];
+  const group = name => mw.commandList().filter(c=>c.group.toLowerCase()===name).map(c=>command(c.label));
+  mw.addCommand('Import Folder…',()=>{
+    const input=document.createElement('input');
+    input.type='file';input.webkitdirectory=true;input.multiple=true;
+    input.onchange=()=>{
+      const files=Array.from(input.files).filter(f=>/\.(moviewriter|fountain|fdx|fadein|highland|spmd|md|txt)$/i.test(f.name));
+      if(files.length)mw.importFiles(files);else mw.toast('No supported script files in this folder.');
+    };
+    input.click();
+  },'','File');
+  const menus = {
+    File: () => [act('New Script','new'),act('Library…','library'),act('Import Scripts…','import'),command('Import Folder…'),
+      act('Save','save'),['Save As…',()=>mw.saveProject(true)],act('Export Fountain…','exportFountain'),act('Export Final Draft…','exportFdx'),
+      act('Title Page…','titlepage'),command('Use Original PDF Page Breaks…'),command('Compare with Original PDF…'),['Print in color',()=>mw.setOpt('printColors',!mw.state.opts.printColors),!!mw.state.opts.printColors],act('Print / Export PDF…','print')],
+    Edit: () => [['Undo',()=>titleContext?mw.coverDesigner.undoTitle():mw.doUndo()],['Redo',()=>titleContext?mw.coverDesigner.undoTitle(true):mw.doRedo()],['Select All Script Text',()=>{
+      const range=document.createRange();range.selectNodeContents(mw.ed);const s=getSelection();s.removeAllRanges();s.addRange(range);
+    }],command('Find & replace')],
+    Format: () => [act('Title Page…','titlepage'),...[
+      ['Bold scene headings','plainHeadings',true],['Underline scene headings','underlineHeadings',false],['Scene numbers','numbers',false]
+    ].map(([name,key,invert])=>[(Boolean(mw.state.opts[key])!==invert?'✓ ':'')+name,()=>mw.setOpt(key,!mw.state.opts[key])]),command('Insert picture…'),command('Format picture…'),...group('format')],
+    Script: () => group('elements').map(([label,fn])=>[label.replace(/^Element: /,''),fn]),
+    View: () => [['Insights',()=>mw.insights.open()],['Scene Board',()=>mw.board.open('cards')],
+      ...[['Color scene headings by time of day','sceneColors'],['Color character names','characterColors']].map(([name,key])=>[name,()=>mw.setOpt(key,!mw.state.opts[key]),!!mw.state.opts[key]]),
+      ['Workspace Settings…',()=>mw.workspaceSettings.open()],act('Search Commands…','palette'),
+      ['Separate Writing Pages',()=>mw.writingPages.choose(!mw.state.opts.writingPages)],...group('view')],
+    Tools: () => mw.commandList().map(c=>command(c.label)),
+    Help: () => [['Movie Writer Help',()=>document.getElementById('browser-help').click()],act('Keyboard Shortcuts','keys'),
+      ['Watch the walkthrough',()=>window.open('/watch','_blank','noopener')]]
+  };
+  function close(restore=false){
+    if (!active) return;
+    active.setAttribute('aria-expanded','false');
+    if(restore)active.focus();
+    active=null;menu.hidden=true;
+  }
+  function open(button){
+    close();
+    active=button;
+    button.setAttribute('aria-expanded','true');
+    menu.setAttribute('aria-label',button.textContent);
+    menu.replaceChildren();
+    for(const [label,run,checked] of menus[button.textContent]()){
+      const row=document.createElement('button');
+      row.type='button';row.textContent=checked?'✓ '+label:label;row.setAttribute('role',typeof checked==='boolean'?'menuitemcheckbox':'menuitem');
+      if(typeof checked==='boolean')row.setAttribute('aria-checked',String(checked));
+      row.onclick=()=>{
+        close();
+        if(selection && selection.commonAncestorContainer.isConnected){
+          mw.ed.focus({preventScroll:true});
+          const s=getSelection();s.removeAllRanges();s.addRange(selection);
+        }
+        run();
+      };
+      menu.append(row);
+    }
+    menu.hidden=false;
+    menu.scrollTop=0;
+    menu.style.left=Math.max(4,Math.min(button.getBoundingClientRect().left,innerWidth-menu.offsetWidth-4))+'px';
+    menu.querySelector('button')?.focus({preventScroll:true});
+  }
+  for(const name of Object.keys(menus)){
+    const button=document.createElement('button');
+    button.type='button';button.textContent=name;button.setAttribute('aria-haspopup','menu');
+    button.setAttribute('aria-expanded','false');
+    button.onpointerdown=()=>{
+      titleContext=Boolean(document.activeElement.closest('.title-flow,#title-inspector'));
+      const s=getSelection();selection=s?.rangeCount && mw.ed.contains(s.anchorNode) ? s.getRangeAt(0).cloneRange() : null;
+    };
+    button.onclick=()=>active===button ? close(true) : open(button);
+    button.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();open(button);}};
+    bar.append(button);
+  }
+  document.addEventListener('pointerdown',e=>{if(!bar.contains(e.target)&&!menu.contains(e.target))close();});
+  menu.onkeydown=e=>{
+    const row=document.activeElement;
+    if(e.key==='Escape'){e.preventDefault();close(true);}
+    else if(e.key==='Tab')close(true);
+    else if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      e.preventDefault();(e.key==='ArrowDown' ? row.nextElementSibling || menu.firstChild : row.previousElementSibling || menu.lastChild)?.focus();
+    }else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+      e.preventDefault();open(e.key==='ArrowRight' ? active.nextElementSibling || bar.firstChild : active.previousElementSibling || bar.lastChild);
+    }
+  };
+  window.addEventListener('resize',()=>close());
+})();

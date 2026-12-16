@@ -1,0 +1,17 @@
+@media screen {
+  .browser-menubar{position:fixed;inset:0 0 auto;z-index:50;height:28px;display:flex;align-items:center;gap:2px;padding:0 10px;color:var(--text);background:var(--panel-solid);border-bottom:1px solid var(--hair);overflow-x:auto}
+  .browser-menubar button,.browser-menu-popup button{background:transparent;color:var(--text);border:0;cursor:pointer;font:500 13px var(--sans);text-align:left;border-radius:4px}
+  .browser-menubar button{padding:3px 8px}
+  .browser-menubar button:hover,.browser-menubar button[aria-expanded=true],.browser-menu-popup button:is(:hover,:focus){background:var(--hover);outline:0}
+  .browser-menu-popup{position:fixed;z-index:51;top:27px;min-width:190px;max-width:calc(100vw - 8px);max-height:75dvh;overflow:auto;border:1px solid var(--hair2);border-radius:8px;padding:5px;background:var(--panel-solid);box-shadow:0 8px 25px #0003}
+  .browser-menu-popup button{display:block;width:100%;padding:6px 10px}
+  body:has(.browser-menubar) .top{top:34px}
+  body:has(.browser-menubar) :is(.rail,.floating-tools):not(.workspace-positioned){top:94px}
+  body:has(.browser-menubar) #main{scroll-padding-top:105px}
+  @media(max-width:600px){
+    .browser-menubar{gap:0;padding:0 3px}.browser-menubar button{padding:3px 6px}
+    body:has(.browser-menubar) :is(.rail,.floating-tools):not(.workspace-positioned){top:120px}
+    body:has(.browser-menubar) #main{padding-top:136px}
+  }
+}
+@media print{.browser-menubar,.browser-menu-popup{display:none!important}}

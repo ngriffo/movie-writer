@@ -1,0 +1,55 @@
+(() => {
+  const tabs = [...document.querySelectorAll('.document-tabs button')];
+  const welcome = document.getElementById('welcome-card');
+  const credit = document.getElementById('sample-credit');
+  const pageMode = document.querySelector('.writing-view');
+  const tools = document.querySelector('.top .tools');
+  const narrow = matchMedia('(max-width:600px)');
+  function placePageMode() {
+    if (narrow.matches) tools.append(pageMode);
+    else tools.before(pageMode);
+  }
+  narrow.addEventListener('change', placePageMode);
+  placePageMode();
+  const views = [() => { MW.board.close(); MW.insights.close(); }, () => MW.board.open(), () => MW.insights.open()];
+  tabs.forEach((tab, index) => {
+    tab.onclick = () => { views[index](); tab.focus(); };
+    tab.onkeydown = event => {
+      if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+      event.preventDefault();
+      const next = (index + (event.key === 'ArrowLeft' ? -1 : 1) + tabs.length) % tabs.length;
+      tabs[event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : next].click();
+    };
+  });
+  MW.on('document-view', view => {
+    tabs.forEach(tab => {
+      const active = tab.id === view + '-tab';
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+    });
+    document.getElementById('main').inert = view !== 'script';
+  });
+  MW.on('load', () => {
+    credit.hidden = MW.lib()[MW.state.id]?.source !== movieWriterDemo.source;
+    if (MW.NATIVE || !credit.hidden) return;
+    const url = new URL(location.href);
+    if (['penetration','valkaama'].includes(url.searchParams.get('sample'))) {
+      url.searchParams.delete('sample');
+      history.replaceState(history.state, '', url);
+    }
+  });
+  MW.on('document-ready', () => {
+    if (!MW.NATIVE && !welcome.open) welcome.showModal();
+  });
+  welcome.onclick = event => {
+    const button = event.target.closest('button');
+    if (!button && event.target !== welcome) return;
+    if (!button) {
+      const box = welcome.getBoundingClientRect();
+      if (event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom) return;
+    }
+    welcome.close();
+    if (button?.value === 'sample') MW.showSample(true);
+    if (button?.value === 'blank') { MW.insights.close(); MW.ACTIONS.new(); }
+  };
+})();

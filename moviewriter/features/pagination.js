@@ -207,7 +207,7 @@ function flowLayout(bl,opts = {}){
         const height=Math.max(1,Math.ceil(Math.max(...group.map(item=>item.picture.height))*scale/12));
         if(y && (e.b.hasAttribute('data-pb') || y+height>LINES))newPage();
         const rowY=y;
-        for(const item of group){y=rowY;put('action','',item.e.b,0,{picture:item.picture});}
+        for(const item of group){y=rowY;put('action','',item.e.b,0,{picture:item.picture,heightLines:height});}
         y=rowY+height+1;continue;
       }
     }
@@ -271,18 +271,19 @@ MW.paginate = (bl, layer) => {
     return {pageOf: r.pageOf, pages: Math.max(1, r.pages.length)};
   } catch(err){
     console.error('[pagination]', err);
-    return fallback(bl);
+    last = null; return fallback(bl);
   }
 };
 
 /* ---------- page rendering (shared by page view and print) ---------- */
 const el = (tag, cls, txt) => { const d = document.createElement(tag); if(cls) d.className = cls; if(txt != null) d.textContent = txt; return d; };
-function sheet(page, numbers){
+function sheet(page, numbers, colors){
   const s = el('div', 'pagination-sheet');
   if(page.n > 1) s.appendChild(el('div', 'pagination-num', (page.label || page.n) + '.'));
   const frag = document.createDocumentFragment();
   page.rows.forEach(r => {
     const d = el('div', 'pagination-r pagination-' + r.t);
+    if(colors?.has(r.b) && (r.t==='scene'||r.t==='character'))d.style.color=colors.get(r.b);
     if(r.picture){ const img=MW.pictureElement(r.pictureDisplay || r.picture);if(img) d.append(img); }
     else fillRow(d, r);
     const top = (TOP_IN + r.y / LPI).toFixed(4) + 'in';
@@ -327,8 +328,9 @@ function fillRow(d, r){
     d.appendChild(node);
   }
 }
-function titleSheet(t){
+function titleSheet(t,index=0){
   const s = el('div', 'pagination-sheet pagination-title');
+  if(MW.coverDesigner){ MW.coverDesigner.paint(s,MW.coverDesigner.pages(t)[index]); return s; }
   if(MW.drawCover(s,t)) return s;
   const c = el('div', 'pagination-tblock');
   c.appendChild(el('div', 'pagination-tt', (t.title || '').toUpperCase()));
@@ -341,17 +343,35 @@ function titleSheet(t){
   return s;
 }
 const numbersOn = () => document.body.classList.contains('numbers') || !!(MW.state.opts && MW.state.opts.numbers);
-const titleOn = () => !!(MW.state.title && MW.state.title.title && MW.state.title.title.trim());
+const titleOn = () => MW.state.title?.layoutPages?.length || MW.state.title?.importedLines?.length || !!(MW.state.title && MW.state.title.title && MW.state.title.title.trim());
 
 /* ---------- print / PDF ---------- */
 let printHost = null, oldTitle = null;
+function printPalette(blocks){
+  const colors=new Map();
+  const {sceneColors,characterColors}=MW.state.opts;
+  const both=!sceneColors&&!characterColors;
+  let previous='';
+  for(const b of blocks){
+    if((sceneColors||both)&&MW.isSceneHeading(b)){
+      previous=MW.sceneTime(MW.textOf(b),previous);
+      if(previous)colors.set(b,'color-mix(in srgb,var(--'+previous+') 48%,#111)');
+    }else if((characterColors||both)&&b.dataset.t==='character'){
+      const name=MW.cleanChar(MW.textOf(b));
+      if(name)colors.set(b,'color-mix(in srgb,hsl('+MW.hueOf(name)+' 70% 55%) 48%,#111)');
+    }
+  }
+  return colors;
+}
 function buildPrint(){
   removePrint();
-  const r = layout(MW.blocks(), {contd: getContd()});
+  const blocks=MW.blocks();
+  const r = layout(blocks, {contd: getContd()});
+  const colors=MW.state.opts.printColors ? printPalette(blocks) : null;
   printHost = el('div', 'pagination-print'); printHost.id = 'paginationPrint';
-  if(titleOn()) printHost.appendChild(titleSheet(MW.state.title));
+  if(titleOn()) (MW.coverDesigner?.pages(MW.state.title) || [[]]).forEach((_,i)=>printHost.appendChild(titleSheet(MW.state.title,i)));
   const nums = numbersOn();
-  r.pages.forEach(p => printHost.appendChild(sheet(p, nums)));
+  r.pages.forEach(p => printHost.appendChild(sheet(p, nums, colors)));
   document.body.appendChild(printHost);
   document.body.classList.add('pagination-printing');
   oldTitle = document.title;
@@ -476,12 +496,12 @@ function renderView(keep){
   const caretB = MW.curBlock && MW.curBlock() || MW.ed.querySelector('.b.active');
   const caretPg = caretB ? r.pageOf.get(caretB) : null;
   const frag = document.createDocumentFragment();
-  if(titleOn()){
+  if(titleOn()) (MW.coverDesigner?.pages(MW.state.title) || [[]]).forEach((_,i)=>{
     const w = el('div', 'pagination-wrap pagination-wrap-title');
-    w.appendChild(titleSheet(MW.state.title)); w.appendChild(el('div', 'pagination-cap', 'Title'));
-    w.onclick = () => { closeView(); MW.ACTIONS.titlepage && MW.ACTIONS.titlepage(); };
+    w.appendChild(titleSheet(MW.state.title,i)); w.appendChild(el('div', 'pagination-cap', i?'Opening Page '+i:'Title Page'));
+    w.onclick = () => { closeView(); MW.coverDesigner.open(i); };
     frag.appendChild(w);
-  }
+  });
   r.pages.forEach(p => {
     const w = el('div', 'pagination-wrap'); w.dataset.n = p.n;
     if(p.n === caretPg) w.classList.add('caret');
@@ -584,5 +604,5 @@ function zoomCommand(command){
   if(Number.isFinite(value))setZoom(value,true);
   return true;
 }
-MW.pagination = {zoomCommand,layout, wrap, LINES, openView, closeView, print: doPrint, buildPrint, removePrint, get last(){ return last; }, get contd(){ return getContd(); }, setContd};
+MW.pagination = {sheet,zoomCommand,layout, wrap, LINES, openView, closeView, print: doPrint, buildPrint, removePrint, get last(){ return last; }, get contd(){ return getContd(); }, setContd};
 })();

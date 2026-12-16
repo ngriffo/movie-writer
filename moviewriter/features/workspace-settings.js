@@ -23,6 +23,7 @@
       <label><input type="checkbox" data-part="tools">Floating tools</label>
       <label><input type="checkbox" data-part="dock">Element bar</label>
     </fieldset>
+    ${!mw.NATIVE ? '<fieldset><legend>Panel windows</legend><div class="ws-library"><button data-window="scenes">Scene navigator</button><button data-window="tools">Writing tools</button><button data-window="dock">Element bar</button></div></fieldset>' : ''}
     <details class="ws-controls"><summary>Toolbar &amp; tabs</summary>
       <label for="ws-control">Item</label><select id="ws-control"></select>
       <div class="ws-control-actions"><label><input type="checkbox" id="ws-control-visible">Show</label>
@@ -147,6 +148,11 @@
     mw.workspace.set({[type.key]:keys});changed();
   }
   function sync(){
+    for(const el of panel.querySelectorAll('[data-window]')){
+      const isOpen=!!mw.workspacePanels?.snapshot()[el.dataset.window]?.open;
+      el.setAttribute('aria-pressed',String(isOpen));
+      el.title=(isOpen?'Dock ':'Detach ')+el.textContent;
+    }
     if(!mw.workspace) return;
     const state=mw.workspace.state();
     for(const [id,key] of colors){
@@ -203,6 +209,12 @@
   };
   panel.onclick=e=>{
     const el=e.target.closest('button');if(!el)return;
+    if(el.dataset.window){
+      const kind=el.dataset.window;
+      if(mw.workspacePanels.snapshot()[kind]?.open)mw.workspacePanels.dock(kind);
+      else mw.workspacePanels.detach(kind);
+      sync();return;
+    }
     if(el.dataset.side){mw.workspace.set({side:el.dataset.side});changed();return;}
     switch(el.dataset.command){
       case 'earlier':reorder(-1);break;
@@ -237,6 +249,7 @@
   });
   window.addEventListener('resize',()=>{if(!panel.hidden)position();});
   window.addEventListener('workspacechange',sync);
+  window.addEventListener('mw-panels-changed',sync);
   window.addEventListener('storage',e=>{if(e.key===storageKey && !panel.hidden){named(layout.value);sync();}});
   mw.workspaceSettings={open};
   mw.addCommand('Workspace settings',open,'','View');

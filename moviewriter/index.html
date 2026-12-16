@@ -16,6 +16,12 @@
 <link rel="stylesheet" href="features/workspace-settings.css">
 <link rel="stylesheet" href="features/scene-takes-ui.css">
 <link rel="stylesheet" href="features/glass-readability.css">
+<link rel="stylesheet" href="features/browser-menus.css">
+<link rel="stylesheet" href="features/browser-pdf.css">
+<link rel="stylesheet" href="features/document-views.css">
+<link rel="stylesheet" href="features/title-designer.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/app-icons/apple-touch-icon.png">
 </head>
 <body>
 <div class="atmos" aria-hidden="true"></div>
@@ -23,15 +29,20 @@
 <!-- ============ TOP HUD ============ -->
 <header class="hud top glass">
   <div class="brand">
-    <span class="wm"><span class="wm-a">MOVIE</span><span class="wm-b">Writer</span></span>
+    <span class="toolbar-wordmark" role="img" aria-label="Movie Writer"></span>
   </div>
   <span class="sep"></span>
   <input class="doc-name" id="docName" spellcheck="false" title="Script name" aria-label="Script name">
   <span class="status" id="saved"><i></i><em>Saved</em></span>
   <div class="spacer"></div>
+  <div class="document-tabs" role="tablist" aria-label="Document view">
+    <button role="tab" id="script-tab" aria-selected="true" aria-controls="main">Script</button>
+    <button role="tab" id="board-tab" aria-selected="false" aria-controls="board-panel" tabindex="-1">Board</button>
+    <button role="tab" id="insights-tab" aria-selected="false" aria-controls="insights-panel" tabindex="-1">Insights</button>
+  </div>
   <div class="writing-view" role="group" aria-label="Writing view"><button data-pages="false">Continuous</button><button data-pages="true">Pages</button></div>
   <nav class="tools">
-    <button class="ico" data-act="insights" aria-label="Insights" aria-haspopup="dialog" aria-expanded="false" title="Insights  ⌘⇧I"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16M6.5 15.5V11m5.5 4.5V4.5m5.5 11V8"/></svg></button>
+
     <button class="ico" data-act="library" title="Scripts  ⌘O"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="12" height="16" rx="1.5"/><path d="M8 20.5h10.5a1.5 1.5 0 0 0 1.5-1.5V7"/><path d="M7 8h6M7 11h6M7 14h4"/></svg></button>
     <button class="ico" data-act="import" title="Import Fountain, FDX or FadeIn"><svg viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4 15.5v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></button>
     <button class="ico" data-act="save" title="Save screenplay  ⌘S"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15.5v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></button>
@@ -47,7 +58,8 @@
       <span id="appearanceHint" role="tooltip">Appearance</span>
     </span>
     <button class="ico" id="workspace-button" title="Workspace" aria-label="Workspace" aria-expanded="false" aria-controls="workspace-settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M9 15h12"/></svg></button>
-    <button class="cmdk" data-act="palette" title="Command bar"><span>Command</span><kbd>⌘K</kbd></button>
+    <button class="cmdk" id="all-tools" data-act="palette" title="Command bar"><span>Command</span><kbd>⌘K</kbd></button>
+    <button type="button" id="browser-help" class="browser-help" aria-haspopup="dialog" hidden>Help</button>
   </nav>
 </header>
 
@@ -61,24 +73,27 @@
   <div class="panel" id="scenesPanel"></div>
   <div class="panel" id="charsPanel" hidden></div>
   <div class="stats">
-    <button type="button" class="stats-insights" data-act="insights" aria-haspopup="dialog" aria-expanded="false">View Insights <span aria-hidden="true">›</span></button>
+    <button type="button" class="stats-insights" data-act="insights" aria-controls="insights-panel" aria-expanded="false">View Insights <span aria-hidden="true">›</span></button>
     <div><label>Pages</label><b id="stPages">0</b></div>
-    <div><label>Runtime</label><b id="stRun">0m</b></div>
+    <div><label title="Estimated from dialogue, action, and pauses. Compare with page count in Insights.">Est. runtime</label><b id="stRun">0m</b></div>
     <div><label>Scenes</label><b id="stScenes">0</b></div>
     <div><label>Words</label><b id="stWords">0</b></div>
   </div>
 </aside>
 
 <!-- ============ CANVAS ============ -->
-<main id="main">
+<div id="document-workspace">
+<main id="main" role="tabpanel" aria-labelledby="script-tab">
   <div id="deskExtent"><div class="desk" id="desk">
     <div class="sheet titlepage" id="titlePage" title="Edit title page"></div>
+    <p class="sample-attribution" id="sample-credit" hidden>Adapted from Ingo Swann's Penetration. Writing sample, not for redistribution.</p>
     <div class="sheet script" id="scriptSheet">
       <div id="pageLayer"></div>
       <div id="editor" contenteditable="true" spellcheck="true"></div>
     </div>
   </div></div>
 </main>
+</div>
 
 <!-- ============ ELEMENT DOCK ============ -->
 <footer class="hud dock glass" id="dock">
@@ -103,22 +118,6 @@
   <div class="pal-in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="palIn" placeholder="Type a command or jump to a scene…" autocomplete="off" spellcheck="false"></div>
   <div class="pal-list" id="palList"></div>
   <div class="pal-foot"><span><kbd>↑↓</kbd> navigate</span><span><kbd>↵</kbd> run</span><span><kbd>esc</kbd> close</span></div>
-</div></div>
-
-<!-- ============ TITLE PAGE ============ -->
-<div class="modal-bg" id="tpModal"><div class="modal glass">
-  <div class="m-head"><label>Title page</label><h2>Front matter</h2></div>
-  <div class="field"><label>Title</label><input id="tpTitle"></div>
-  <div class="grid2">
-    <div class="field"><label>Credit</label><input id="tpCredit" placeholder="Written by"></div>
-    <div class="field"><label>Author(s)</label><input id="tpAuthor"></div>
-  </div>
-  <div class="field"><label>Source</label><input id="tpSource" placeholder="Based on…"></div>
-  <div class="grid2">
-    <div class="field"><label>Draft / date</label><textarea id="tpDate" placeholder="First Draft&#10;December 15, 2026"></textarea></div>
-    <div class="field"><label>Contact</label><textarea id="tpContact"></textarea></div>
-  </div>
-  <div class="row"><button class="btn" data-close>Cancel</button><button class="btn primary" id="tpSave">Save</button></div>
 </div></div>
 
 <!-- ============ LIBRARY ============ -->
@@ -150,6 +149,13 @@
   <div class="row"><span class="spacer"></span><button class="btn primary" data-close>Done</button></div>
 </div></div>
 
+<dialog id="welcome-card" aria-labelledby="welcome-name">
+  <button class="dismiss" aria-label="Dismiss welcome">×</button>
+  <h1 id="welcome-name"><span class="welcome-wordmark" role="img" aria-label="Movie Writer"></span></h1>
+  <p>screenplay software. write the movie.</p>
+  <ul><li><strong>type</strong>: auto-formatting</li><li><strong>Insights</strong>: see your pacing, who's on screen and when</li><li><strong>Board</strong>: move scenes like cards</li></ul>
+  <footer><button class="btn primary" value="sample" autofocus>see sample</button><button class="btn" value="blank">start writing</button></footer>
+</dialog>
 <script src="core.js"></script>
 <script src="features/pagination.js"></script>
 <script src="features/board.js"></script>
@@ -170,6 +176,23 @@
 <script src="features/writing-preferences.js"></script>
 <script src="features/workspace-panels.js"></script>
 <script src="features/scene-takes-ui.js"></script>
-<script>MW.boot();</script>
+<script src="features/title-designer.js"></script>
+<script src="features/demo-script.js"></script>
+<script src="features/document-views.js"></script>
+<script>
+MW.boot();
+if (!MW.NATIVE) {
+  const toolsButton = document.getElementById('all-tools');
+  toolsButton.classList.add('browser-tools');
+  toolsButton.querySelector('span').textContent = 'Search';
+  toolsButton.title = 'Browse tools or search for a scene';
+  document.getElementById('browser-help').hidden = false;
+  document.getElementById('palIn').placeholder = 'Find a tool or scene…';
+}
+</script>
+<script src="features/browser-help.js"></script>
+<script src="features/browser-pdf.js"></script>
+<script src="features/browser-menus.js"></script>
+
 </body>
 </html>

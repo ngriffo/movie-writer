@@ -36,7 +36,7 @@ const meta = b => MW.getMeta(b);
 const headingOf = b => MW.textOf(b).toUpperCase().replace(/\s+/g, ' ').trim();
 function todOf(h){
   if(MW.todOf) return MW.todOf(h);
-  const tail = h.split(' - ').slice(1).join(' ');
+  const tail = h.split(/\s+[-–—]\s+/).slice(1).join(' ');
   if(/NIGHT|EVENING|MIDNIGHT/.test(tail)) return 'night';
   if(/DUSK|DAWN|SUNSET|SUNRISE|MAGIC HOUR|TWILIGHT/.test(tail)) return 'dusk';
   if(/DAY|MORNING|AFTERNOON|NOON/.test(tail)) return 'day';
@@ -78,9 +78,9 @@ function model(){
   const scenes = []; let cur = null;
   for(const b of MW.blocks()){
     const t = b.dataset.t;
-    if(t === 'scene'){ cur = {b, px: 0, chars: []}; scenes.push(cur); }
+    if(MW.isSceneHeading(b)){ cur = {b, px: 0, chars: []}; scenes.push(cur); }
     if(!cur) continue;
-    cur.px += b.offsetHeight + 16;
+
     if(t === 'character'){ const c = MW.cleanChar ? MW.cleanChar(MW.textOf(b)) : MW.textOf(b).toUpperCase().trim(); if(c && !cur.chars.includes(c)) cur.chars.push(c); }
   }
   const groups = []; let prevTod = '', total = 0;
@@ -89,10 +89,12 @@ function model(){
     s.n = s.b.dataset.n || i + 1; s.i = i; s.h = h; s.m = m;
     s.syn = m.synopsis || ''; s.color = COLORS.includes(m.color) ? m.color : '';
     let tod = todOf(h);
-    if(!tod && /CONTINUOUS|SAME|LATER|MOMENTS|CONT'D/.test(h.split(' - ').slice(1).join(' '))) tod = prevTod;
+    if(!tod && /CONTINUOUS|SAME|LATER|MOMENTS|CONT'D/.test(h.split(/\s+[-–—]\s+/).slice(1).join(' '))) tod = prevTod;
     s.tod = tod; prevTod = tod;
     s.ie = ((h.match(IE_RE) || [''])[0]).replace(/[.\s]/g, '');
     s.loc = h.replace(IE_RE, '');
+    const positions = MW.pageMetrics;
+    s.px = MW.PAGE_H * ((positions.start.get(scenes[i+1]?.b) ?? positions.extent) - positions.start.get(s.b));
     s.len = fmt8(s.px); s.page = pageOf(s.b); total += s.px;
     if(i === 0 || m.act) groups.push({label: m.act || '', first: s, scenes: [], px: 0, i: groups.length});
     const g = groups[groups.length - 1]; g.scenes.push(s); g.px += s.px; s.g = g;
@@ -102,7 +104,7 @@ function model(){
 
 /* ---------- build shell ---------- */
 function build(){
-  root = el('div', 'board-root'); root.tabIndex = -1; root.setAttribute('role', 'region'); root.setAttribute('aria-label', 'Board');
+  root = el('div', 'board-root'); root.tabIndex = -1; root.id = 'board-panel'; root.setAttribute('role', 'tabpanel'); root.setAttribute('aria-labelledby', 'board-tab');
   bar = el('header', 'board-bar');
   const brand = el('div', 'board-brand');
   brand.append(el('span', 'board-kicker', 'Board'), el('span', 'board-name'));
@@ -125,14 +127,12 @@ function build(){
   search.append(si, sc);
   const three = el('button', 'board-btn', '3-Act'); three.type = 'button'; three.dataset.tip = 'Apply a three-act structure by page count';
   three.onclick = applyThreeAct;
-  const close = el('button', 'board-btn board-close'); close.type = 'button';
-  close.innerHTML = '<span>Script</span><kbd>esc</kbd>'; close.onclick = closeBoard;
-  right.append(search, three, close);
+  right.append(search, three);
   bar.append(brand, stats, seg, right);
   strip = el('div', 'board-strip');
   body = el('div', 'board-body');
   root.append(bar, strip, body);
-  D.body.appendChild(root);
+  D.getElementById('document-workspace').appendChild(root);
   setMode(mode, false);
 }
 
@@ -142,7 +142,7 @@ function renderBar(m){
   const st = bar.querySelector('.board-stats'); st.innerHTML = '';
   const stat = (v, l) => { const s = el('span'); s.append(el('b', '', v), el('em', '', l)); st.appendChild(s); };
   stat(m.scenes.length, m.scenes.length === 1 ? 'scene' : 'scenes');
-  stat(acts, acts === 1 ? 'act' : 'acts');
+  if(acts) stat(acts, acts === 1 ? 'act' : 'acts');
   stat(MW.pages || Math.max(1, Math.round(m.total / (MW.PAGE_H || 888))), 'pp');
   if(m.scenes.length) stat(fmt8(m.total / m.scenes.length), 'avg');
   if(mode === 'beats') stat(store().beats.length, 'beats');
@@ -210,7 +210,7 @@ function renderLanes(sc, m, v){
   m.groups.forEach((g, gi) => {
     const sec = el('section', 'board-act');
     const lane = el('div', 'board-lane'); lane._g = g;
-    sec.appendChild(actHead(g, gi, m, v));
+    if(g.label || m.groups.length > 1) sec.appendChild(actHead(g, gi, m, v));
     g.scenes.forEach((s, k) => lane.appendChild(item(s, v, k)));
     if(v !== 'compact') lane.appendChild(addCard(lane));
     sec.appendChild(lane); sc.appendChild(sec);
@@ -253,6 +253,7 @@ function item(s, v, k){
   itemOf.set(s.b, it);
   const num = el('span', 'board-num', pad(s.n));
   const head = el('span', 'board-head', s.loc || (s.h ? s.h : 'Untitled scene'));
+  if(s.h){head.title=s.h;head.onclick=e=>{e.stopPropagation();MW.insights.location(s.h);};}
   if(!s.h) head.classList.add('board-muted');
   const len = el('span', 'board-len', s.len);
   if(v === 'card'){
@@ -277,14 +278,14 @@ function item(s, v, k){
 
 function chips(names, max){
   const w = el('span', 'board-chips');
-  names.slice(0, max).forEach(n => { const c = el('span', 'board-chip', n); c.style.setProperty('--h', hue(n)); w.appendChild(c); });
+  names.slice(0, max).forEach(n => { const c = el('span', 'board-chip', n); c.style.setProperty('--h', hue(n)); c.title=n;c.onclick=e=>{e.stopPropagation();MW.insights.character(n);};w.appendChild(c); });
   if(names.length > max){ const more = el('span', 'board-chip board-more', '+' + (names.length - max)); more.dataset.tip = names.slice(max).join(', '); w.appendChild(more); }
   return w;
 }
 
 function synField(s){
   const d = el('div', 'board-syn'); setEditable(d);
-  d.spellcheck = true; d.textContent = s.syn; d.dataset.ph = 'Add a synopsis…';
+  d.spellcheck = true; d.textContent = s.syn; d.dataset.ph = 'Add a synopsis…'; d.setAttribute('role','textbox'); d.setAttribute('aria-label','Scene synopsis');
   d.addEventListener('focus', () => { MW.commit(); it_(d).classList.add('board-editing'); });
   d.addEventListener('input', () => { const t = plainText(d); s.syn = t; MW.setMeta(s.b, {synopsis: t || null}); });
   d.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); d.blur(); } });
@@ -793,13 +794,15 @@ function setMode(m, rerender = true){
   if(open && rerender){ scroller = null; render(); root.focus({preventScroll: true}); }
 }
 function openBoard(m){
+  MW.insights.close();
+  MW.refreshNow();
   if(!root) build();
   if(m && m !== mode) setMode(m, false);
   if(open){ render(); root.focus({preventScroll: true}); return; }
   open = true;
   MW.closeModals && MW.closeModals();
   if(D.activeElement === MW.ed) MW.ed.blur();
-  D.body.classList.add('board-open');
+  D.body.classList.add('board-open'); MW.emit('document-view', 'board');
   root.classList.add('open', 'board-entering');
   clearTimeout(openBoard.t); openBoard.t = setTimeout(() => root && root.classList.remove('board-entering'), 1100);
   scroller = null;
@@ -814,7 +817,7 @@ function closeBoard(){
   if(isEditable(D.activeElement) && root.contains(D.activeElement)) D.activeElement.blur();
   open = false;
   root.classList.remove('open', 'board-entering');
-  D.body.classList.remove('board-open');
+  D.body.classList.remove('board-open'); MW.emit('document-view', 'script');
 }
 function toggleBoard(){ open ? closeBoard() : openBoard(); }
 function jump(b){ closeBoard(); MW.jumpTo(b); }
@@ -860,7 +863,7 @@ MW.on('refresh', () => {
   const f = pendingFlip; pendingFlip = null;
   render(f || undefined);
 });
-MW.on('load', () => { if(open){ scrollMemo.cards = scrollMemo.outline = scrollMemo.compact = 0; scroller = null; render(); } });
+MW.on('load', () => { if(open){ scrollMemo.cards = scrollMemo.outline = scrollMemo.compact = 0; scroller = null; closeBoard(); } });
 
 // scene-panel synopsis tooltip
 function decorateScenesPanel(){

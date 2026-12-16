@@ -120,7 +120,7 @@ body.board-open .rail,body.board-open .dock{opacity:0;pointer-events:none}
 .board-chip::before{content:"";width:4px;height:4px;border-radius:50%;flex:none;background:hsl(var(--h,0) 70% 64%)}
 .board-chip.board-more::before{display:none}
 .board-syn{outline:none;cursor:text;user-select:text;-webkit-user-select:text;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:6px;transition:background .2s,box-shadow .2s}
-.board-syn:empty::before{content:attr(data-ph);color:var(--faint);pointer-events:none}
+.board-syn:empty:is(:hover,:focus)::before{content:attr(data-ph);color:var(--faint);pointer-events:none}
 .board-syn:hover{background:var(--hover)}
 .board-syn:focus{background:var(--hover);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 50%,transparent),0 0 0 4px var(--accent-soft)}
 .board-tools{display:flex;gap:1px;opacity:0;transition:opacity .2s}

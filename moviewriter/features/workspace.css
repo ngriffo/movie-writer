@@ -64,3 +64,30 @@
   .stats-insights:hover::after,.stats-insights:focus-visible::after { box-shadow:inset 0 0 0 1px var(--dim); }
   .stats-insights span { font-size:16px; }
 }
+
+@media screen {
+  body:not(.mac) .top :is(.browser-tools,.browser-help) {
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    flex:none;width:auto;height:34px;margin:0;padding:0 10px;
+    white-space:nowrap;font:500 13px var(--sans);color:var(--text);
+    border:1px solid var(--hair2);border-radius:8px;background:var(--hover)
+  }
+  body:not(.mac) .top :is(.browser-tools,.browser-help) span {display:inline}
+  body:not(.mac) .top :is(.browser-tools,.browser-help):hover {border-color:var(--faint)}
+}
+@media screen and (max-width:960px) {
+  body:not(.mac) .top {gap:5px}
+  body:not(.mac) .top .doc-name {flex:0 1 112px;min-width:54px}
+  body:not(.mac) .top .tools {flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:thin}
+  body:not(.mac) .top .tools > * {flex-shrink:0}
+  body:not(.mac) .top .tools:not(.workspace-reordered) :is(.browser-tools,.browser-help) {order:-1}
+  body:not(.mac) .top .browser-tools kbd {display:none}
+}
+@media screen and (max-width:600px) {
+  body:not(.mac) .top {flex-wrap:wrap;height:80px;align-content:center;row-gap:1px}
+  body:not(.mac) .top .doc-name {flex:1 1 70px}
+  body:not(.mac) .top > .spacer {display:none}
+  body:not(.mac) .top .tools {flex:1 1 100%}
+  body:not(.mac) .rail:not(.workspace-positioned) {top:100px}
+  body:not(.mac) main {padding-top:106px}
+}

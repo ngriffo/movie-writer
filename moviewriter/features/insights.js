@@ -42,27 +42,21 @@
      ANALYSIS (pure: items = [{t, x, y, h}], unit = px per page)
      ========================================================= */
   function todOf(head){
-    const H = head.toUpperCase();
-    if(typeof MW.todOf === 'function'){ try { const r = MW.todOf(H); if(r) return r; } catch(e){} }
-    const tail = H.split(' - ').slice(1).join(' ');
-    if(/NIGHT|EVENING|MIDNIGHT/.test(tail)) return 'night';
-    if(/DUSK|DAWN|SUNSET|SUNRISE|MAGIC HOUR|TWILIGHT/.test(tail)) return 'dusk';
-    if(/DAY|MORNING|AFTERNOON|NOON/.test(tail)) return 'day';
-    return '';
+    return MW.todOf(head);
   }
   const INHERIT_RE = /CONTINUOUS|LATER|SAME|MOMENTS|CONT'D|CONTD/;
 
-  function analyze(items, unit){
+  function analyze(items, unit, extent){
     unit = unit || MW.PAGE_H || 888;
     const n = items.length;
     const last = items[n - 1];
-    const totalY = n ? Math.max(1, last.y + last.h) : 1;
+    const totalY = Math.max(1, extent ?? (n ? last.y + last.h : 0));
     const total = totalY / unit;                                   // pages (fractional)
     const scenes = [];
     let cur = null, realN = 0;
     const open = (i, head, opening) => {
       cur = {i, head, n: opening ? 0 : ++realN, tod: '', y0: items[i] ? items[i].y : 0, y1: 0,
-        dlg: 0, act: 0, speak: {}, present: new Set()};
+        seconds: 0, dialogueSeconds: 0, dlg: 0, act: 0, speak: Object.create(null), present: new Set()};
       scenes.push(cur);
     };
     items.forEach((it, i) => {
@@ -70,18 +64,21 @@
       else if(!cur){ if(!it.x.trim()) return; open(i, 'OPENING', true); cur.opening = true; }
     });
     // second pass: fill scene content
-    const chars = {};
+    const chars = Object.create(null);
     const speeches = [];
     let si = -1, speaker = null, speech = null;
     const sceneStarts = scenes.map(s => s.i);
     items.forEach((it, i) => {
       while(si + 1 < scenes.length && sceneStarts[si + 1] <= i) si++;
       const sc = scenes[si]; if(!sc) return;
+      const seconds = MW.screenSeconds(it.t,it.x);
+      sc.seconds += seconds;
+      if(it.t === 'dialogue') sc.dialogueSeconds += seconds;
       const w = words(it.x);
       if(it.t === 'character'){
         speaker = cleanName(it.x);
         if(!speaker){ speech = null; return; }
-        const c = chars[speaker] || (chars[speaker] = {name: speaker, words: 0, cues: 0, scenes: new Set(), mentions: new Set(), first: i});
+        const c = chars[speaker] || (chars[speaker] = {name: speaker, words: 0, lines: [], cues: 0, scenes: new Set(), mentions: new Set(), first: i});
         c.cues++; c.scenes.add(si); sc.present.add(speaker);
         speech = {name: speaker, i, words: 0, text: '', scene: sc.n, si};
         speeches.push(speech);
@@ -89,6 +86,7 @@
       }
       if((it.t === 'dialogue' || it.t === 'parenthetical') && speaker && speech){
         if(it.t === 'dialogue'){
+          if(it.x.trim())chars[speaker].lines.push({i,si,text:it.x});
           chars[speaker].words += w; sc.speak[speaker] = (sc.speak[speaker] || 0) + w;
           speech.words += w; speech.text += (speech.text ? ' ' : '') + it.x.trim();
         }
@@ -104,13 +102,12 @@
       s.y1 = next ? items[next.i].y : totalY;
       s.pg = items[s.i] && items[s.i].pg || null;
       s.p0 = s.y0 / unit; s.p1 = s.y1 / unit; s.len = Math.max(0, s.p1 - s.p0);
-      let tod = s.opening ? '' : todOf(s.head);
-      if(!tod && !s.opening && INHERIT_RE.test(s.head.toUpperCase().split(' - ').slice(1).join(' '))) tod = prevTod;
-      s.tod = tod; if(tod) prevTod = tod;
+      const tod = s.opening ? '' : MW.sceneTime(s.head,prevTod);
+      s.tod = tod; prevTod = tod;
     });
     // action-line mentions count as presence (first token of name, whole word)
     const names = Object.keys(chars);
-    const keyOf = {};
+    const keyOf = Object.create(null);
     names.forEach(nm => { const k = nm.trim(); if(k.length >= 2) keyOf[nm] = new RegExp('(^|[^A-Za-z])' + k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g, '\\s+') + '(?![A-Za-z])', 'i'); });
     si = -1;
     items.forEach((it, i) => {
@@ -141,7 +138,7 @@
     // density bins
     const bin = total <= 24 ? 0.5 : 1;
     const nb = Math.max(1, Math.ceil(total / bin - 1e-6));
-    const dens = Array.from({length: nb}, (_, k) => ({p0: k * bin, p1: Math.min(total, (k + 1) * bin), dlg: 0, act: 0, bi: -1}));
+    const dens = Array.from({length: nb}, (_, k) => ({p0: k * bin, p1: Math.min(total, (k + 1) * bin), seconds: 0, dialogueSeconds: 0, dlg: 0, act: 0, bi: -1}));
     items.forEach((it, idx) => {
       const kb = clamp(Math.floor(it.y / unit / bin), 0, nb - 1);
       if(dens[kb].bi < 0 && it.x.trim()) dens[kb].bi = idx;
@@ -161,7 +158,7 @@
     const marks = [0.25, 0.5, 0.75].map((f, k) => {
       const p = total * f;
       const s = scenes.find(x => p >= x.p0 && p < x.p1) || scenes[scenes.length - 1] || null;
-      return {f, p, scene: s, label: ['Act I break', 'Midpoint', 'Act II break'][k]};
+      return {f, p, scene: s, label: ['Quarter point', 'Midpoint', 'Three-quarter point'][k]};
     });
 
     const realScenes = scenes.filter(s => !s.opening);
@@ -177,27 +174,14 @@
   }
 
   function collect(){
-    const ed = MW.ed; const bl = MW.blocks();
-    const top0 = ed.offsetTop;
-    const pOf = MW.pageOf;
-    let items = bl.map(b => ({t: b.dataset.t, x: textOf(b), y: b.offsetTop - top0, h: b.offsetHeight, pg: pOf && pOf.get ? pOf.get(b) : null}));
-    const totalY = items.length ? items[items.length - 1].y + items[items.length - 1].h : 0;
-    if(!totalY){
-      // editor not laid out (hidden view): estimate geometry from text length
-      const W = {scene: 61, action: 61, shot: 61, transition: 61, character: 38, dialogue: 35, parenthetical: 19};
-      const GAP = {dialogue: 0, parenthetical: 0};
-      let y = 0;
-      items = items.map((it, i) => {
-        const lines = Math.max(1, Math.ceil(it.x.length / (W[it.t] || 61)));
-        const gap = i ? (GAP[it.t] === 0 ? 0 : (it.t === 'scene' ? 32 : 16)) : 0;
-        y += gap; const o = Object.assign(it, {y, h: lines * 16}); y += lines * 16; return o;
-      });
-    }
-    const ty = items.length ? items[items.length - 1].y + items[items.length - 1].h : 1;
-    const PH = MW.PAGE_H || 888;
-    const pg = MW.pages;
-    const unit = pg && pg > 0 ? Math.max(PH, ty / pg) : PH;
-    return {bl, data: analyze(items, unit)};
+    const bl = MW.blocks(), metrics = MW.pageMetrics, unit = MW.PAGE_H;
+    const items = bl.map(b => ({
+      t: b.dataset.t === 'scene' && !MW.isSceneHeading(b) ? 'action' : b.dataset.t,
+      x: textOf(b), y: metrics.start.get(b)*unit,
+      h: (metrics.end.get(b)-metrics.start.get(b))*unit, pg: MW.pageOf.get(b)
+    }));
+    return {bl,data:analyze(items,unit,metrics.extent*unit)};
+
   }
 
   /* =========================================================
@@ -625,9 +609,9 @@
     if(dash) return dash;
     dash = document.createElement('div');
     dash.className = 'ins-dash';
-    dash.setAttribute('role', 'dialog'); dash.setAttribute('aria-label', 'Insights');
+    dash.id = 'insights-panel'; dash.setAttribute('role','tabpanel'); dash.setAttribute('aria-labelledby','insights-tab');
     dash.innerHTML = '<div class="ins-shell glass" tabindex="-1"><div class="ins-scroll"></div><div class="ins-tip"></div></div>';
-    document.body.appendChild(dash);
+    document.getElementById('main').after(dash);
     tip = dash.querySelector('.ins-tip');
     dash.addEventListener('mousedown', e => { if(e.target === dash) closeDash(); });
     function jumpToBlock(index){
@@ -643,8 +627,19 @@
       if(e.target.closest('[data-x=board]')){ closeDash(); MW.board.open('cards'); return; }
       if(e.target.closest('[data-x=close]')){ closeDash(); return; }
       if(e.target.closest('[data-x=read]')){ closeDash(); setTimeout(startRead, 60); return; }
+      const nearest=e.target.closest('[data-bi],[data-report]');
+      const control=nearest?.hasAttribute('data-report')?nearest:null;
+      if(control){const {report,value}=control.dataset;
+        if(report==='export'){exportReport(value);return;}
+        if(report==='more'){expanded=!expanded;renderDash();return;}
+        detail=report==='back'?null:{type:report,value};renderDash();dash.querySelector('.ins-scroll').scrollTop=0;return;
+      }
       const j = e.target.closest('[data-bi]');
       if(j) jumpToBlock(Number(j.dataset.bi));
+    });
+    dash.addEventListener('keydown',e=>{
+      if(!['Enter',' '].includes(e.key)||e.target.matches('button,input,select'))return;
+      if(e.target.matches('[data-bi],[data-report]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));}
     });
     dash.addEventListener('mousemove', e => {
       const el = e.target.closest('[data-tip]');
@@ -663,23 +658,26 @@
     window.addEventListener('resize', () => { if(dash.classList.contains('open')){ clearTimeout(rz); rz = setTimeout(renderDash, 120); } });
     return dash;
   }
+  let detail=null,expanded=false;
   function openDash(){
+    detail=null;expanded=false;
+    MW.board.close();
     if(TR.on) pause();
     buildDash();
     try { MW.closeModals(); } catch(e){}
     try { MW.refreshNow(); } catch(e){}
     const c = collect(); dashData = c.data; dashBlocks = c.bl;
-    dash.classList.add('open'); document.body.classList.add('ins-dash-on');
+    dash.classList.add('open'); document.body.classList.add('ins-dash-on'); MW.emit('document-view', 'insights');
     document.querySelectorAll('[data-act=insights]').forEach(button=>button.setAttribute('aria-expanded','true'));
     renderDash();
     dash.querySelector('.ins-scroll').scrollTop = 0;
     try { MW.ed.blur(); dash.querySelector('.ins-shell').focus({preventScroll: true}); } catch(e){}
   }
-  function closeDash(){ if(!dash) return; dash.classList.remove('open'); document.body.classList.remove('ins-dash-on'); document.querySelectorAll('[data-act=insights]').forEach(button=>button.setAttribute('aria-expanded','false')); tip && tip.classList.remove('show'); }
+  function closeDash(){ if(!dash?.classList.contains('open')) return; dash.classList.remove('open'); document.body.classList.remove('ins-dash-on'); MW.emit('document-view', 'script'); document.querySelectorAll('[data-act=insights]').forEach(button=>button.setAttribute('aria-expanded','false')); tip && tip.classList.remove('show'); }
   function toggleDash(){ dash && dash.classList.contains('open') ? closeDash() : openDash(); }
 
   const fmtP = p => p < 1 ? (Math.max(1, Math.round(p * 8))) + '/8 pg' : (Math.round(p * 10) / 10) + ' pg';
-  const fmtT = p => { const s = Math.round(p * 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const fmtT = seconds => { const s = Math.round(seconds); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const short = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
   function niceTicks(total, w){
     const want = Math.max(2, Math.floor(w / 70));
@@ -713,55 +711,152 @@
       root.innerHTML = head(name, pages) + '<div class="ins-empty"><b>No signal yet</b><span>Write a few scene headings and some dialogue, then open Insights again.</span></div>';
       return;
     }
+    if(detail){renderDetail(root,D,name,pages);return;}
     root.innerHTML = head(name, pages) + `
       <section class="ins-kpis">
-        ${kpi('Pages', pages, '≈ ' + (pages >= 60 ? Math.floor(pages / 60) + 'h ' + (pages % 60) + 'm' : pages + ' min') + ' runtime')}
+        ${kpi('Pages', pages, '≈ ' + MW.runtimeLabel(D.scenes.reduce((sum,s)=>sum+s.seconds,0)) + ' est. runtime')}
         ${kpi('Scenes', D.realScenes.length, D.longest ? 'longest ' + fmtP(D.longest.len) + ' · sc ' + D.longest.n : '')}
-        ${kpi('Avg scene', fmtP(D.avg).replace(' pg', ''), 'pages · ≈ ' + fmtT(D.avg) + ' screen time', 'pg')}
+        ${kpi('Avg scene', fmtP(D.avg).replace(' pg', ''), 'pages · ≈ ' + fmtT(D.realScenes.reduce((sum,s)=>sum+s.seconds,0) / (D.realScenes.length || 1)) + ' screen time', 'pg')}
         ${kpi('Speaking roles', speakRoles, D.cast[0] ? 'lead ' + D.cast[0].name + ' ' + Math.round(D.cast[0].share * 100) + '%' : '')}
         ${kpi('Dialogue', dlgPct + '%', 'of words · action ' + (100 - dlgPct) + '%')}
         <div class="ins-kpi ins-todk"><label>Day / night</label>
-          <div class="ins-todbar">${['day', 'dusk', 'night', ''].map(k => tl[k] ? `<i class="ins-tod-${k || 'unk'}" style="flex:${tl[k]}" data-tip="${todLabel(k)}\n${fmtP(tl[k])} · ${Math.round(tl[k] / tt * 100)}% of scene time"></i>` : '').join('')}</div>
-          <small>${['day', 'dusk', 'night'].map(k => `<span class="ins-tod-${k}-t">${k} ${Math.round(tl[k] / tt * 100)}%</span>`).join('')}</small></div>
+          <div class="ins-todbar">${['day', 'dusk', 'night', ''].map(k => tl[k] ? `<i data-report="time" data-value="${k}" class="ins-tod-${k || 'unk'}" style="flex:${tl[k]}" data-tip="${todLabel(k)}\n${fmtP(tl[k])} · ${Math.round(tl[k] / tt * 100)}% of scene time"></i>` : '').join('')}</div>
+          <small>${['day', 'dusk', 'night', ''].filter(k => tl[k] > 0).map(k => `<button class="ins-link" data-report="time" data-value="${k}">${k || 'Unspecified'} ${Math.round(tl[k] / tt * 100)}%</button>`).join('') || 'No scenes'}</small></div>
       </section>
+      <details class="ins-card ins-wide runtime-details"><summary>Scene timing breakdown</summary>
+        <p>Page-count baseline: ${MW.runtimeLabel(pages * 60)} at one minute per page. Dialogue assumes 150 spoken words per minute plus half a second per dialogue block. Untimed action or shot paragraphs get 2–5 seconds each. Explicit holds use their stated duration. These are planning estimates.</p>
+        <table><thead><tr><th>Scene</th><th>Dialogue</th><th>Action &amp; pauses</th><th>Total</th></tr></thead><tbody>
+        ${[...D.scenes].sort((a,b)=>b.seconds-a.seconds).map(s=>`<tr><td><button data-bi="${s.i}">${s.opening ? 'Opening' : s.n + ' ·'} ${escH(s.head)}</button></td><td>${fmtT(s.dialogueSeconds)}</td><td>${fmtT(s.seconds-s.dialogueSeconds)}</td><td>${fmtT(s.seconds)}</td></tr>`).join('')}
+        </tbody></table></details>
       <section class="ins-card ins-wide"><header><label>01</label><h3>Scene timeline</h3><span class="ins-sub">bar width = page length · height = relative length · color = time of day</span>
         <span class="spacer"></span><span class="ins-legend"><i class="ins-tod-day"></i>Day<i class="ins-tod-dusk"></i>Dusk<i class="ins-tod-night"></i>Night<i class="ins-tod-unk"></i>Unspecified</span></header>
         <div class="ins-chart" data-c="timeline"></div>
         <div class="ins-marks">${D.marks.map(m => m.scene ? `<button class="ins-mark" data-bi="${m.scene.i}" data-tip="${escH(m.label)} · ${Math.round(m.f * 100)}%\n${escH(m.scene.head)}\nScene ${m.scene.n} · p${(m.p).toFixed(1)}">
-            <span class="ins-mk-f">${Math.round(m.f * 100)}%</span><span class="ins-mk-l">${m.label}</span><b>${escH(short(m.scene.head, 46))}</b><em>Scene ${m.scene.opening ? '–' : m.scene.n} · p ${m.scene.pg || Math.floor(m.p) + 1}</em></button>` : '').join('')}</div>
+            <span class="ins-mk-f">${Math.round(m.f * 100)}%</span><span class="ins-mk-l">${m.label}</span><b title="${escH(m.scene.head)}">${escH(short(m.scene.head, 46))}</b><em>Scene ${m.scene.opening ? '–' : m.scene.n} · p ${m.scene.pg || Math.floor(m.p) + 1}</em></button>` : '').join('')}</div>
       </section>
       <section class="ins-card ins-wide"><header><label>02</label><h3>Presence</h3><span class="ins-sub">who is on screen, scene by scene · solid = speaks · outline = named in action</span></header>
         <div class="ins-chart" data-c="heat"></div></section>
-      <section class="ins-card ins-span2"><header><label>03</label><h3>Dialogue vs action density</h3><span class="ins-sub">words per ${D.bin === 1 ? 'page' : 'half page'}</span>
+      <section class="ins-card ins-wide"><header><label>03</label><h3>Dialogue vs action density</h3><span class="ins-sub">words per ${D.bin === 1 ? 'page' : 'half page'}</span>
         <span class="spacer"></span><span class="ins-legend"><i class="ins-k-dlg"></i>Dialogue<i class="ins-k-act"></i>Action</span></header>
         <div class="ins-chart" data-c="dens"></div></section>
       <section class="ins-card"><header><label>04</label><h3>Dialogue share</h3><span class="ins-sub">${D.totalDlg.toLocaleString()} spoken words</span></header>
-        <div class="ins-share">${D.cast.slice(0, 12).map(c => `<button class="ins-sh" style="--h:${c.hue};--w:${(c.share / (D.cast[0].share || 1) * 100).toFixed(1)}%" data-bi="${c.first}" data-tip="${escH(c.name)}\n${c.words.toLocaleString()} words · ${c.cues} speeches\nin ${c.scenes.size} of ${D.realScenes.length || D.scenes.length} scenes">
+        <div class="ins-share">${D.cast.slice(0, expanded?undefined:12).map(c => `<button class="ins-sh" style="--h:${c.hue};--w:${(c.share / (D.cast[0].share || 1) * 100).toFixed(1)}%" data-report="character" data-value="${escH(c.name)}" title="${escH(c.name)}" data-tip="${escH(c.name)}\n${c.words.toLocaleString()} words · ${c.cues} speeches\nin ${c.scenes.size} of ${D.realScenes.length || D.scenes.length} scenes">
             <span class="ins-sh-n">${escH(c.name)}</span><span class="ins-sh-v">${(c.share * 100).toFixed(1)}%</span><span class="ins-sh-bar"><i></i></span></button>`).join('') || '<div class="ins-none">No dialogue yet.</div>'}
-          ${D.cast.length > 12 ? `<div class="ins-none">+ ${D.cast.length - 12} more speaking roles</div>` : ''}</div></section>
-      <section class="ins-card ins-span2"><header><label>05</label><h3>Longest speeches</h3><span class="ins-sub">click to jump</span></header>
+          ${D.cast.length > 12 ? `<button class="btn" data-report="more">${expanded?"Show fewer roles":" + "+(D.cast.length-12)+" more speaking roles"}</button>` : ''}</div></section>
+      <section class="ins-card"><header><label>05</label><h3>Longest speeches</h3><span class="ins-sub">click to jump</span></header>
         <div class="ins-speech">${D.speeches.map((s, k) => `<button class="ins-sp" style="--h:${hue(s.name)}" data-bi="${s.i}" data-tip="${escH(s.name)} · ${s.scene ? 'scene ' + s.scene : 'opening'}\n${s.words} words · ≈ ${Math.round(s.words / 2.4)}s spoken">
-            <span class="ins-sp-r">${String(k + 1).padStart(2, '0')}</span><span class="ins-sp-who"><i></i>${escH(s.name)}</span>
+            <span class="ins-sp-r">${String(k + 1).padStart(2, '0')}</span><span class="ins-sp-who" data-report="character" data-value="${escH(s.name)}" title="${escH(s.name)}"><i></i>${escH(s.name)}</span>
             <span class="ins-sp-x">${escH(short(s.text, 140))}</span><span class="ins-sp-w">${s.words}<small>w</small></span></button>`).join('') || '<div class="ins-none">No speeches yet.</div>'}</div></section>
       <section class="ins-card"><header><label>06</label><h3>Vanishing acts</h3><span class="ins-sub">long absences</span></header>
         <div class="ins-gaps">${D.gaps.slice(0, 8).map(g => `<button class="ins-gap" style="--h:${g.hue}" data-bi="${g.to.i}" data-tip="${escH(g.name)} returns\n${escH(g.to.head)}\nafter ${g.missed} scene${g.missed === 1 ? '' : 's'} away">
-            <span class="ins-gap-n"><i></i>${escH(g.name)}</span><span class="ins-gap-v">${g.gap.toFixed(1)}<small>pp</small></span>
-            <span class="ins-gap-r">gone after ${scn(g.from)} → back in ${scn(g.to)}</span>
+            <span class="ins-gap-n" data-report="character" data-value="${escH(g.name)}" title="${escH(g.name)}"><i></i>${escH(g.name)}</span><span class="ins-gap-v">${g.gap.toFixed(1)}<small>pp</small></span>
+            <span class="ins-gap-r">gone after <u data-bi="${g.from.i}">${scn(g.from)}</u> → back in <u data-bi="${g.to.i}">${scn(g.to)}</u></span>
             <span class="ins-gap-bar"><i style="left:${(g.from.p1 / D.total * 100).toFixed(2)}%;width:${(g.gap / D.total * 100).toFixed(2)}%"></i></span></button>`).join('') || '<div class="ins-none">Nobody disappears for long. Every recurring character stays in play.</div>'}</div></section>`;
     root.insertAdjacentHTML('beforeend', `<nav class="ins-navigation" aria-label="Script navigation">
       ${D.realScenes.length ? `<select class="ins-jump" aria-label="Go to scene"><option value="">Go to scene…</option>${D.realScenes.map(scene => `<option value="${scene.i}">${scene.n}. ${escH(scene.head)}</option>`).join('')}</select>` : ''}
       <button class="btn" data-x="board">Scene Board</button>
     </nav>`);
+    const kpis=root.querySelectorAll('.ins-kpi');
+    ['scenes','scenes','timing','cast','cast'].forEach((report,i)=>{
+      const el=kpis[i];el.dataset.report=report;el.tabIndex=0;el.setAttribute('role','button');
+    });
+    if(D.cast[0])kpis[3].querySelector('span').innerHTML=reportButton('character',D.cast[0].name,kpis[3].querySelector('span').textContent);
+    if(D.longest)kpis[1].querySelector('span').innerHTML='<button class="ins-link" data-bi="'+D.longest.i+'">'+escH(kpis[1].querySelector('span').textContent)+'</button>';
     drawTimeline(root.querySelector('[data-c=timeline]'), D);
     drawHeat(root.querySelector('[data-c=heat]'), D);
     drawDens(root.querySelector('[data-c=dens]'), D);
+    root.querySelectorAll('svg [data-bi],svg [data-report],.ins-todbar [data-report],.ins-gap-r u,.ins-gap-n,.ins-sp-who').forEach(el=>{el.setAttribute('tabindex','0');el.setAttribute('role','button');el.setAttribute('aria-label',el.dataset.tip||el.dataset.value||'Go to scene');});
   }
+  function reportButton(type,value,label){
+    return '<button class="ins-link" data-report="'+type+'" data-value="'+escH(value)+'" title="'+escH(label)+'">'+escH(label)+'</button>';
+  }
+  const sceneButton=s=>'<button class="ins-link" data-bi="'+s.i+'" title="'+escH(s.head)+'">'+escH(scn(s)+' · '+s.head)+'</button>';
+  const pageText=n=>Number(n.toFixed(2))+' pg';
+  function siteFor(scene){
+    const head=scene.head.toUpperCase().trim(),m=head.match(/^(INT\.?\s*\/\s*EXT\.?|EXT\.?\s*\/\s*INT\.?|I\/E|INT|EXT|EST)\.?\s+/);
+    const parts=head.slice(m?m[0].length:0).split(/\s+[-–—]\s+/);
+    if(parts.length>1 && (MW.todOf(parts.at(-1))||INHERIT_RE.test(parts.at(-1))))parts.pop();
+    return {name:parts.join(' – ')||head,kind:m?m[1].replace(/\./g,'').replace(/\s/g,''):'Other'};
+  }
+  function locationGroups(D){
+    const groups=new Map();
+    for(const s of D.realScenes){const name=siteFor(s).name;if(!groups.has(name))groups.set(name,[]);groups.get(name).push(s);}
+    return groups;
+  }
+  function sceneRows(scenes){
+    return '<table><thead><tr><th>Scene</th><th>Page</th><th>Length</th><th>Location</th><th>Time of day</th></tr></thead><tbody>'+scenes.map(s=>'<tr><td>'+sceneButton(s)+'</td><td>'+ (s.pg||Math.floor(s.p0)+1)+'</td><td>'+pageText(s.len)+'</td><td>'+(s.opening?'—':reportButton('location',siteFor(s).name,siteFor(s).name))+'</td><td>'+reportButton('time',s.tod,todLabel(s.tod))+'</td></tr>').join('')+'</tbody></table>';
+  }
+  function splitText(list){
+    return ['day','dusk','night',''].map(k=>{const matches=list.filter(s=>s.tod===k);return matches.length?todLabel(k)+' '+matches.length+' ('+pageText(matches.reduce((n,s)=>n+s.len,0))+')':'';}).filter(Boolean).join(' · ');
+  }
+  function renderDetail(root,D,name,pages){
+    const {type,value}=detail;let title='',body='';
+    if(type==='character'){
+      const c=D.cast.find(c=>c.name===value);if(!c){detail=null;renderDash();return;}
+      const scenes=D.scenes.filter(s=>s.present.has(c.name));title=c.name;
+      body=reportButton('export','sides','Export sides')+'<p>'+c.lines.length+' dialogue lines · '+c.words+' spoken words · '+(c.words/(c.lines.length||1)).toFixed(1)+' words per line</p>'+
+        '<p>First appearance '+sceneButton(scenes[0])+'<br>Last appearance '+sceneButton(scenes.at(-1))+'</p>'+sceneRows(scenes)+'<h3>Dialogue in script order</h3>'+
+        c.lines.map(l=>'<p>'+sceneButton(D.scenes[l.si])+'<br>'+escH(l.text)+'</p>').join('');
+    }else if(type==='cast'){
+      title='Speaking roles';body=D.cast.map(c=>reportButton('character',c.name,c.name+' · '+c.words+' words')).join(' ');
+    }else if(type==='location'||type==='locations'){
+      const groups=locationGroups(D);title=value&&type==='location'?value:'Locations';
+      body=reportButton('export','locations',type==='location'?'Export this location':'Export location list');
+      if(type==='location'){const list=groups.get(value)||[];body+='<p>'+list.length+' scenes · '+pageText(list.reduce((n,s)=>n+s.len,0))+'</p><p>'+escH(splitText(list))+'</p>'+sceneRows(list);}
+      else body+='<ul>'+[...groups.keys()].sort().map(k=>'<li>'+reportButton('location',k,k)+' · '+groups.get(k).length+' scenes</li>').join('')+'</ul>';
+    }else{
+      const list=type==='time'?D.realScenes.filter(s=>s.tod===value):D.realScenes;
+      title=type==='time'?todLabel(value)+' · '+list.length+' scenes':type==='timing'?'Scene timing':'Scenes';
+      body=type==='timing'?list.map(s=>'<p>'+sceneButton(s)+' · '+fmtT(s.seconds)+'</p>').join(''):sceneRows(list);
+    }
+    root.innerHTML=head(name,pages)+'<section class="ins-wide ins-card ins-report">'+reportButton('back','','‹ Insights')+'<h2>'+escH(title)+'</h2>'+body+'</section>';
+  }
+  function exportReport(kind){
+    const D=dashData,script=MW.state.name||'Screenplay';
+    let title,html='';
+    if(kind==='sides'){
+      const name=detail?.value,list=D.scenes.filter(s=>s.present.has(name));if(!list.length)return;
+      title=name+' · Sides';const keep=new Map();
+      D.scenes.forEach((s,k)=>{if(!s.present.has(name))return;for(let i=s.i;i<(D.scenes[k+1]?.i??dashBlocks.length);i++)keep.set(dashBlocks[i],s);});
+      const layout=MW.pagination.layout(dashBlocks,{contd:MW.pagination.contd});
+      const edges=new Map();
+      for(const pg of layout.pages)for(const r of pg.rows){const s=keep.get(r.b);if(!s)continue;if(!edges.has(s))edges.set(s,{first:r});edges.get(s).last=r;}
+      for(const pg of layout.pages){
+        const rows=pg.rows.filter(r=>keep.has(r.b)).map(r=>({...r,sn:r.t==='scene'?(r.b.dataset.n||keep.get(r.b).n):r.sn}));
+        if(!rows.length)continue;
+        const page=MW.pagination.sheet({...pg,rows},true);
+        const h=document.createElement('header');h.textContent=script+' · '+name+' · Sides';page.prepend(h);
+        if(pg.n===1){const num=document.createElement('div');num.className='pagination-num';num.textContent=(pg.label||1)+'.';page.append(num);}
+        for(const row of pg.rows){
+          const edge=edges.get(keep.get(row.b));if(!edge)continue;
+          const tags=[row===edge.first?'START':'',row===edge.last?'END':''].filter(Boolean);
+          if(!tags.length)continue;
+          const marker=document.createElement('small');marker.textContent=tags.join(' / ');
+          marker.style.top=(row.pointY!=null?row.pointY-row.size*.8:72+row.y*12)+'pt';page.append(marker);
+        }
+        html+=page.outerHTML;
+      }
+    }else if(kind==='locations'){
+      title=detail?.type==='location'?detail.value+' · Location list':'Location list';
+      const groups=new Map();for(const s of D.realScenes){const loc=siteFor(s);if(detail?.type==='location'&&loc.name!==detail.value)continue;
+        const key=loc.kind+' · '+todLabel(s.tod);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s);}
+      html='<main><h1>'+escH(title)+'</h1><p>'+escH(script)+'</p>'+[...groups.keys()].sort().map(k=>'<h2>'+escH(k)+'</h2>'+groups.get(k).map(s=>'<p>'+escH(siteFor(s).name)+' · Scene '+s.n+' · p '+(s.pg||Math.floor(s.p0)+1)+' · '+pageText(s.len)+'</p>').join('')).join('')+'</main>';
+    }else{
+      title='Insights';const roles=D.cast.slice(0,6),longest=[...D.realScenes].sort((a,b)=>b.seconds-a.seconds).slice(0,5);
+      html='<main class="summary"><h1>'+escH(script)+'</h1><h2>Insights</h2><p>'+MW.pages+' pages · '+D.realScenes.length+' scenes · '+D.cast.length+' speaking roles · '+MW.runtimeLabel(D.scenes.reduce((n,s)=>n+s.seconds,0))+' estimated</p><h2>Day / night</h2><p>'+escH(splitText(D.realScenes))+'</p><h2>Dialogue share</h2>'+roles.map(c=>'<p>'+escH(c.name)+' · '+c.words+' words · '+Math.round(c.share*100)+'%</p>').join('')+'<h2>Longest estimated scenes</h2>'+longest.map(s=>'<p>Scene '+s.n+' · '+escH(s.head)+' · '+fmtT(s.seconds)+'</p>').join('')+'</main>';
+    }
+    const w=window.open('','_blank');if(!w){MW.toast('Allow the print window to export this report.');return;}w.opener=null;
+    w.document.write('<!doctype html><meta charset="utf-8"><title>'+escH(script+' — '+title)+'</title><style>@page{size:letter;margin:0}*{box-sizing:border-box}body{margin:0;color:#111;font:11pt system-ui}main{padding:.65in}h1{font:italic 26pt Georgia}h2{font-size:14pt;break-after:avoid}p{margin:7pt 0;break-inside:avoid}.summary{height:10.98in;overflow:hidden}.summary p,.summary h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pagination-sheet{width:8.5in;height:10.98in;position:relative;overflow:hidden;break-after:page;font:12pt/12pt Courier,monospace}.pagination-sheet:last-child{break-after:auto}.pagination-r,.pagination-num,header,small{position:absolute}.pagination-r{white-space:pre}.pagination-scene{font-weight:bold}.pagination-num{right:.55in;top:.5in}.pagination-snr{right:.45in}.pagination-transition{text-align:right;width:6in}header{left:1in;top:.45in;font:9pt system-ui}small{left:.15in;font:7pt system-ui}</style>'+html);w.document.close();
+    Promise.all([...w.document.images].map(i=>i.decode().catch(()=>{}))).then(()=>{w.focus();w.print();});
+  }
+
   function head(name, pages){
-    return `<header class="ins-top"><div class="ins-brand"><i></i><span>Telemetry</span><b>Insights</b></div>
+    return `<header class="ins-top"><div class="ins-brand"><i></i><b>Insights</b></div>
       <div class="ins-title"><label>Script</label><h2>${escH(name)}</h2></div><span class="spacer"></span>
       <span class="ins-live"><i></i>Snapshot · ${new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</span>
+      <button class="btn" data-report="locations">Locations</button><button class="btn" data-report="export" data-value="summary">Export Insights</button>
       <button class="btn" data-x="read" title="Table read from caret">Table read <kbd>⌘⇧R</kbd></button>
-      <button class="ins-ib" data-x="close" title="Close  Esc">${ICON.close}</button></header>`;
+      </header>${document.getElementById('sample-credit').hidden ? '' : '<p class="sample-attribution">' + document.getElementById('sample-credit').textContent + '</p>'}`;
   }
   function kpi(l, v, sub, unit){ return `<div class="ins-kpi"><label>${l}</label><b>${escH(String(v))}${unit ? `<small>${unit}</small>` : ''}</b><span>${escH(sub || '')}</span></div>`; }
 
@@ -783,7 +878,7 @@
       const h = 14 + Math.sqrt(s.len / maxL) * 80;
       const tod = s.opening ? 'unk' : (s.tod || 'unk');
       const top3 = Object.entries(s.speak).sort((a, b) => b[1] - a[1]).slice(0, 3).map(a => a[0]).join(', ');
-      return `<g class="ins-bar ins-tod-${tod}" data-bi="${s.i}" data-tip="${s.opening ? 'Before first scene' : 'Scene ' + s.n + ' · ' + todLabel(s.tod)}\n${escH(s.head)}\n${fmtP(s.len)} · ≈ ${fmtT(s.len)} · from p${Math.floor(s.p0) + 1}${top3 ? '\nSpeaking: ' + escH(top3) : ''}">
+      return `<g class="ins-bar ins-tod-${tod}" data-bi="${s.i}" data-tip="${s.opening ? 'Before first scene' : 'Scene ' + s.n + ' · ' + todLabel(s.tod)}\n${escH(s.head)}\n${fmtP(s.len)} · ≈ ${fmtT(s.seconds)} · from p${Math.floor(s.p0) + 1}${top3 ? '\nSpeaking: ' + escH(top3) : ''}">
         <rect class="ins-hit" x="${x0}" y="8" width="${Math.max(2, x1 - x0)}" height="${base - 8}"/>
         <rect class="ins-b" x="${x0}" y="${base - h}" width="${w}" height="${h}" rx="${Math.min(2, w / 2)}"/>
         <rect class="ins-cap" x="${x0}" y="${base - h}" width="${w}" height="1.5"/></g>`;
@@ -806,7 +901,7 @@
       const y = top + r * rh;
       const maxW = Math.max(1, ...D.scenes.map(s => s.speak[c.name] || 0));
       rows += `<g class="ins-hrow" style="--h:${c.hue}"><rect class="ins-hbg" x="${LBL}" y="${y + 3}" width="${W - LBL - 8}" height="${rh - 6}" rx="3"/>
-        <g class="ins-hname" data-bi="${c.first}" data-tip="${escH(c.name)}\n${c.cues} speeches · ${c.scenes.size} scenes\nclick to jump to first line"><circle cx="5" cy="${y + rh / 2}" r="3.2"/><text x="15" y="${y + rh / 2 + 3.5}">${escH(short(c.name, 15))}</text></g>`;
+        <g class="ins-hname" data-report="character" data-value="${escH(c.name)}" title="${escH(c.name)}" data-tip="${escH(c.name)}\n${c.cues} speeches · ${c.scenes.size} scenes\nOpen character details"><circle cx="5" cy="${y + rh / 2}" r="3.2"/><text x="15" y="${y + rh / 2 + 3.5}">${escH(short(c.name, 15))}</text></g>`;
       D.scenes.forEach((s, k) => {
         const sp = s.speak[c.name], men = c.mentions.has(k);
         if(!sp && !men && !c.scenes.has(k)) return;
@@ -822,7 +917,7 @@
       ${markLines(D, x, top, top + cast.length * rh, false)}${axis(W, x, D.total, top + cast.length * rh + 4, 0)}</svg>`;
   }
   function drawDens(el, D){
-    const W = Math.max(380, el.clientWidth), H = 190, base = 158, top = 14;
+    const W = Math.max(1, el.clientWidth), H = 128, base = 107, top = 12;
     const x = p => LBL + (p / D.total) * (W - LBL - 8);
     const mx = Math.max(10, ...D.dens.map(d => Math.max(d.dlg, d.act)));
     const y = v => base - (v / mx) * (base - top);
@@ -867,6 +962,7 @@
     if(mod && e.shiftKey && !e.altKey && (e.code === 'KeyI' || e.key.toLowerCase() === 'i')){
       e.preventDefault(); e.stopPropagation(); toggleDash(); return;
     }
+    if(document.querySelector('dialog[open]')) return;
     if(e.key === 'Escape'){
       if(dash && dash.classList.contains('open')){ e.preventDefault(); e.stopPropagation(); closeDash(); return; }
       if(castPop && castPop.classList.contains('open') && !TR.on){ castPop.classList.remove('open'); return; }
@@ -881,5 +977,5 @@
   }, true);
   window.addEventListener('beforeunload', () => { if(hasTTS) try { speechSynthesis.cancel(); } catch(e){} });
 
-  MW.insights = {analyze, collect, open: openDash, close: closeDash, toggle: toggleDash, read: startRead, stop, pause, resume, step, castVoices: () => toggleCast(true), get reading(){ return TR.on; }, get state(){ return TR; }};
+  MW.insights = {location:head=>{openDash();detail={type:'location',value:siteFor({head}).name};renderDash();},character:name=>{openDash();detail={type:'character',value:name};renderDash();},analyze, collect, open: openDash, close: closeDash, toggle: toggleDash, read: startRead, stop, pause, resume, step, castVoices: () => toggleCast(true), get reading(){ return TR.on; }, get state(){ return TR; }};
 })();

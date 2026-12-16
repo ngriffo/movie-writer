@@ -4,3 +4,6 @@
 /.build/
 /dist/
 /Classic/build/
+
+.env*
+.vercel/

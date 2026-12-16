@@ -1,7 +1,7 @@
 (() => {
   const m=window.MW;
-  if(!m.NATIVE) return;
-  const send=(op,body={})=>window.webkit.messageHandlers.mw.postMessage({type:'coWrite',op,...body});
+  if(!m.NATIVE && !window.RTCPeerConnection) return;
+  const send=m.NATIVE ? (op,body={})=>window.webkit.messageHandlers.mw.postMessage({type:'coWrite',op,...body}) : browserTransport();
   const snapshot=()=>JSON.stringify({name:m.state.name,title:m.state.title,blocks:m.serialize(),extra:m.state.extra});
   let id=null, base='', accepted='', sending='', pending=false, applying=false, ticker;
   const badge=document.createElement('button');
@@ -86,10 +86,117 @@
     send(op,{document:(op==='host'||op==='nearbyHost')?snapshot():''});
   }
   m.on('load',()=>{if(!applying&&(id||pending))stop()});
-  m.addCommand('Host a nearby writer…',()=>start('nearbyHost'),'','Collaboration');
-  m.addCommand('Join a nearby writer…',()=>start('nearbyJoin'),'','Collaboration');
+  if(m.NATIVE)m.addCommand('Host a nearby writer…',()=>start('nearbyHost'),'','Collaboration');
+  if(m.NATIVE)m.addCommand('Join a nearby writer…',()=>start('nearbyJoin'),'','Collaboration');
   m.addCommand('Start shared writing session…',()=>start('host'),'','Collaboration');
   m.addCommand('Join shared writing session…',()=>start('join'),'','Collaboration');
   m.addCommand('Leave shared writing session',()=>{if(id&&!sending)transmit();m.saveNow();stop();m.toast('Session closed. Local draft saved.')},'','Collaboration');
+  function browserTransport(){
+    // Manual SDP exchange, without discovery, signaling, STUN or TURN servers.
+    let session;
+    const limit = 4 * 1024 * 1024;
+    function close(){
+      const s=session;session=null;
+      if(!s) return;
+      clearTimeout(s.timer);s.dialog.remove();s.pc.close();
+    }
+    function fail(s,message){
+      if(session!==s)return;
+      close();receive('error','','',message);
+    }
+    function transmit(s,data){
+      const raw=JSON.stringify(data);
+      if(raw.length>limit || s.channel.bufferedAmount>limit*4)throw Error('This draft is too large for this session. Your local copy is saved.');
+      for(let i=0;i<raw.length;i+=8000)s.channel.send('+'+raw.slice(i,i+8000));
+      s.channel.send('.');
+    }
+    function apply(s,proposal,local){
+      if(typeof proposal.document!=='string'||typeof proposal.base!=='string')throw Error('Invalid revision');
+      valid(proposal.document);
+      const ok=proposal.base===s.rev;
+      if(ok){s.rev=crypto.randomUUID();s.doc=proposal.document;}
+      transmit(s,{kind:local?'remote':ok?'ack':'conflict',revision:s.rev,document:s.doc});
+      if(local || ok)receive(local?(ok?'ack':'conflict'):'remote',s.rev,s.doc);
+    }
+    function bind(s,c){
+      s.channel=c;
+      let buffer='';
+      c.onclose=()=>fail(s,'The other writer disconnected. Your draft remains in your Library.');
+      c.onerror=()=>fail(s,'The connection failed.');
+      c.onopen=()=>{
+        if(session!==s)return;
+        try{
+          clearTimeout(s.timer);s.dialog.remove();
+          if(s.host){transmit(s,{kind:'join',revision:s.rev,document:s.doc});receive('host',s.rev,s.doc);}
+        }catch(e){fail(s,e.message);}
+      };
+      c.onmessage=({data})=>{
+        if(session!==s)return;
+        try{
+          if(typeof data!=='string')throw Error('Unexpected message');
+          if(data.startsWith('+') && buffer.length+data.length<=limit+1){buffer+=data.slice(1);return;}
+          if(data!=='.')throw Error('Invalid message size');
+          const msg=JSON.parse(buffer);buffer='';
+          if(s.host){if(msg.kind!=='write')throw Error('Unexpected edit');apply(s,msg,false);}
+          else{
+            if(!['join','remote','ack','conflict'].includes(msg.kind)||typeof msg.revision!=='string')throw Error('Invalid revision');
+            valid(msg.document);receive(msg.kind,msg.revision,msg.document);
+          }
+        }catch(e){fail(s,e.message);}
+      };
+    }
+    async function describe(s){
+      await s.pc.setLocalDescription();
+      if(s.pc.iceGatheringState!=='complete')await new Promise(resolve=>{
+        const onChange=()=>{if(s.pc.iceGatheringState==='complete'){clearTimeout(timeout);resolve();}};
+        const timeout=setTimeout(resolve,4500);
+        s.pc.addEventListener('icegatheringstatechange',onChange);
+      });
+      return JSON.stringify(s.pc.localDescription.toJSON());
+    }
+    async function pair(host,doc){
+      const pc=new RTCPeerConnection({iceServers:[]});
+      const dialog=document.createElement('dialog');
+      const s=session={pc,dialog,host,doc,rev:crypto.randomUUID()};
+      dialog.style.cssText='margin:auto;padding:24px;width:min(460px,92vw);max-height:90vh;overflow:auto;background:var(--panel-solid);color:var(--text);border:1px solid var(--hair2);border-radius:14px;font:14px var(--sans)';
+      dialog.innerHTML='<h2></h2><p></p><label></label><textarea rows="3"></textarea><button class="btn" data-next></button><button class="btn" data-cancel>Cancel</button><p role="status"></p>';
+      const [intro,status]=dialog.querySelectorAll('p');
+      dialog.querySelector('h2').textContent=host?'Invite a writer':'Join a writer';
+      intro.textContent='Pair two browsers on the same network. Exchange these codes privately with your writing partner. Once paired, both writers receive a copy of the host’s current project, including its draft history, notes and embedded images.';
+      const input=dialog.querySelector('textarea'),label=dialog.querySelector('label'),next=dialog.querySelector('[data-next]');
+      input.id='mw-pair-code';label.htmlFor=input.id;input.style.cssText='display:block;width:100%;margin:8px 0;font:12px monospace;';
+      dialog.querySelector('[data-cancel]').onclick=()=>{close();receive('cancel');};
+      dialog.oncancel=()=>{close();receive('cancel');};
+      pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed')fail(s,'The browsers could not connect directly. Try the same local network.');};
+      document.body.append(dialog);dialog.showModal();
+      s.timer=setTimeout(()=>fail(s,'Pairing timed out. Start a new invitation.'),180000);
+      let stage;
+      if(host){
+        bind(s,pc.createDataChannel('movie-writer'));
+        next.disabled=true;stage='invite';label.textContent='Invitation';next.textContent='Enter partner’s answer';
+        input.readOnly=true;input.value=await describe(s);next.disabled=false;input.select();
+      }else{
+        pc.ondatachannel=e=>bind(s,e.channel);
+        stage='offer';label.textContent='Paste invitation';next.textContent='Create answer';
+      }
+      next.onclick=async()=>{
+        try{
+          if(stage==='invite'){stage='accept';input.value='';input.readOnly=false;label.textContent='Paste partner’s answer';next.textContent='Connect';input.focus();return;}
+          const desc=JSON.parse(input.value.trim());
+          if(desc.type!==(host?'answer':'offer') || typeof desc.sdp!=='string' || desc.sdp.length>64000)throw Error('Invalid pairing code');
+          next.disabled=true;await pc.setRemoteDescription(desc);
+          if(!host){input.value=await describe(s);input.readOnly=true;input.select();label.textContent='Send this answer to the host';}
+          next.hidden=true;status.textContent='Waiting for connection…';
+        }catch(e){next.disabled=false;status.textContent=e.message;}
+      };
+    }
+    return (op,body={})=>{
+      if(op==='stop'){close();return;}
+      if(op==='write'){
+        const s=session;if(!s)return;
+        try{if(s.host)apply(s,body,true);else transmit(s,{kind:'write',...body});}catch(e){fail(s,e.message);}
+      }else{pair(op==='host',body.document).catch(e=>{close();receive('error','','',e.message);});}
+    };
+  }
   m.coWrite={receive};
 })();
