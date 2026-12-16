@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "empty-sample-cleanup-20261215j";
+const revision = "title-panel-20261215k";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",

@@ -36,8 +36,13 @@ body.editing-title-pages .cover-object[contenteditable]{cursor:text;touch-action
 .cover-buttons button{min-width:30px;display:grid;place-items:center}
 #title-inspector button[aria-pressed=true]{outline:2px solid #477fad;outline-offset:-2px;background:var(--hover)}
 .cover-swatch{width:16px;height:16px;border-radius:50%}
-.cover-font-menu{border:1px solid var(--hair2);border-radius:5px;padding:5px}
-.cover-font-menu button{width:100%;text-align:left}
+.cover-font-menu{position:relative;border:1px solid var(--hair2);border-radius:5px;padding:5px 8px}
+.cover-font-menu>summary{list-style:none;display:flex;justify-content:space-between;align-items:center}
+.cover-font-menu>summary::-webkit-details-marker{display:none}
+.cover-font-menu>summary::after{content:'⌄';opacity:.6;margin-left:8px}
+.cover-font-list{position:absolute;z-index:20;left:-1px;right:-1px;top:calc(100% + 4px);max-height:320px;overflow:auto;background:var(--panel-solid,#fff);border:1px solid var(--hair2);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px}
+#title-inspector .cover-font-list button,.cover-font-list button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:6px 8px;border-radius:4px;font-size:14px;cursor:pointer}
+#title-inspector .cover-font-list button:hover,.cover-font-list button:hover{background:var(--hover,rgba(0,0,0,.06))}
 #title-inspector summary{cursor:pointer}
 .designed-page.guideX::before,.designed-page.guideY::after{content:"";position:absolute;pointer-events:none;display:block;z-index:3;background:#477fad;opacity:1}
 .designed-page.guideX::before{left:var(--guideX);top:0;height:100%;width:1px}
