@@ -6,72 +6,150 @@
 const MW = window.MW; if(!MW) return;
 
 /* ---------- metrics (mirror core.css) ---------- */
-const LINES = Math.max(40, Math.floor((MW.PAGE_H || 888) / 16)); // 9.25in × 6 lpi = 55 body lines
 const TOP_IN = 1, LEFT_IN = 1.5, LPI = 6;
+// print geometry (sheet rendering); line counts and wrap widths come from the page layout below
 const IND = {scene:0, action:0, shot:0, transition:0, character:2.2, parenthetical:1.6, dialogue:1.0, more:2.2};
 const WID = {scene:60, action:60, shot:60, transition:60, character:33, parenthetical:20, dialogue:35, more:33};
 const LS_CONTD = 'moviewriter.opts.contd', LS_ZOOM = 'moviewriter.pg.zoom';
 const getContd = () => localStorage.getItem(LS_CONTD) !== '0';
-const spaceBefore = t => (t === 'scene' || t === 'shot') ? 2 : (t === 'dialogue' || t === 'parenthetical') ? 0 : 1;
-const SENT = /(?<=[.!?…]+["'”’)\]]*\s+)|(?<=\n)/;
 const CONTD_RE = /\(\s*CONT['’]?D\s*\)|\(\s*CONTINUING\s*\)/i;
 
+/* ---------- page layout ----------
+   A script imported from Fade In or Final Draft keeps that file's own page settings
+   (MW.state.extra.layout, written by the importer), so its pages break where they did there.
+   Everything else uses Final Draft 13's standard template.
+     lines      body rows per page (6 lines per inch)
+     width      wrap width in characters (10 per inch)
+     space      blank rows before each element
+     sentences  break dialogue and action only at sentence ends
+     hang       (MORE) sits below the last body row and the continued cue above the first,
+                so neither costs a body row (Fade In); otherwise both take a row (Final Draft)
+     parens     'outside': a parenthetical's brackets sit outside its margins (Fade In) */
+const FD13 = {app:'Final Draft', lines:54,
+  width:{scene:60, action:60, shot:60, transition:16, character:37, parenthetical:25, dialogue:35},
+  space:{scene:2, action:1, shot:1, transition:1, character:1, parenthetical:0, dialogue:0},
+  sentences:true, hang:false, parens:'inside'};
+function pageLayout(){
+  const L = MW.state && MW.state.extra && MW.state.extra.layout;
+  if(!L || typeof L !== 'object') return FD13;
+  const n = (v, d, lo, hi) => Number.isFinite(+v) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, Math.round(+v))) : d;
+  const width = {}, space = {};
+  for(const t of Object.keys(FD13.width)){
+    width[t] = n(L.width && L.width[t], FD13.width[t], 8, 120);
+    space[t] = n(L.space && L.space[t], FD13.space[t], 0, 6);
+  }
+  return {app: L.app || 'Final Draft', lines: n(L.lines, FD13.lines, 20, 120), width, space, sentences: L.sentences !== false, hang: !!L.hang, parens: L.parens === 'outside' ? 'outside' : 'inside'};
+}
+let P = FD13;
+const widthOf = t => P.width[t] || P.width.action;
+// a sentence ends at . ! ? or … followed by a space, unless the next word starts lower case ("water... so")
+const SENT = /(?<=[.!?…]+["'”’)\]]*\s+)(?![a-z])|(?<=\n)/;
+
 /* ---------- wrapping ---------- */
+// lines break at spaces and, like Final Draft and Fade In, after a hyphen, slash or ellipsis inside a word
+// ("three-|dimensional", "mall/|apartment", "hobos...|deranged"); spaces inside a line are kept as typed ("today...  I")
+const HYPHEN = /(?<=[^-\/\s.][-\/]+|[^\s.]\.\.\.|[^\s]…)(?=[^-\/\s.…])/;
 function wrap(s, w){
   const out = [];
   String(s).split('\n').forEach(p => {
     p = p.replace(/\s+$/, '');
     if(!p){ out.push(''); return; }
+    // words with the spaces before them; a lone dash never starts a line: it stays with the word before it ("something -")
+    const words = [];
+    p.replace(/( *)([^ ]+)/g, (_, sp, word) => {
+      if(/^[-–—]+$/.test(word) && words.length) words[words.length - 1].word += sp + word;
+      else words.push({sp, word});
+      return '';
+    });
     let line = '';
-    p.split(/ +/).forEach(word => {
-      if(!word) return;
-      while(word.length > w){ if(line){ out.push(line); line = ''; } out.push(word.slice(0, w)); word = word.slice(w); }
-      if(!word) return;
-      if(!line) line = word;
-      else if(line.length + 1 + word.length <= w) line += ' ' + word;
-      else { out.push(line); line = word; }
+    words.forEach(({sp, word}) => {
+      word.split(HYPHEN).forEach((part, k) => {
+        const gap = line && !k ? (sp || ' ') : '';
+        if(line.length + gap.length + part.length <= w){ line += gap + part; return; }
+        if(line){ out.push(line); line = ''; }
+        while(part.length > w){ out.push(part.slice(0, w)); part = part.slice(w); }
+        line = part;
+      });
     });
     out.push(line);
   });
   return out.length ? out : [''];
 }
+// the source text left after the first n wrapped lines
+function restAfter(text, lines, n){
+  let at = 0;
+  for(let k = 0; k < n; k++){ const i = text.indexOf(lines[k], at); if(i < 0) return lines.slice(n).join(' '); at = i + lines[k].length; }
+  return text.slice(at).replace(/^\s+/, '');
+}
 const wrapCache = new WeakMap();
 function wrapBlock(b, t, x){
-  const key = t + '\u0000' + x; const c = wrapCache.get(b);
+  const w = widthOf(t), key = t + '\u0000' + w + '\u0000' + x; const c = wrapCache.get(b);
   if(c && c.key === key) return c.lines;
-  const lines = wrap(x, WID[t] || 60); wrapCache.set(b, {key, lines}); return lines;
+  let lines;
+  const inner = t === 'parenthetical' && P.parens === 'outside' && /^\s*\(([\s\S]*)\)\s*$/.exec(x);
+  if(inner){
+    // Fade In draws a parenthetical's brackets outside its margins: only the words inside wrap
+    lines = wrap(inner[1].trim(), w).slice();
+    lines[0] = '(' + lines[0]; lines[lines.length - 1] += ')';
+  } else lines = wrap(x, w);
+  wrapCache.set(b, {key, lines}); return lines;
 }
-/* largest sentence-boundary prefix that fits in maxLines */
+/* split text so the first part fits in maxLines: at the last sentence end that fits when the
+   layout breaks at sentences, else at the last line that fits. lineFallback: a fresh page
+   that must break somewhere may cut at a line even when breaking at sentences. */
 function bestSplit(text, w, maxLines, minFirst, minRest, lineFallback){
   if(maxLines < minFirst) return null;
-  const segs = text.split(SENT);
-  for(let j = segs.length - 1; j >= 1; j--){
-    const a = segs.slice(0, j).join('').replace(/\s+$/, ''); if(!a) break;
-    const la = wrap(a, w);
-    if(la.length > maxLines) continue;
-    if(la.length < minFirst) break;
-    const b = segs.slice(j).join('').replace(/^\s+/, ''); if(!b) continue;
-    const lb = wrap(b, w);
-    if(lb.length >= minRest) return {aLines: la, bLines: lb, bText: b};
+  // a paragraph splits only if, as printed whole, it has enough lines for both parts (a 3-line paragraph never splits 2/2)
+  const whole = wrap(text, w);
+  if(whole.length < minFirst + minRest) return null;
+  if(P.sentences){
+    const segs = text.split(SENT);
+    for(let j = segs.length - 1; j >= 1; j--){
+      const a = segs.slice(0, j).join('').replace(/\s+$/, ''); if(!a) break;
+      const la = wrap(a, w);
+      if(la.length > maxLines) continue;
+      if(la.length < minFirst) break;
+      const b = segs.slice(j).join('').replace(/^\s+/, ''); if(!b) continue;
+      const lb = wrap(b, w);
+      if(lb.length >= minRest) return {aLines: la, bLines: lb, bText: b};
+    }
   }
-  if(lineFallback){
-    const L = wrap(text, w);
-    if(L.length - maxLines >= minRest){ const bl = L.slice(maxLines); return {aLines: L.slice(0, maxLines), bLines: bl, bText: bl.join(' ')}; }
+  if(!P.sentences || lineFallback){
+    const L = whole;
+    const k = Math.min(maxLines, L.length - minRest);
+    if(k >= minFirst){ const bl = L.slice(k); return {aLines: L.slice(0, k), bLines: bl, bText: restAfter(text, L, k)}; }
   }
   return null;
 }
 
 /* ---------- the engine ---------- */
 function layout(bl, opts = {}){
+  P = pageLayout();
   const result=MW.pageLocks?.layout(bl,opts,flowLayout) || MW.referencePages?.layout(bl) || flowLayout(bl,opts);
   for(const page of result.pages) MW.pictures?.arrange(page.rows);
   return result;
 }
+// spacing carried over from the source file: m.sp = rows before this element when its source
+// style differs from its type (Fade In "Normal Text", Final Draft "General"); m.gap = rows of
+// blank paragraphs the source had before it; m.keep = how many of those rows move with it to a new page
+function spacingOf(b, t){
+  let sp = P.space[t] ?? 1, gap = 0, keep = 0;
+  const raw = b.dataset && b.dataset.m;
+  if(raw && (raw.includes('"sp"') || raw.includes('"gap"'))){
+    const m = MW.getMeta(b);
+    if(Number.isFinite(m.sp)) sp = Math.max(0, Math.min(6, m.sp));
+    if(Number.isFinite(m.gap)) gap = Math.max(0, Math.min(P.lines - 2, m.gap));
+    if(Number.isFinite(m.keep)) keep = Math.max(0, Math.min(gap, m.keep));
+  }
+  return {sp, gap, keep};
+}
 function flowLayout(bl,opts = {}){
+  P = pageLayout();
+  const LINES = P.lines;
   const els = bl.map(b => {
     const t = MW.TYPES.includes(b.dataset.t) ? b.dataset.t : 'action';
     let x = MW.textOf(b); if(MW.UPPER.has(t)) x = x.toUpperCase();
-    return {t, x, b};
+    return {t, x, b, ...spacingOf(b, t)};
   });
   const pages = [], pageOf = new Map();
   let cur = null, y = 0;
@@ -91,12 +169,18 @@ function flowLayout(bl,opts = {}){
   };
   const putLines = it => it.lines.forEach((ln, k) => put(it.t, ln, it.b, it.total ? (it.off + k) / it.total : 0));
   const nonEmpty = k => { while(k < els.length && !els[k].x.trim()) k++; return k; };
+  // rows a dialogue break costs: the (MORE) line and the repeated cue, unless they hang in the margins
+  const breakCost = P.hang ? 0 : 1;
 
   function groupItems(i){
-    const items = []; let j = i + 1;
+    const items = []; let j = i + 1, blank = 0;
     for(; j < els.length && (els[j].t === 'parenthetical' || els[j].t === 'dialogue'); j++){
-      const x = els[j]; if(!x.x.trim()) continue;
-      const lines = wrapBlock(x.b, x.t, x.x);
+      const x = els[j];
+      // blank paragraphs inside a speech are blank rows
+      if(!x.x.trim()){ blank += x.sp + x.gap + 1; continue; }
+      let lines = wrapBlock(x.b, x.t, x.x);
+      const pre = blank + x.sp + x.gap; blank = 0;
+      if(pre) lines = Array(pre).fill('').concat(lines);
       items.push({t: x.t, b: x.b, text: x.x, lines, off: 0, total: lines.length});
     }
     return {items, end: j};
@@ -104,20 +188,22 @@ function flowLayout(bl,opts = {}){
   // can the unit starting at k begin on this page if the cursor were at yy?
   function fitsNext(k, yy){
     k = nonEmpty(k); const e = els[k]; if(!e || e.t === 'scene') return true;
-    const sp = spaceBefore(e.t);
+    const sp = e.sp + e.gap;
     if(e.t === 'character'){
       const {items} = groupItems(k);
       if(yy + sp + 1 + items.reduce((a, it) => a + it.lines.length, 0) <= LINES) return true;
-      const avail = LINES - yy - sp - 2;
+      const avail = LINES - yy - sp - 1 - breakCost;
       return avail >= 1 && !!splitDialogue(items, avail, false);
     }
     const lines = wrapBlock(e.b, e.t, e.x);
     if(yy + sp + lines.length <= LINES) return true;
-    return e.t === 'action' && !!bestSplit(e.x, WID.action, LINES - yy - sp, 2, 2, false);
+    return e.t === 'action' && !!bestSplit(e.x, widthOf('action'), LINES - yy - sp, 2, 2, false);
   }
 
+  // a new page for an element that did not fit: blank keep-with-next paragraphs come along
+  const pushPage = (e, sp) => { newPage(); y = e ? e.keep : 0; return y ? e.sp : sp; };
   function placeFlow(e, sp, splittable, extra){
-    const w = WID[e.t] || 60;
+    const w = widthOf(e.t);
     let text = e.x, lines = wrapBlock(e.b, e.t, e.x), off = 0; const total = lines.length;
     for(let guard = 0; guard < 500; guard++){
       const s = y ? sp : 0;
@@ -129,29 +215,30 @@ function flowLayout(bl,opts = {}){
         off += r.aLines.length; newPage({b: e.b, frac: off / total});
         text = r.bText; lines = r.bLines; sp = 0; continue;
       }
-      if(y > 0){ newPage(); continue; }
+      if(y > 0){ sp = pushPage(e, sp); continue; }
       // fresh page and still too long: hard split by lines
       const head = lines.slice(0, LINES);
       head.forEach((ln, k) => put(e.t, ln, e.b, (off + k) / total, k === 0 && off === 0 ? extra : null));
-      off += head.length; lines = lines.slice(LINES); text = lines.join(' ');
+      off += head.length; text = restAfter(text, lines, head.length); lines = lines.slice(LINES);
       if(!lines.length) return;
       newPage({b: e.b, frac: off / total}); sp = 0;
     }
   }
 
+  // break a speech: at least 2 rows of it before (MORE) and 2 after
   function splitDialogue(items, avail, force){
-    let rem = avail, dlgLines = 0, complete = false; const now = []; let later = null;
+    const linesIn = list => list.reduce((a, it) => a + it.lines.length, 0);
+    let rem = avail, used = 0; const now = []; let later = null;
     for(let k = 0; k < items.length; k++){
       const it = items[k];
-      if(it.lines.length <= rem){ now.push(it); rem -= it.lines.length; if(it.t === 'dialogue'){ dlgLines += it.lines.length; complete = true; } continue; }
+      if(it.lines.length <= rem){ now.push(it); rem -= it.lines.length; used += it.lines.length; continue; }
       if(it.t === 'dialogue' && rem >= 1){
-        const minFirst = dlgLines ? 1 : 2;
-        const r = bestSplit(it.text, WID.dialogue, rem, minFirst, 1, force);
+        const after = linesIn(items.slice(k + 1));
+        const r = bestSplit(it.text, widthOf('dialogue'), rem, Math.max(1, 2 - used), Math.max(1, 2 - after), force);
         if(r){
           now.push({t: it.t, b: it.b, text: '', lines: r.aLines, off: it.off, total: it.total});
           later = [{t: it.t, b: it.b, text: r.bText, lines: r.bLines, off: it.off + r.aLines.length, total: it.total}].concat(items.slice(k + 1));
-          dlgLines += r.aLines.length;
-          return now.length && later.length ? {now, later} : null;
+          return {now, later};
         }
       }
       later = items.slice(k); break;
@@ -159,18 +246,18 @@ function flowLayout(bl,opts = {}){
     if(!later) return null;
     while(now.length && now[now.length - 1].t === 'parenthetical') later.unshift(now.pop());
     if(!later.length || !now.length) return null;
-    if(!(dlgLines >= 2 || complete || force)) return null;
     if(!now.some(x => x.t === 'dialogue')) return null;
+    if(!force && (linesIn(now) < 2 || linesIn(later) < 2)) return null;
     return {now, later};
   }
 
-  function placeGroup(cueText, cueB, items, sp){
+  function placeGroup(cueText, cueB, items, sp, e){
     for(let guard = 0; guard < 500; guard++){
-      const s = y ? sp : 0;
+      const s = y > 0 ? sp : 0;
       const need = s + 1 + items.reduce((a, it) => a + it.lines.length, 0);
       if(y + need <= LINES){ y += s; put('character', cueText, cueB, 0); items.forEach(putLines); return; }
-      const avail = LINES - y - s - 2; // cue line + (MORE) line
-      const plan = avail >= 1 ? splitDialogue(items, avail, y === 0) : null;
+      const avail = LINES - y - s - 1 - breakCost; // cue line (+ the (MORE) line)
+      const plan = avail >= 1 ? splitDialogue(items, avail, y <= 0) : null;
       if(plan){
         y += s; put('character', cueText, cueB, 0);
         plan.now.forEach(putLines);
@@ -178,9 +265,10 @@ function flowLayout(bl,opts = {}){
         const nx = plan.later[0];
         newPage({b: nx.b, frac: nx.total ? nx.off / nx.total : 0});
         items = plan.later; cueText = CONTD_RE.test(cueText) ? cueText : cueText + " (CONT'D)"; cueB = null; sp = 0;
+        if(P.hang) y = -1; // the continued cue sits above the first body row
         continue;
       }
-      if(y > 0){ newPage(); continue; }
+      if(y > 0){ sp = pushPage(e, sp); e = null; continue; }
       // fresh page, unsplittable: force it down line by line
       put('character', cueText, cueB, 0);
       items.forEach(it => it.lines.forEach((ln, k) => { if(y >= LINES) newPage({b: it.b, frac: it.total ? (it.off + k) / it.total : 0}); put(it.t, ln, it.b, it.total ? (it.off + k) / it.total : 0); }));
@@ -204,31 +292,40 @@ function flowLayout(bl,opts = {}){
         const firstOffset=picture.pairOffset || 0;
         const span=Math.max(...group.map(item=>(item.picture.pairOffset || 0)-firstOffset+item.picture.width));
         const scale=Math.min(picture.scale || 1,432/span);
-        const height=Math.max(1,Math.ceil(Math.max(...group.map(item=>item.picture.height))*scale/12));
-        if(y && (e.b.hasAttribute('data-pb') || y+height>LINES))newPage();
+        const height=Math.max(1,Math.round(Math.max(...group.map(item=>item.picture.height))*scale/12));
+        // a picture is a paragraph: its space before, then its height in rows; the next element brings its own space
+        const sp=e.sp+e.gap;
+        if(y && (e.b.hasAttribute('data-pb') || y+sp+height>LINES))newPage();
+        if(y)y+=sp;
         const rowY=y;
         for(const item of group){y=rowY;put('action','',item.e.b,0,{picture:item.picture,heightLines:height});}
-        y=rowY+height+1;continue;
+        y=rowY+height;continue;
       }
     }
-    if(!e.x.trim()){ pageOf.set(e.b, cur.n); continue; }
+    if(!e.x.trim()){
+      // a blank paragraph is a blank row (plus its spacing), but never opens a page
+      pageOf.set(e.b, cur.n);
+      if(y > 0 && nonEmpty(i + 1) < els.length) y = Math.min(LINES, y + e.sp + e.gap + 1);
+      continue;
+    }
     if(y > 0 && e.b.hasAttribute('data-pb')) newPage({b: e.b, frac: 0});
-    const sp = spaceBefore(e.t);
+    const sp = e.sp + (y > 0 ? e.gap : 0);
     if(e.t === 'character'){
       const {items, end: j} = groupItems(i);
       let cue = e.x.trim();
       const name = MW.cleanChar ? MW.cleanChar(cue) : cue;
       if(opts.contd && name && name === lastSpeaker && !CONTD_RE.test(cue)) cue += " (CONT'D)";
       lastSpeaker = name;
-      placeGroup(cue, e.b, items, sp);
+      placeGroup(cue, e.b, items, sp, e);
       // empty skipped items still need a page
       for(let k = i + 1; k < j; k++) if(!pageOf.has(els[k].b)) pageOf.set(els[k].b, cur.n);
       i = j - 1; continue;
     }
     if(e.t === 'scene' || e.t === 'shot'){
       const lines = wrapBlock(e.b, e.t, e.x);
-      if(y > 0 && (y + sp + lines.length > LINES || !fitsNext(i + 1, y + sp + lines.length))) newPage();
-      placeFlow(e, sp, false, e.t === 'scene' ? {sn: e.b.dataset.n || String(sceneNo)} : null);
+      let s = sp;
+      if(y > 0 && (y + sp + lines.length > LINES || !fitsNext(i + 1, y + sp + lines.length))) s = pushPage(e, sp);
+      placeFlow(e, s, false, e.t === 'scene' ? {sn: e.b.dataset.n || String(sceneNo)} : null);
       continue;
     }
     placeFlow(e, sp, e.t === 'action', null);
@@ -241,8 +338,8 @@ function flowLayout(bl,opts = {}){
 function fallback(bl){
   const pageOf = new Map(); let y = 0, page = 1;
   bl.forEach(b => {
-    const t = b.dataset.t; const n = Math.max(1, Math.ceil((MW.textOf(b).length || 1) / (WID[t] || 60))) + (y ? spaceBefore(t) : 0);
-    if(y + n > LINES && y){ page++; y = 0; }
+    const t = b.dataset.t; const n = Math.max(1, Math.ceil((MW.textOf(b).length || 1) / widthOf(t))) + (y ? (P.space[t] ?? 1) : 0);
+    if(y + n > P.lines && y){ page++; y = 0; }
     y += n; pageOf.set(b, page);
   });
   return {pageOf, pages: page};
@@ -608,5 +705,5 @@ function zoomCommand(command){
   if(Number.isFinite(value))setZoom(value,true);
   return true;
 }
-MW.pagination = {sheet,zoomCommand,layout, wrap, LINES, openView, closeView, print: doPrint, buildPrint, removePrint, get last(){ return last; }, get contd(){ return getContd(); }, setContd};
+MW.pagination = {sheet,zoomCommand,layout, wrap, get LINES(){ return pageLayout().lines; }, pageLayout, FD13, openView, closeView, print: doPrint, buildPrint, removePrint, get last(){ return last; }, get contd(){ return getContd(); }, setContd};
 })();
