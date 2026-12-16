@@ -1,0 +1,34 @@
+@media screen {
+  body[data-navigator] main{padding-left:var(--workspace-left,24px);padding-right:var(--workspace-right,24px)}
+  body[data-navigator] .dock:not(.workspace-positioned),body[data-navigator] .room-find,body[data-navigator] .ins-tr,body[data-navigator] .ins-cast{left:var(--workspace-center,50%)}
+  body[data-navigator=right] .rail{left:auto;right:12px}
+  body[data-navigator=right] .floating-tools:not(.workspace-positioned){right:auto;left:12px;align-items:flex-start}
+  body[data-navigator=right] .room-gp{left:12px;right:auto}
+  body[data-navigator=float] .rail{bottom:auto;height:var(--floating-rail-height)}
+  .workspace-positioned:is(.rail,.dock,.floating-tools){top:var(--panel-y)!important;left:var(--panel-x)!important;right:auto!important;bottom:auto!important;transform:none}
+  body[data-navigator] .workspace-hidden,body.mw-scenes-detached .rail,body.mw-tools-detached .floating-tools{display:none!important}
+  .workspace-resize,.workspace-height{position:absolute;z-index:5;touch-action:none}
+  .workspace-resize{right:0;top:7px;bottom:7px;width:7px;cursor:col-resize}
+  body[data-navigator=right] .workspace-resize{right:auto;left:0}
+  .workspace-resize:hover,.workspace-resize:focus-visible{background:color-mix(in srgb,var(--accent) 32%,transparent)}
+  .workspace-height{display:none;bottom:0;left:15px;right:15px;height:6px;cursor:row-resize}
+  body[data-navigator=float] .workspace-height{display:block}
+  .workspace-grip{display:none;touch-action:none;cursor:grab;align-items:center;justify-content:center;gap:6px;font:500 11px var(--sans);color:var(--dim);background:var(--panel-solid);border:1px solid var(--hair2);border-radius:7px;padding:4px 8px;white-space:nowrap}
+  .workspace-grip::before{content:'⠿';color:var(--faint)}
+  .workspace-arranging .workspace-grip{display:flex}
+  .workspace-arranging .rail>.workspace-grip{align-self:center;margin-top:7px}
+  .workspace-arranging .dock{max-width:calc(100vw - 16px)}
+  .workspace-dragging,.workspace-dragging *{user-select:none!important}
+  .workspace-dragging main,.workspace-dragging .dock,.workspace-dragging .rail{transition:none!important}
+  .workspace-dragging .workspace-grip{cursor:grabbing}
+  .top .doc-name{min-width:70px;flex:0 1 280px}
+  .top .tools{flex:none}
+  @media(max-width:1050px){.top{gap:5px}.top .cmdk kbd,.top .status{display:none}.top .doc-name{width:120px}.top .tools .sep{margin:0 2px}}
+  @media(max-width:840px){.top .cmdk span{display:none}.top .cmdk kbd{display:block}.top .cmdk{padding:0 4px}.top .tools .ico{width:28px}}
+}
+@media print{.workspace-resize,.workspace-height,.workspace-grip{display:none!important}}
+
+.workspace-control-hidden,.workspace-reordered>.sep{display:none!important}
+@media screen and (max-width:860px){
+  body[data-navigator]:not(.focus):not(.board-open) .rail{opacity:1;pointer-events:auto;transform:none}
+}

@@ -8,6 +8,10 @@ Movie Writer is a screenwriting app for Apple Silicon Macs running macOS 13 or l
 
 From version 1.2 onward, choose **Movie Writer → Check for Updates…** to check GitHub for a newer stable version and download its installer.
 
+## Arrange your editor
+
+Movie Writer 1.3 adds a resizable scene navigator, movable writing tools, detachable Mac windows and named workspace layouts. Drag the navigator edge to resize it. Open View → Workspace Settings to arrange panels, customize toolbar actions and sidebar tabs, or save a layout.
+
 ## Upgrading from 1.1
 
 Version 1.2 uses its own library in Application Support. Starting with 1.2.1, open a Classic .moviewriter document to import a library copy with its formatted title page and illustrations. You can also import Fade In, Final Draft, and Fountain files. The Classic source is available in the Classic directory.

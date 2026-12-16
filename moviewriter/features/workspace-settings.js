@@ -1,0 +1,193 @@
+(() => {
+  'use strict';
+  const mw=window.MW, storageKey='moviewriter.named-workspaces.v1';
+  const button=document.querySelector('#workspace-button');
+  const panel=document.createElement('section');
+  panel.id='workspace-settings';panel.className='glass';panel.hidden=true;
+  panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','workspace-heading');
+  panel.innerHTML=`
+    <header><h2 id="workspace-heading">Workspace</h2><button type="button" data-command="close" aria-label="Close workspace settings">×</button></header>
+    <div class="ws-row"><label for="ws-layout">Layout</label><select id="ws-layout"><option value="">Current layout</option></select></div>
+    <div class="ws-library"><button type="button" data-command="save">Save layout…</button><button type="button" data-command="delete" disabled>Delete…</button></div>
+    <form class="ws-name" hidden><label for="ws-name">Layout name</label><input id="ws-name" maxlength="64" required autocomplete="off"><button>Save</button><button type="button" data-command="cancel">Cancel</button></form>
+    <fieldset><legend>Navigator</legend>
+      <div class="ws-segment" role="group" aria-label="Navigator position"><button data-side="left">Left</button><button data-side="right">Right</button><button data-side="float">Float</button></div>
+      <div class="ws-row"><label for="ws-width">Width</label><input type="range" min="180" max="480" step="1" id="ws-width"><output for="ws-width"></output></div>
+    </fieldset>
+    <fieldset><legend>Visible panels</legend>
+      <label><input type="checkbox" data-part="rail">Scene navigator</label>
+      <label><input type="checkbox" data-part="tools">Floating tools</label>
+      <label><input type="checkbox" data-part="dock">Element bar</label>
+    </fieldset>
+    <details class="ws-controls"><summary>Toolbar &amp; tabs</summary>
+      <label for="ws-control">Item</label><select id="ws-control"></select>
+      <div class="ws-control-actions"><label><input type="checkbox" id="ws-control-visible">Show</label>
+      <button type="button" data-command="earlier" title="Move one position earlier">Move earlier</button>
+      <button type="button" data-command="later" title="Move one position later">Move later</button></div>
+    </details>
+    <footer><button type="button" data-command="reset">Reset layout</button><button type="button" data-command="arrange">Arrange panels</button></footer>
+    <span role="status" class="ws-status"></span>`;
+  document.body.append(panel);
+  const $=selector=>panel.querySelector(selector), layout=$('#ws-layout'),width=$('#ws-width'),nameForm=$('.ws-name'),name=$('#ws-name');
+  function read(){
+    try { const data=JSON.parse(localStorage.getItem(storageKey));return Array.isArray(data)?data.filter(x=>x && typeof x.name==='string' && x.layout && typeof x.layout==='object'):[]; }
+    catch{return [];}
+  }
+  function write(items){
+    try{localStorage.setItem(storageKey,JSON.stringify(items));return true;}
+    catch{$('.ws-status').textContent='Could not save this layout.';return false;}
+  }
+  function named(selected=''){
+    layout.replaceChildren(new Option('Current layout',''));
+    for(const item of read()) layout.add(new Option(item.name,item.name));
+    layout.value=selected;
+    $('[data-command=delete]').disabled=!layout.value;
+  }
+  const arranging=()=>!!mw.workspace?.state().arranging || document.body.classList.contains('workspace-arranging');
+  function snapshot(){
+    const copy=structuredClone(mw.workspace.state());
+    delete copy.arranging;return copy;
+  }
+  const controlTypes=[
+    {prefix:'tool',label:'Toolbar',selector:'.top .tools > [data-act]',data:'act',key:'toolbarOrder'},
+    {prefix:'tab',label:'Sidebar tabs',selector:'.tabs > [data-tab]',data:'tab',key:'tabOrder'}
+  ];
+  const controlPicker=$('#ws-control'), visible=$('#ws-control-visible');
+  const actionNames={save:'Save',import:'Import',focus:'Focus mode',theme:'Appearance',glass:'Glass material',print:'Print',palette:'Command bar',library:'Scripts'};
+  function controls(type,state){
+    const nodes=Array.from(document.querySelectorAll(type.selector));
+    const entries=new Map(nodes.map(node=>[node.dataset[type.data],node]));
+    const keys=[...new Set([...(state[type.key] || []),...entries.keys()])].filter(key=>entries.has(key));
+    return keys.map(key=>({key,title:(type.prefix==='tool'?actionNames[key]:null) || entries.get(key).textContent.trim() || entries.get(key).title || key}));
+  }
+  function selectedControl(state){
+    const [prefix,key]=controlPicker.value.split(':');
+    const type=controlTypes.find(candidate=>candidate.prefix===prefix);
+    if(!type)return null;
+    const keys=controls(type,state).map(entry=>entry.key);
+    const hidden=state.hiddenControls || [];
+    return {key,type,keys,hidden,last:prefix==='tab' && !hidden.includes(controlPicker.value) && keys.filter(k=>!hidden.includes('tab:'+k)).length<=1};
+  }
+  function syncControls(state){
+    if(!$('.ws-controls').open)return;
+    const previous=controlPicker.value;
+    controlPicker.replaceChildren();
+    for(const type of controlTypes){
+      const group=document.createElement('optgroup');group.label=type.label;
+      for(const entry of controls(type,state)){
+        group.append(new Option(entry.title,type.prefix+':'+entry.key));
+      }
+      controlPicker.add(group);
+    }
+    if([...controlPicker.options].some(option=>option.value===previous))controlPicker.value=previous;
+    const selection=selectedControl(state);
+    if(!selection)return;
+    visible.checked=!selection.hidden.includes(controlPicker.value);visible.disabled=selection.last;
+    visible.title=selection.last?'Keep at least one sidebar tab visible':'';
+    $('[data-command=earlier]').disabled=selection.keys[0]===selection.key;
+    $('[data-command=later]').disabled=selection.keys.at(-1)===selection.key;
+  }
+  $('.ws-controls').ontoggle=()=>syncControls(mw.workspace.state());
+  controlPicker.onchange=()=>syncControls(mw.workspace.state());
+  visible.onchange=()=>{
+    const selected=selectedControl(mw.workspace.state());
+    if(!selected || selected.last)return;
+    const hidden=new Set(selected.hidden);
+    if(visible.checked)hidden.delete(controlPicker.value);else hidden.add(controlPicker.value);
+    mw.workspace.set({hiddenControls:[...hidden]});changed();
+  };
+  function reorder(step){
+    const {key,keys,type}=selectedControl(mw.workspace.state());
+    const index=keys.indexOf(key),next=index+step;
+    if(index<0 || next<0 || next>=keys.length)return;
+    [keys[index],keys[next]]=[keys[next],keys[index]];
+    mw.workspace.set({[type.key]:keys});changed();
+  }
+  function sync(){
+    if(!mw.workspace) return;
+    const state=mw.workspace.state();
+    syncControls(state);
+    if(layout.value){
+      const selected=read().find(item=>item.name===layout.value);
+      if(!selected || JSON.stringify(selected.layout)!==JSON.stringify(snapshot())){
+        layout.value='';$('[data-command=delete]').disabled=true;
+      }
+    }
+    panel.querySelectorAll('[data-side]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.side===state.side)));
+    panel.querySelectorAll('[data-part]').forEach(el=>{el.checked=!state.hidden?.[el.dataset.part];});
+    const [minimum,maximum]=mw.workspace.widthRange();width.min=minimum;width.max=maximum;
+    width.value=state.width;$('output').textContent=state.width+' pt';
+    const label=arranging()?'Done arranging':'Workspace';
+    button.title=label;button.setAttribute('aria-label',label);
+    button.classList.toggle('ws-arranging',arranging());
+    $('[data-command=arrange]').textContent=arranging()?'Done arranging':'Arrange panels';
+  }
+  function position(){
+    const rect=button.getBoundingClientRect();
+    panel.style.top=Math.max(8,rect.bottom+8)+'px';
+    panel.style.right=Math.max(8,Math.min(innerWidth-panel.offsetWidth-8,innerWidth-rect.right))+'px';
+  }
+  function close(restoreFocus=true){
+    panel.hidden=true;nameForm.hidden=true;button.setAttribute('aria-expanded','false');
+    if(restoreFocus)button.focus();
+  }
+  function open(){
+    if(!mw.workspace)return;
+    named(layout.value);sync();panel.hidden=false;button.setAttribute('aria-expanded','true');
+    $('.ws-status').textContent='';position();layout.focus();
+  }
+  function changed(){layout.value='';$('[data-command=delete]').disabled=true;sync();}
+  button.onclick=()=>{
+    if(arranging()){mw.workspace.arrange(false);sync();close();return;}
+    if(panel.hidden)open();else close();
+  };
+  layout.onchange=()=>{
+    const item=read().find(x=>x.name===layout.value);
+    if(item){mw.workspace.restore(structuredClone(item.layout));layout.value=item.name;}
+    $('[data-command=delete]').disabled=!item;sync();
+  };
+  width.oninput=()=>{mw.workspace.set({width:Number(width.value)});changed();};
+  for(const cb of panel.querySelectorAll('[data-part]')) cb.onchange=()=>{
+    mw.workspace.set({hidden:{...mw.workspace.state().hidden,[cb.dataset.part]:!cb.checked}});changed();
+  };
+  panel.onclick=e=>{
+    const el=e.target.closest('button');if(!el)return;
+    if(el.dataset.side){mw.workspace.set({side:el.dataset.side});changed();return;}
+    switch(el.dataset.command){
+      case 'earlier':reorder(-1);break;
+      case 'later':reorder(1);break;
+      case 'close':close();break;
+      case 'save':nameForm.hidden=false;name.value=layout.value;name.focus();name.select();break;
+      case 'cancel':nameForm.hidden=true;$('[data-command=save]').focus();break;
+      case 'delete':{
+        const selected=layout.value;
+        if(selected && confirm('Delete the saved layout “'+selected+'”?') && write(read().filter(x=>x.name!==selected)))named();
+        break;
+      }
+      case 'reset':mw.workspace.reset();changed();break;
+      case 'arrange':mw.workspace.arrange(!arranging());sync();close();break;
+    }
+  };
+  nameForm.onsubmit=e=>{
+    e.preventDefault();const title=name.value.trim();if(!title){name.focus();return;}
+    const items=read(),item=items.find(x=>x.name===title);
+    if(item && !confirm('Replace the saved layout “'+title+'”?'))return;
+    const current=snapshot();
+    if(item)item.layout=current;else items.push({name:title,layout:current});
+    if(write(items)){named(title);nameForm.hidden=true;layout.focus();}
+  };
+  document.addEventListener('pointerdown',e=>{if(!panel.hidden && !panel.contains(e.target) && !button.contains(e.target))close(false);},true);
+  panel.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();return;}
+    if(e.key!=='Tab')return;
+    const focusable=[...panel.querySelectorAll('button:not(:disabled),input:not(:disabled),select,summary')].filter(el=>el.offsetWidth);
+    if(e.shiftKey && document.activeElement===focusable[0]){e.preventDefault();focusable.at(-1)?.focus();}
+    else if(!e.shiftKey && document.activeElement===focusable.at(-1)){e.preventDefault();focusable[0]?.focus();}
+  });
+  window.addEventListener('resize',()=>{if(!panel.hidden)position();});
+  window.addEventListener('workspacechange',sync);
+  window.addEventListener('storage',e=>{if(e.key===storageKey && !panel.hidden){named(layout.value);sync();}});
+  mw.workspaceSettings={open};
+  mw.addCommand('Workspace settings',open,'','View');
+  sync();
+})();

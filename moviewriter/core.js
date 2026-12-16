@@ -558,7 +558,7 @@ function updateActive(){
   b.classList.add('active'); lastActive = b;
   const t = b.dataset.t;
   document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.t === t)); $('#ftType').textContent = LABEL[t];
-  const pg = refreshNow.pageOf && refreshNow.pageOf.get(b); if(pg) $('#ftPage').textContent = pg;
+  const pg = refreshNow.pageOf && refreshNow.pageOf.get(b); if(pg) $('#ftPage').textContent = MW.pagination?.last?.pages[pg-1]?.label || pg;
   // current scene
   let s = b; while(s && s.dataset.t !== 'scene') s = s.previousElementSibling;
   $('#ftScene').textContent = s ? String(s.dataset.n || '–').padStart(2, '0') : '–';
@@ -712,17 +712,127 @@ function parseFdx(xml){
   }
   return {title, blocks: out};
 }
-function toFdx(arr, title){
-  const para = (type, x, align) => `    <Paragraph${align ? ` Alignment="${align}"` : ''} Type="${type}">\n      <Text>${esc(x)}</Text>\n    </Paragraph>\n`;
-  let tp = '';
-  if(title && title.title){
-    tp += para('Action', title.title.toUpperCase(), 'Center');
-    if(title.credit) tp += para('Action', title.credit, 'Center');
-    if(title.author) tp += para('Action', title.author, 'Center');
-    if(title.source) tp += para('Action', title.source, 'Center');
-    if(title.contact) title.contact.split('\n').forEach(l => tp += para('Action', l));
+function scaledCoverPicture(picture){
+  const scale=Math.min(picture.scale || 1,468/picture.width);
+  return {...picture,width:picture.width*scale,height:picture.height*scale};
+}
+function fdxImagePlacements(){
+  const live=MW.blocks(), indices=new Map(live.map((b,i)=>[b,i])), placements=new Map();
+  if(!live.some(b=>b.querySelector('img'))) return placements;
+  for(const page of MW.pagination.layout(live,{contd:MW.pagination.contd}).pages){
+    let previous=null;
+    for(const row of page.rows){
+      if(!row.picture){previous=null;continue;}
+      const index=indices.get(row.b), m=MW.getMeta(row.b),display=row.pictureDisplay || row.picture;
+      const paired=previous && index===previous.index+1 && ((row.pointY!=null && previous.y!=null && Math.abs(row.pointY-previous.y)<3) ||
+        (m.picture.pairId && m.picture.pairId===previous.pairId));
+      const placement={width:display.width,height:display.height,x:row.pictureX,index,
+        y:row.pointY,pairId:m.picture.pairId,first:paired?previous.first:index};
+      placements.set(index,placement);previous=placement;
+    }
   }
-  return `<?xml version="1.0" encoding="UTF-8" standalone="no" ?>\n<FinalDraft DocumentType="Script" Template="No" Version="5">\n  <Content>\n${arr.map(o => para(FDX_OUT[o.t] || 'Action', o.x)).join('')}  </Content>\n  <TitlePage>\n    <Content>\n${tp}    </Content>\n  </TitlePage>\n</FinalDraft>\n`;
+  return placements;
+}
+function toFdx(arr, title = {}, locks = [], placements = new Map()){
+  const attr = (name,value) => value == null || value === '' ? '' : ' '+name+'="'+esc(String(value))+'"';
+  const styles = {b:'Bold',i:'Italic',u:'Underline',s:'Strikeout'};
+  function importedRevisionRuns(b){
+    const source=b.m?.fdxRevisions;
+    return source && source.text===b.x && source.active===b.m.rev ? source.runs : null;
+  }
+  const revisionNames=[...new Set(arr.flatMap(b=>[b.m?.rev,...(importedRevisionRuns(b) || []).map(r=>r[2])]).filter(Boolean))];
+  const images=[];
+  // Final Draft packs little-endian four-byte words into five XML-safe base85 digits.
+  function pictureNode(p,display=p,offset=null){
+    const raw=atob(p.src.slice(p.src.indexOf(',')+1));
+    const id=crypto.randomUUID();
+    const chunks=[];
+    for(let i=0;i<raw.length;i+=4){
+      let word=((raw.charCodeAt(i)||0) | (raw.charCodeAt(i+1)<<8) | (raw.charCodeAt(i+2)<<16) | (raw.charCodeAt(i+3)<<24))>>>0;
+      if(!word){chunks.push('~');continue;}
+      let digits='';
+      for(let k=0;k<5;k++){
+        const ch=String.fromCharCode(33+word%85);
+        digits=({'&':'v','<':'w','>':'x'}[ch] || ch)+digits;
+        word=Math.floor(word/85);
+      }
+      chunks.push(digits);
+    }
+    images.push('<Image'+attr('Id',id)+attr('Length',raw.length)+' Path="">'+chunks.join('')+'</Image>');
+    return '<Picture'+attr('Id',id)+attr('Width',Math.max(1,Math.round(display.width)))+attr('Height',Math.max(1,Math.round(display.height)))+attr('mw:Width',display.width)+attr('mw:Height',display.height)+attr('mw:Scale',p.scale)+attr('mw:Offset',offset)+'/>';
+  }
+  function paragraph(b,index){
+    const m=b.m || {}, x=b.x || '';
+    const cuts=new Set([0,x.length]);
+    const revisionRuns=importedRevisionRuns(b);
+    for(const [a,z] of [...(b.r || []),...(revisionRuns || [])]){ cuts.add(Math.min(x.length,Math.max(0,a)));cuts.add(Math.min(x.length,Math.max(0,z))); }
+    const points=[...cuts].sort((a,z)=>a-z);
+    let body='';
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],z=points[i];
+      const run=(b.r || []).find(r=>r[0]<=a && r[1]>=z);
+      const style=Array.from(run?.[2] || '').map(k=>styles[k]).filter(Boolean).join('+');
+      const revision=revisionRuns ? revisionRuns.find(r=>r[0]<=a && r[1]>=z)?.[2] : m.rev;
+      body+='<Text'+attr('Style',style)+attr('Font',m.fontOverride)+attr('RevisionID',revision ? revisionNames.indexOf(revision)+1 : '')+'>'+esc(x.slice(a,z))+'</Text>';
+    }
+    if(m.picture){
+      const display=placements.get(index) || {width:m.picture.width*(m.picture.scale||1),height:m.picture.height*(m.picture.scale||1)};
+      body+=pictureNode(m.picture,display);
+    }
+    const choice=m.picture ? (m.picture.justify || m.align || 'center') : m.align;
+    const alignment=choice ? choice[0].toUpperCase()+choice.slice(1) : '';
+    return '<Paragraph'+attr('Type',FDX_OUT[b.t] || 'Action')+attr('Alignment',alignment)+attr('Number',m.sn)+attr('StartsNewPage',m.pageBreak?'Yes':'')+'>'+(body || '<Text/>')+'</Paragraph>';
+  }
+  const body=[];
+  for(let i=0;i<arr.length;){
+    let j=i+1;
+    if(arr[i].t==='character'){
+      while(j<arr.length && ['dialogue','parenthetical'].includes(arr[j].t)) j++;
+      if(arr[j]?.t==='character' && arr[j].m?.dual){
+        j++;
+        while(j<arr.length && ['dialogue','parenthetical'].includes(arr[j].t)) j++;
+        body.push('<Paragraph><DualDialogue>'+arr.slice(i,j).map(paragraph).join('')+'</DualDialogue></Paragraph>');i=j;continue;
+      }
+    }
+    const entry=placements.get(i);
+    if(entry && placements.get(i+1)?.first===i){
+      const scale=arr[i].m.picture.scale || 1, align=arr[i].m.picture.justify || arr[i].m.align || 'center';
+      let content=pictureNode(arr[i].m.picture,entry,0),right=entry.x+entry.width;
+      while(j<arr.length && placements.get(j)?.first===i){
+        const d=placements.get(j), gap=Math.max(.01,d.x-right);
+        content+='<Text'+attr('Font','Courier Final Draft')+attr('Size',(gap/0.6).toFixed(3))+'> </Text>'+pictureNode(arr[j].m.picture,d,(d.x-entry.x)/scale);
+        right=d.x+d.width;j++;
+      }
+      body.push('<Paragraph Type="Action" LeftIndent="1.50" RightIndent="7.50"'+attr('Alignment',align[0].toUpperCase()+align.slice(1))+'>'+content+'</Paragraph>');i=j;continue;
+    }
+    body.push(paragraph(arr[i],i));i++;
+  }
+  const cover=title.importedLines || ['title','credit','author','source','date','contact'].filter(k=>title[k]).flatMap(k=>title[k].split('\n').map(text=>({text,bookmark:k,alignment:['date','contact'].includes(k)?'left':'center'})));
+  const tp=cover.map(line=>{
+    const picture=line.picture, align=picture?.justify || line.alignment || 'left';
+    const display=picture ? scaledCoverPicture(picture) : null;
+    const inner=picture ? pictureNode(picture,display) : '<Text'+attr('Font',line.fontName)+attr('Size',line.pointSize)+'>'+esc(line.text || '')+'</Text>';
+    return '<Paragraph Type="Action"'+attr('Alignment',align==='centre'?'Center':align.replace(/^./,c=>c.toUpperCase()))+attr('mw:Bookmark',line.bookmark)+'>'+inner+'</Paragraph>';
+  }).join('\n');
+  const revisions=revisionNames.map((name,i)=>'<Revision'+attr('ID',i+1)+attr('Name',name)+' Mark="*" />').join('');
+  const starts=[0];
+  for(const b of arr) starts.push(starts.at(-1)+(b.m?.picture ? 1 : b.x.length)+1);
+  let lastPosition=-1;
+  const locked=locks.map((anchor,i)=>{
+    if(!Number.isInteger(anchor.index) || anchor.index<0 || anchor.index>arr.length) throw Error('A locked page could not be located in this draft.');
+    const length=arr[anchor.index]?.x.length || 0;
+    if(!Number.isInteger(anchor.offset) || anchor.offset<0 || anchor.offset>length) throw Error('A locked page offset is outside its paragraph.');
+    const pos=starts[anchor.index]+anchor.offset;
+    if(pos<lastPosition) throw Error('Locked page positions are out of order.');
+    lastPosition=pos;
+    return '<LockedPage'+attr('Deleted',anchor.deleted?1:0)+attr('LevelIndex',anchor.levelIndex ?? i)+attr('LockLevel',anchor.level ?? (/^[0-9]+[A-Z]+$/.test(anchor.label)?1:0))+attr('PageNumber',anchor.label)+attr('Position',pos)+'/>';
+  }).join('');
+  let off=0,notes='';
+  for(const b of arr){
+    for(const n of b.m?.notes || []) if(n.text) notes+='<ScriptNote'+attr('Range',off+','+(off+Math.max(1,b.x.length)))+'><Paragraph><Text>'+esc(n.text)+'</Text></Paragraph></ScriptNote>';
+    off+=b.x.length+1;
+  }
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<FinalDraft DocumentType="Script" Template="No" Version="5" xmlns:mw="urn:moviewriter:exchange:1"><Content>'+body.join('\n')+'</Content><TitlePage><Content>'+tp+'</Content></TitlePage>'+(revisions?'<Revisions>'+revisions+'</Revisions>':'')+(notes?'<ScriptNotes>'+notes+'</ScriptNotes>':'')+(locked?'<LockedPages>'+locked+'</LockedPages>':'')+(images.length?'<Images>'+images.join('')+'</Images>':'')+'</FinalDraft>\n';
 }
 
 /* ---------- FadeIn (.fadein = zip of Open Screenplay Format XML) ---------- */
@@ -856,10 +966,10 @@ function addToLibrary(entries){
 }
 
 /* ---------- title page ---------- */
-function pictureElement(picture){
+function pictureElement(picture,maximumWidth=432){
   if(!picture || typeof picture.src!=='string' || !/^data:image\/(png|jpeg|gif);base64,/.test(picture.src)) return null;
   const img=document.createElement('img'); img.src=picture.src;img.alt='Screenplay illustration';
-  img.style.width=Math.min(432,Math.max(1,picture.width))+'pt';img.style.maxWidth='100%';img.style.height='auto';
+  img.style.width=Math.min(maximumWidth,Math.max(1,picture.width))+'pt';img.style.maxWidth='100%';img.style.height='auto';
   return img;
 }
 function drawCover(host,t){
@@ -872,8 +982,10 @@ function drawCover(host,t){
     row.style.fontSize=row.style.lineHeight=size+'pt';
     row.style.minHeight=size+'pt';
     row.style.fontFamily=JSON.stringify(line.fontName || 'Courier')+', Courier, monospace';
-    row.style.textAlign=line.alignment==='centre'?'center':line.alignment || 'left';
-    row.textContent=line.text;host.append(row);
+    row.style.textAlign=line.picture?.justify || (line.alignment==='centre'?'center':line.alignment || 'left');
+    row.textContent=line.text;
+    if(line.picture){const img=pictureElement(scaledCoverPicture(line.picture),468);if(img) row.append(img);}
+    host.append(row);
   }
   return true;
 }
@@ -1043,7 +1155,7 @@ function setOpt(k, v){
   document.querySelectorAll('[data-opt]').forEach(b=>{
     const active=b.dataset.opt==='liquid' ? !state.opts.frosted : !!state.opts[b.dataset.opt]; b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));
   });
-  native({type:'viewStates',values:{paper:!!state.opts.paper,focus:!!state.opts.focus,liquid:!state.opts.frosted,frosted:!!state.opts.frosted,dim:!!state.opts.dim,typewriter:!!state.opts.typewriter,numbers:!!state.opts.numbers}});
+  native({type:'viewStates',values:{writingPages:!!state.opts.writingPages,paper:!!state.opts.paper,focus:!!state.opts.focus,liquid:!state.opts.frosted,frosted:!!state.opts.frosted,dim:!!state.opts.dim,typewriter:!!state.opts.typewriter,numbers:!!state.opts.numbers}});
   native({type:'theme', paper: !!state.opts.paper}); native({type:'glass', style: state.opts.frosted ? 'frosted' : 'liquid'}); emit('opts', state.opts);
   setTimeout(refreshNow, 480);
 }
@@ -1052,7 +1164,7 @@ const ACTIONS = {
   new(){ closeModals(); newScript(); toast('New script'); },
   import(){ $('#fileIn').click(); },
   save: saveToDisk,
-  exportFdx(){ saveNow(); download(safeName() + '.fdx', toFdx(serialize(), state.title), 'application/xml'); toast('Exported .fdx'); },
+  exportFdx(){ saveNow(); download(safeName() + '.fdx', toFdx(serialize(), state.title, MW.pageLocks?.anchors() || [],fdxImagePlacements()), 'application/xml'); toast('Exported .fdx'); },
   print(){ saveNow(); window.print(); },
   titlepage: openTitleModal,
   keys(){ openModal('#keysModal'); },
@@ -1270,6 +1382,6 @@ window.MW = {
   commit, doUndo, doRedo, refresh, refreshNow, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
   parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, jumpTo, keepInView,
   characters, locations, cleanChar, sceneRange, openModal, closeModals, closeMenus, ACTIONS, on, emit,
-  addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, hueOf, eighths, fitDesk, paginate: null, boot,
+  addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, hueOf, eighths, fitDesk, placeGlider, paginate: null, boot,
   get pageOf(){ return refreshNow.pageOf; }, get pages(){ return refreshNow.pages; },
 };

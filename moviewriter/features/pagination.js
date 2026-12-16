@@ -63,6 +63,11 @@ function bestSplit(text, w, maxLines, minFirst, minRest, lineFallback){
 
 /* ---------- the engine ---------- */
 function layout(bl, opts = {}){
+  const result=MW.pageLocks?.layout(bl,opts,flowLayout) || MW.referencePages?.layout(bl) || flowLayout(bl,opts);
+  for(const page of result.pages) MW.pictures?.arrange(page.rows);
+  return result;
+}
+function flowLayout(bl,opts = {}){
   const els = bl.map(b => {
     const t = MW.TYPES.includes(b.dataset.t) ? b.dataset.t : 'action';
     let x = MW.textOf(b); if(MW.UPPER.has(t)) x = x.toUpperCase();
@@ -190,9 +195,20 @@ function layout(bl, opts = {}){
     if(e.b.querySelector('img')){
       const picture=MW.getMeta(e.b).picture;
       if(picture){
-        const height=Math.max(1,Math.ceil(picture.height/12));
-        if(y && y+height>LINES) newPage();
-        put('action','',e.b,0,{picture});y+=height;continue;
+        const group=[{e,picture}];
+        while(picture.pairId && i+1<els.length && els[i+1].b.querySelector('img')){
+          const next=MW.getMeta(els[i+1].b).picture;
+          if(next?.pairId!==picture.pairId)break;
+          group.push({e:els[++i],picture:next});
+        }
+        const firstOffset=picture.pairOffset || 0;
+        const span=Math.max(...group.map(item=>(item.picture.pairOffset || 0)-firstOffset+item.picture.width));
+        const scale=Math.min(picture.scale || 1,432/span);
+        const height=Math.max(1,Math.ceil(Math.max(...group.map(item=>item.picture.height))*scale/12));
+        if(y && (e.b.hasAttribute('data-pb') || y+height>LINES))newPage();
+        const rowY=y;
+        for(const item of group){y=rowY;put('action','',item.e.b,0,{picture:item.picture});}
+        y=rowY+height+1;continue;
       }
     }
     if(!e.x.trim()){ pageOf.set(e.b, cur.n); continue; }
@@ -241,7 +257,7 @@ MW.paginate = (bl, layer) => {
     const marks = r.pages.slice(1).map(p => {
       if(!p.first || !p.first.b) return null;
       const b = p.first.b;
-      return {n: p.n, top: p.first.frac > 0 ? b.offsetTop + Math.round(p.first.frac * b.offsetHeight) - 2 : b.offsetTop - 7};
+      return {n: p.label || p.n, top: p.first.frac > 0 ? b.offsetTop + Math.round(p.first.frac * b.offsetHeight) - 2 : b.offsetTop - 7};
     });
     if(layer){
       const frag = document.createDocumentFragment();
@@ -263,16 +279,21 @@ MW.paginate = (bl, layer) => {
 const el = (tag, cls, txt) => { const d = document.createElement(tag); if(cls) d.className = cls; if(txt != null) d.textContent = txt; return d; };
 function sheet(page, numbers){
   const s = el('div', 'pagination-sheet');
-  if(page.n > 1) s.appendChild(el('div', 'pagination-num', page.n + '.'));
+  if(page.n > 1) s.appendChild(el('div', 'pagination-num', (page.label || page.n) + '.'));
   const frag = document.createDocumentFragment();
   page.rows.forEach(r => {
     const d = el('div', 'pagination-r pagination-' + r.t);
-    if(r.picture){ const img=MW.pictureElement(r.picture);if(img) d.append(img); }
+    if(r.picture){ const img=MW.pictureElement(r.pictureDisplay || r.picture);if(img) d.append(img); }
     else fillRow(d, r);
     const top = (TOP_IN + r.y / LPI).toFixed(4) + 'in';
     d.style.top = top; d.style.left = (LEFT_IN + (IND[r.t] || 0)) + 'in';
     const al = r.b && r.b.dataset.align;
     if(al === 'center' || al === 'right'){ d.style.width = ((WID[r.t] || 60) / 10) + 'in'; d.style.textAlign = al; }
+    if(r.pointX!=null){
+      d.style.left=r.pointX+'pt'; d.style.top=(r.pointY-(r.picture ? r.picture.height : r.size*.8))+'pt';
+      d.style.fontSize=r.size+'pt'; d.style.width='auto';d.style.textAlign='left';
+    }
+    if(r.pictureX!=null){d.style.left=r.pictureX+'pt';d.style.width='auto';d.style.textAlign='left';}
     frag.appendChild(d);
     if(r.sn && numbers){
       const a = el('div', 'pagination-r pagination-sn', r.sn); a.style.top = top; a.style.left = '.75in';
@@ -465,7 +486,7 @@ function renderView(keep){
     const w = el('div', 'pagination-wrap'); w.dataset.n = p.n;
     if(p.n === caretPg) w.classList.add('caret');
     w.appendChild(sheet(p, nums));
-    const cap = el('div', 'pagination-cap'); cap.appendChild(el('b', null, String(p.n)));
+    const cap = el('div', 'pagination-cap'); cap.appendChild(el('b', null, String(p.label || p.n)));
     const sc = p.rows.find(x => x.t === 'scene'); if(sc) cap.appendChild(el('span', null, sc.text));
     w.appendChild(cap);
     w.onclick = () => { const b = p.first && p.first.b; closeView(); if(b && b.isConnected) MW.jumpTo(b); };

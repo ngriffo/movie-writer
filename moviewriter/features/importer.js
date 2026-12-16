@@ -183,8 +183,8 @@ function osfPara(p, resolve){
   return {baseName, info, x, r, images, align: st.a.align, pagebreak: st.a.pagebreakbefore === '1', note: p.a.note, bookmark: p.a.bookmark,
           number: p.a.number || p.a.scene_number || st.a.number, revision: p.a.revision || st.a.revision, dual: p.a.dual === '1' || st.a.dual === '1'};
 }
-function parseOsfXml(xml){
-  const doc = parseXml(xml);
+function parseOsfXml(xml, assets=new Map()){
+  const doc = typeof xml==='string' ? parseXml(xml) : xml;
   const resolve = osfStyles(doc);
   const warnings = [], stats = {images: 0, notes: 0, runs: 0, bookmarks: 0};
   // title page
@@ -197,6 +197,14 @@ function parseOsfXml(xml){
     gap = 0;
   });
   const title = mapTitlePage(tpLines);
+  if(tpNode) title.importedLines=kids(tpNode,'para').map(p=>{
+    const q=osfPara(p,resolve), span=kid(p,'text')?.a || {}, style=kid(p,'style')?.a || {};
+    const line={text:q.x,alignment:q.align || 'left'};
+    if(q.bookmark) line.bookmark=q.bookmark;
+    if(span.font || style.font) line.fontName=span.font || style.font;
+    const size=Number(span.size || style.size);if(size>0)line.pointSize=size;
+    return line;
+  });
   // body
   const paras = kids(find(doc, 'paragraphs'), 'para');
   const blocks = [];
@@ -204,7 +212,25 @@ function parseOsfXml(xml){
   for(const p of paras){
     const q = osfPara(p, resolve);
     if(q.pagebreak) pendingBreak = true;
-    if(q.images){ stats.images += q.images; blocks.push({t:'action', x:'[IMAGE]', m:{notes:[note(q.images > 1 ? q.images + ' images were here in the Fade In file.' : 'An image was here in the Fade In file.')]}}); }
+    if(q.images){
+      const pairId=q.images>1?uid():null;
+      let offset=0;
+      for(const node of kids(p,'image')){
+        const source=assets.get(node.a.src);
+        if(!source){
+          blocks.push({t:'action',x:'[IMAGE]',m:{notes:[note('The embedded image asset could not be read.')]}});
+          warnings.push('An embedded image could not be read');continue;
+        }
+        const rawScale=Number(node.a.scale), scale=rawScale>0?rawScale:1;
+        const aspect=source.pixelWidth/source.pixelHeight;
+        const width=Math.min(432,500*aspect,source.pixelWidth*.75)*scale;
+        const picture={src:source.src,width,height:width/aspect};
+        if(pairId){picture.pairId=pairId;picture.pairOffset=offset;offset+=width+12;}
+        const meta={picture};if(q.align)meta.align=q.align;
+        if(pendingBreak){meta.pageBreak=true;pendingBreak=false;}
+        blocks.push({t:'action',x:'',m:meta});stats.images++;
+      }
+    }
     if(!q.x.trim()){ if(q.note){ const last = blocks[blocks.length - 1]; if(last){ last.m = last.m || {}; (last.m.notes = last.m.notes || []).push(note(q.note.trim())); stats.notes++; } } continue; }
     const t = q.info.type || 'action';
     const b = {t, x: q.x, r: q.r, m: {}};
@@ -219,14 +245,43 @@ function parseOsfXml(xml){
     stats.runs += b.r.length;
     blocks.push(finish(fixups(b)));
   }
-  if(stats.images) warnings.push(stats.images + (stats.images > 1 ? ' images' : ' image') + ' kept as [IMAGE] markers');
   return {title, blocks, stats, warnings};
+}
+function rasterInfo(bytes){
+  const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  if(bytes.length>=24 && dv.getUint32(0)===0x89504e47 && dv.getUint32(4)===0x0d0a1a0a){
+    const pixelWidth=dv.getUint32(16),pixelHeight=dv.getUint32(20);
+    return pixelWidth && pixelHeight ? {format:'png',pixelWidth,pixelHeight} : null;
+  }
+  if(bytes.length<4 || dv.getUint16(0)!==0xffd8)return null;
+  let offset=2;
+  while(offset+4<=bytes.length && bytes[offset]===255){
+    while(bytes[offset]===255)offset++;
+    const marker=bytes[offset++];
+    if(marker===0xda || marker===0xd9 || offset+2>bytes.length)return null;
+    const length=dv.getUint16(offset);if(length<2 || offset+length>bytes.length)return null;
+    if([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf].includes(marker) && length>=7){
+      const pixelWidth=dv.getUint16(offset+5),pixelHeight=dv.getUint16(offset+3);
+      return pixelWidth && pixelHeight ? {format:'jpeg',pixelWidth,pixelHeight} : null;
+    }
+    offset+=length;
+  }
+  return null;
 }
 async function parseFadeIn(bytes){
   const z = await unzip(bytes);
   const name = z.names.find(n => /(^|\/)document\.xml$/i.test(n)) || z.names.find(n => /\.xml$/i.test(n));
   if(!name) throw new Error('no screenplay inside this .fadein file');
-  const res = parseOsfXml(await z.text(name));
+  const doc=parseXml(await z.text(name)),assets=new Map();
+  for(const src of new Set(findAll(doc,'image').map(node=>node.a.src).filter(Boolean))){
+    const bytes=await z.read(src) || await z.read(name.slice(0,name.lastIndexOf('/')+1)+src);
+    if(!bytes) continue;
+    const info=rasterInfo(bytes);if(!info) continue;
+    let binary='';
+    for(let i=0;i<bytes.length;i+=8192) binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+    assets.set(src,{...info,src:'data:image/'+info.format+';base64,'+btoa(binary)});
+  }
+  const res = parseOsfXml(doc,assets);
   res.format = 'Fade In';
   return res;
 }
@@ -247,15 +302,70 @@ function parseFdx(xml){
   const content = kid(fd, 'Content');
   const warnings = [], stats = {images: 0, notes: 0, runs: 0, bookmarks: 0};
   const blocks = [];
+  const imageData=new Map(kids(kid(fd,'Images'),'Image').map(im=>[im.a.Id,im]));
+  function readPicture(p,pic=kid(p,'Picture')){
+    if(!pic) return null;
+    const entry=imageData.get(pic.a.Id);
+    if(!entry) throw Error('Missing FDX image data');
+    const encoded=textIn(entry).replace(/\s/g,''), size=Number(entry.a.Length);
+    if(!Number.isSafeInteger(size)||size<1||size>4*encoded.length) throw Error('Invalid FDX image size');
+    const bytes=new Uint8Array(size);
+    let next=0;
+    for(let i=0;i<encoded.length;){
+      let word=0;
+      if(encoded[i]==='~') i++;
+      else {
+        if(i+5>encoded.length) throw Error('Incomplete FDX image');
+        for(let j=0;j<5;j++){
+          const c=encoded[i++],digit=({'v':'&','w':'<','x':'>'}[c]||c).charCodeAt(0)-33;
+          if(digit<0||digit>=85) throw Error('Invalid FDX image');
+          word=word*85+digit;
+        }
+        if(word>0xffffffff) throw Error('Invalid FDX image word');
+      }
+      if(next>=size) throw Error('Unexpected FDX image data');
+      for(let j=0;j<4 && next<size;j++){bytes[next++]=word&255;word>>>=8;}
+    }
+    if(next!==size) throw Error('Truncated FDX image');
+    let parts=[];for(let i=0;i<size;i+=8192) parts.push(String.fromCharCode(...bytes.subarray(i,i+8192)));
+    const mime=bytes[0]===0xff?'jpeg':bytes[0]===71?'gif':'png';
+    const scale=Math.min(100,Math.max(.01,Number(pic.a['mw:Scale'])||1));
+    const width=Number(pic.a['mw:Width'])||Number(pic.a.Width)||300;
+    const height=Number(pic.a['mw:Height'])||Number(pic.a.Height)||200;
+    return {src:'data:image/'+mime+';base64,'+btoa(parts.join('')),width:width/scale,height:height/scale,...(scale!==1?{scale}:{})};
+  }
+  const revisions=new Map(findAll(fd,'Revision').map(n=>[n.a.ID,n.a.Name]));
   const push = (p, dual) => {
     const type = TYPE_OF[(p.a.Type || 'Action').toLowerCase()] || 'action';
     const {x, r} = fdxRuns(p);
-    if(!x.trim()) return;
+    const pictures=kids(p,'Picture');
+    if(pictures.length){
+      const pairId=pictures.length>1?uid():null,align=(p.a.Alignment || 'center').toLowerCase();
+      let offset=0;
+      for(const node of pictures){
+        const picture=readPicture(p,node);
+        if(pairId){picture.pairId=pairId;picture.pairOffset=Number(node.a['mw:Offset'] ?? offset);}
+        blocks.push({t:'action',x:'',m:{picture,align}});stats.images++;offset+=picture.width;
+      }
+      return;
+    }
     const b = {t: type, x, r, m: {}};
-    if(['scene','character','transition'].includes(type)) upperKeepRuns(b);
+    const first=kid(p,'Text');
+    if(first?.a.Font) b.m.fontOverride=first.a.Font;
+    const revisionRuns=[];let revisionOffset=0;
+    for(const n of kids(p,'Text')){
+      const end=revisionOffset+textIn(n).length,name=revisions.get(n.a.RevisionID);
+      if(name && end>revisionOffset) revisionRuns.push([revisionOffset,end,name]);
+      revisionOffset=end;
+    }
+    if(revisionRuns.length){
+      b.m.rev=revisionRuns[0][2];
+      if(revisionRuns.length>1 || revisionRuns[0][0]!==0 || revisionRuns[0][1]!==x.length)
+        b.m.fdxRevisions={text:x,active:b.m.rev,runs:revisionRuns};
+    }
     const al = (p.a.Alignment || '').toLowerCase();
-    if((al === 'center' || al === 'right') && type !== 'transition' && type !== 'character') b.m.align = al;
-    if(p.a.StartsNewPage === 'Yes' && blocks.length) b.m.pageBreak = true;
+    if((al === 'center' || al === 'right')) b.m.align = al;
+    if(p.a.StartsNewPage === 'Yes') b.m.pageBreak = true;
     if(p.a.Number && type === 'scene') b.m.sn = p.a.Number;
     if(dual && type === 'character' && dual.seen++ === 1) b.m.dual = true;
     const sp = kid(p, 'SceneProperties');
@@ -287,7 +397,42 @@ function parseFdx(xml){
     gap = 0;
   });
   if(lines.length && !lines.some(l => l.gap >= 8)){ const k = lines.findIndex((l, i) => i > 0 && l.align !== 'center'); if(k > 0) lines[k].gap = 8; }
-  return {title: mapTitlePage(lines), blocks, stats, warnings, format: 'Final Draft'};
+  const title=mapTitlePage(lines);
+  if(tp){
+    title.importedLines=findAll(tp,'Paragraph').map(p=>{
+      const t=kid(p,'Text'),line={text:fdxRuns(p).x,alignment:(p.a.Alignment || 'left').toLowerCase()};
+      const picture=readPicture(p);if(picture){line.picture=picture;stats.images++;}
+      if(t?.a.Font) line.fontName=t.a.Font;
+      if(Number(t?.a.Size)>0) line.pointSize=Number(t.a.Size);
+      if(p.a['mw:Bookmark']) line.bookmark=p.a['mw:Bookmark'];
+      return line;
+    });
+    const fields={title:'title',credit:'credit',author:'author',source:'source',draft:'date',date:'date',contact:'contact'};
+    const tagged={};
+    for(const line of title.importedLines){const k=fields[line.bookmark?.toLowerCase()];if(k)(tagged[k] ||= []).push(line.text);}
+    for(const [k,v] of Object.entries(tagged)) title[k]=v.join('\n');
+  }
+  const extra={};
+  const locked=kids(kid(fd,'LockedPages'),'LockedPage');
+  if(locked.length){
+    const starts=[0];
+    for(const b of blocks) starts.push(starts.at(-1)+(b.m?.picture ? 1 : b.x.length)+1);
+    const records=blocks.map(b=>{
+      const meta=b.m ||= {};
+      meta.lockId=uid();
+      return {id:meta.lockId,text:b.x,kind:b.t,style:JSON.stringify([meta.pageBreak,meta.align,meta.fontOverride,meta.sn,meta.picture?.width,meta.picture?.height])};
+    });
+    let index=0,previous=-1;
+    const pages=locked.map((n,i)=>{
+      const pos=Number(n.a.Position),label=n.a.PageNumber;
+      if(!/^\d+$/.test(n.a.Position || '') || !Number.isSafeInteger(pos) || pos<previous || pos>starts.at(-1) || !label || (!i && pos!==0)) throw Error('Invalid or unsupported FDX locked page position');
+      previous=pos;
+      while(index<blocks.length && starts[index+1]<=pos) index++;
+      return {id:records[index]?.id || null, offset:Math.min(pos-starts[index],blocks[index]?.x.length || 0), rows:null,label,deleted:n.a.Deleted==='1',level:Number(n.a.LockLevel)||0,levelIndex:Number(n.a.LevelIndex)||0};
+    });
+    extra.pageLocks={records,pages};
+  }
+  return {title, blocks, extra, stats, warnings, format:'Final Draft'};
 }
 
 /* ================= Fountain ================= */
@@ -401,7 +546,8 @@ async function parseAny(name, bytes, baseParse){
         const width=Math.min(432,500*aspect)*scale;
         return {t:'action',x:'',m:{picture:{src:img.src,width,height:width/aspect},align:block.pictureAlignment}};
       }));
-      res={format:'Movie Writer',blocks,title:{...cover,title:doc.title || '',author:doc.author || ''}};
+      const reference=await root.MW?.referencePages?.read(text,blocks);
+      res={format:'Movie Writer',reference,blocks,title:{...cover,title:doc.title || '',author:doc.author || ''}};
     }
     else if(kind === 'fdx') res = parseFdx(text);
     else if(kind === 'osf'){ res = parseOsfXml(text); res.format = /\.fadein$/i.test(name) ? 'Fade In' : 'Open Screenplay'; }
@@ -489,6 +635,17 @@ async function importFiles(list){
   }
   results.forEach(r => { if(r.ok && libHashes.has(r.res.hash)) r.inLibrary = libHashes.get(r.res.hash); });
 
+  if(results.length===1 && results[0].res?.reference){
+    const ref=results[0].res.reference;
+    const entry=Object.entries(MW.lib()).find(([,d])=>d.source==='Movie Writer' && JSON.stringify(d.title?.importedLines)===JSON.stringify(results[0].res.title.importedLines) &&
+      d.blocks?.length===ref.signature.length && d.blocks.every((b,i)=>b.t===results[0].res.blocks[i].t && (MW.UPPER.has(b.t) ? b.x.toUpperCase()===results[0].res.blocks[i].x.toUpperCase() : b.x===results[0].res.blocks[i].x)));
+    if(entry){
+      MW.openScript(entry[0]);
+      if(MW.referencePages.matches(ref,MW.blocks())){
+        MW.state.extra.referencePages=ref; MW.refreshNow();MW.saveNow();return;
+      }
+    }
+  }
   const ok = results.filter(r => r.ok);
   if(results.length === 1 && ok.length === 1 && !ok[0].inLibrary) return commit(ok, {single: true});
   if(!ok.length){ MW.toast('Could not read ' + results.map(r => r.name + ' (' + r.error + ')').join(', '), 5000); return; }
@@ -558,7 +715,7 @@ function toTitle(t){ return {...t,title: t.title || '', credit: t.credit || '', 
 function commit(chosen, opts = {}){
   if(!chosen.length) return;
   const entries = chosen.map(r => ({name: r.backup ? r.base + ' · ' + stampDate(r.stamp) : nameFor(r), title: toTitle(r.res.title), blocks: r.res.blocks,
-                                    extra: {}, folder: r.folder || '', source: r.res.format}));
+                                    extra: {...r.res.extra,...(r.res.reference ? {referencePages:r.res.reference} : {})}, folder: r.folder || '', source: r.res.format}));
   let ids;
   try { ids = MW.addToLibrary(entries); }
   catch(err){ MW.toast(/quota|storage/i.test(String(err && (err.name + err.message))) ? 'Storage full: could not save the imported scripts' : 'Import failed: ' + err.message, 5000); return; }

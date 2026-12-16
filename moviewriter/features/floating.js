@@ -32,6 +32,7 @@
     shelf.hidden = !choices.visible;
     for(const [id, el] of Object.entries(tools)) el.hidden = !choices[id];
     if(!choices.goal || !choices.visible) document.querySelector('.room-gp')?.classList.remove('open');
+    window.dispatchEvent(new CustomEvent('floatingvisibility',{detail:choices.visible}));
     if(mw.NATIVE) window.webkit.messageHandlers.mw.postMessage({type:'floatingState', choices:{...choices}});
   }
   function toggle(id) {
@@ -44,7 +45,7 @@
     event.preventDefault();
     window.webkit.messageHandlers.mw.postMessage({type:'floatingMenu'});
   });
-  mw.floatingTools = {toggle};
+  mw.floatingTools = {toggle,get visible(){return choices.visible;}};
   for(const [id, label] of Object.entries({visible:'all floating tools',goal:'floating daily progress',note:'floating margin note',proof:'floating page proof',read:'floating table read'})) {
     mw.addCommand('Show / hide '+label, () => toggle(id), '', 'View');
   }

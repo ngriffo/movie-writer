@@ -60,6 +60,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     let floatingMenu = NSMenu(title: "Floating Tools")
     var floatingItems: [String:NSMenuItem] = [:]
     var viewToggles:[String:NSMenuItem]=[:]
+    let collaboration=Collaboration()
+    let proofComparison=ProofComparison()
+    @objc func compareOriginal(_ sender:Any?){proofComparison.begin(web:web,parent:window)}
+    lazy var workspacePanels=WorkspacePanels(self)
     var updateTask: URLSessionDataTask?
     var window: NSWindow!
     var web: MWWebView!
@@ -84,6 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         cfg.preferences.isElementFullscreenEnabled = true
         let ucc = WKUserContentController()
         ucc.add(self, name: "mw")
+        ucc.addScriptMessageHandler(ReferenceLayouts(),contentWorld:.page,name:"originalLayout")
         // Hand the native library mirror to the page before any script runs.
         var lib = "null"
         if let d = try? Data(contentsOf: libraryFile), let s = String(data: d, encoding: .utf8), !s.isEmpty { lib = s }
@@ -149,6 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
         guard let body = m.body as? [String: Any], let type = body["type"] as? String else { return }
         switch type {
+        case "coWrite": collaboration.handle(body,owner:self)
         case "viewStates":
             if let values=body["values"] as? [String:Bool] {
                 for (key,item) in viewToggles {item.state=values[key]==true ? .on : .off}
@@ -159,6 +165,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             }
         case "floatingMenu":
             floatingMenu.popUp(positioning:nil, at:NSEvent.mouseLocation, in:nil)
+        case "openWorkspacePanel":
+            if let kind=body["kind"] as? String {workspacePanels.open(kind)}
+        case "restoreWorkspacePanels":
+            if let layout=body["snapshot"] as? [String:Any]{workspacePanels.apply(layout)}
+        case "workspacePanelState": workspacePanels.receive(body)
         case "rects":
             if let arr = body["rects"] as? [[Double]] {
                 web.noDragRects = arr.compactMap { $0.count == 4 ? CGRect(x: $0[0], y: $0[1], width: $0[2], height: $0[3]) : nil }
@@ -351,6 +362,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
 
     // MARK: Full screen: hide the traffic-light inset
+    func windowWillClose(_ notification:Notification){workspacePanels.editorClosing()}
     func windowWillEnterFullScreen(_ n: Notification) { js("document.body.classList.add('fullscreen')") }
     func windowWillExitFullScreen(_ n: Notification) { js("document.body.classList.remove('fullscreen')") }
 
@@ -397,6 +409,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             item("Export Final Draft (.fdx)…", "MW.ACTIONS.exportFdx()", "e", [.command, .shift]),
             .separator(),
             item("Title Page…", "MW.ACTIONS.titlepage()"),
+            { let i=NSMenuItem(title:"Use Original PDF Page Breaks…",action:#selector(useReferencePDF(_:)),keyEquivalent:"");i.target=self;return i }(),
+            { let i=NSMenuItem(title:"Compare with Original PDF…",action:#selector(compareOriginal(_:)),keyEquivalent:"");i.target=self;return i }(),
             item("Print / Export PDF…", "MW.ACTIONS.print()", "p"),
         ])
         let edit = NSMenu(title: "Edit")
@@ -414,6 +428,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let emi = NSMenuItem(); emi.submenu = edit; main.addItem(emi)
 
         _ = top("Format", [
+            cmd("Insert Picture…","Insert picture…"),
+            cmd("Format Picture…","Format picture…"),
+            .separator(),
             item("Bold", "MW.ACTIONS.bold && MW.ACTIONS.bold()", "b"),
             item("Italic", "MW.ACTIONS.italic && MW.ACTIONS.italic()", "i"),
             item("Underline", "MW.ACTIONS.underline && MW.ACTIONS.underline()", "u"),
@@ -432,8 +449,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             let entry=item(title,script,shortcut,[.command,.shift]);viewToggles[key]=entry;return entry
         }
         let view = top("View", [
+            item("Workspace Settings…","MW.workspaceSettings.open()"),
             item("Command Bar", "MW.ACTIONS.palette()", "k"),
             .separator(),
+            toggle("writingPages","Separate Writing Pages","MW.writingPages.choose(!MW.state.opts.writingPages)"),
             toggle("focus","Focus Mode", "MW.ACTIONS.focus()", "f"),
             toggle("paper","Paper Mode", "MW.ACTIONS.theme()", "d"),
             toggle("liquid","Liquid Glass","MW.setOpt('frosted', false)"),
@@ -464,6 +483,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             NSMenuItem(title: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m"),
             NSMenuItem(title: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: ""),
         ])
+        workspacePanels.install(in:win)
         NSApp.windowsMenu = win
         NSApp.mainMenu = main
     }
@@ -471,6 +491,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     func webView(_ w: WKWebView, didFinish nav: WKNavigation!) {
         pageReady = true
+        workspacePanels.restore()
         let args=CommandLine.arguments
         if let index=args.firstIndex(of:"--open-script"),args.indices.contains(index+1) {
             w.callAsyncJavaScript("const hit=Object.entries(MW.lib()).find(([,d]) => d.name===name); if(hit){ MW.openScript(hit[0]); if(first) requestAnimationFrame(() => {const b=MW.blocks().find(MW.isSceneHeading); if(b) MW.jumpTo(b);}); }",arguments:["name":args[index+1],"first":args.contains("--first-scene")],in:nil,in:.page,completionHandler:nil)
@@ -479,6 +500,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             Task { @MainActor in
                 do {
                     try await Task.sleep(nanoseconds:2_500_000_000)
+                    if let k=args.firstIndex(of:"--writing-page"),args.indices.contains(k+1),let page=Int(args[k+1]){
+                        w.callAsyncJavaScript("return MW.writingPages.go(page)",arguments:["page":page],in:nil,in:.page,completionHandler:nil)
+                        try await Task.sleep(nanoseconds:650_000_000)
+                    }
+                    if args.contains("--show-workspace-settings") {
+                        _ = try await w.evaluateJavaScript("MW.workspaceSettings.open(); true")
+                        try await Task.sleep(nanoseconds:300_000_000)
+                    }
                     let own=try await SCShareableContent.currentProcess
                     guard let win=own.windows.first(where:{Int($0.windowID)==self.window.windowNumber}) else{return}
                     let cfg=SCStreamConfiguration()

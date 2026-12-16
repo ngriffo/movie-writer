@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="features/insights.css">
 <link rel="stylesheet" href="features/polish.css">
 <link rel="stylesheet" href="features/importer.css">
+<link rel="stylesheet" href="features/workspace.css">
+<link rel="stylesheet" href="features/workspace-settings.css">
 </head>
 <body>
 <div class="atmos" aria-hidden="true"></div>
@@ -25,6 +27,7 @@
   <input class="doc-name" id="docName" spellcheck="false" title="Script name" aria-label="Script name">
   <span class="status" id="saved"><i></i><em>Saved</em></span>
   <div class="spacer"></div>
+  <div class="writing-view" role="group" aria-label="Writing view"><button data-pages="false">Continuous</button><button data-pages="true">Pages</button></div>
   <nav class="tools">
     <button class="ico" data-act="library" title="Scripts  ⌘O"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="12" height="16" rx="1.5"/><path d="M8 20.5h10.5a1.5 1.5 0 0 0 1.5-1.5V7"/><path d="M7 8h6M7 11h6M7 14h4"/></svg></button>
     <button class="ico" data-act="import" title="Import Fountain, FDX or FadeIn"><svg viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4 15.5v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></button>
@@ -34,6 +37,7 @@
     <button class="ico" data-act="focus" data-opt="focus" title="Focus  ⌘⇧F"><svg viewBox="0 0 24 24"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></svg></button>
     <button class="ico" data-act="glass" data-opt="liquid" title="Liquid Glass · switch material" aria-label="Liquid Glass"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></button>
     <button class="ico" data-act="theme" data-opt="paper" title="Paper / Night  ⌘⇧D"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" class="fill"/></svg></button>
+    <button class="ico" id="workspace-button" title="Workspace" aria-label="Workspace" aria-expanded="false" aria-controls="workspace-settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M9 15h12"/></svg></button>
     <button class="cmdk" data-act="palette" title="Command bar"><span>Command</span><kbd>⌘K</kbd></button>
   </nav>
 </header>
@@ -142,6 +146,14 @@
 <script src="features/polish.js"></script>
 <script src="features/importer.js"></script>
 <script src="features/floating.js"></script>
+<script src="features/cowrite.js"></script>
+<script src="features/reference-pages.js"></script>
+<script src="features/locked-pages.js"></script>
+<script src="features/images.js"></script>
+<script src="features/writing-pages.js"></script>
+<script src="features/workspace.js"></script>
+<script src="features/workspace-settings.js"></script>
+<script src="features/workspace-panels.js"></script>
 <script>MW.boot();</script>
 </body>
 </html>
