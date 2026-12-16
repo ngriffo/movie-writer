@@ -759,6 +759,7 @@ function toFountain(arr, title){
     else if(o.t === 'shot') s += x;
     else if(o.t === 'character') s += (x === x.toUpperCase() && /[A-Z]/.test(x) ? '' : '@') + x;
     else if(o.t === 'transition') s += (/TO:$/.test(x) ? '' : '> ') + x;
+    else if(o.t === 'parenthetical') s += (x.startsWith('(') ? '' : '(') + x + (x.endsWith(')') ? '' : ')');
     else if(o.t === 'action' && m.align === 'center') s += '> ' + x + ' <';
     else if(o.t === 'action'){
       const looksSpecial = (x === x.toUpperCase() && /[A-Z]/.test(x)) || SCENE_RE.test(x) || /^[.>@!#=~]/.test(x);
