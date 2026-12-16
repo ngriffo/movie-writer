@@ -43,6 +43,9 @@
     localStorage.setItem('moviewriter.welcomeSeen', '1');
     welcome.showModal();
   });
+  document.getElementById('fileIn').addEventListener('change', event => {
+    if (welcome.open && event.target.files.length) welcome.close();
+  }, true);
   welcome.onclick = event => {
     const button = event.target.closest('button');
     if (!button && event.target !== welcome) return;
@@ -50,6 +53,7 @@
       const box = welcome.getBoundingClientRect();
       if (event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom) return;
     }
+    if (button?.value === 'import') { MW.ACTIONS.import(); return; }
     welcome.close();
     if (button?.value === 'sample') MW.showSample();
     if (button?.value === 'blank') { MW.insights.close(); MW.startWriting(); }
