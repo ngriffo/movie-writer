@@ -1382,27 +1382,27 @@ $('#main').addEventListener('scroll', () => sugg.open && sugg.hide());
 
 /* ---------- boot ---------- */
 function openWelcomeGuide(){
-  const existing=Object.entries(lib()).find(([,doc])=>doc.source==='Movie Writer Welcome');
-  const name='Welcome to Movie Writer';
+  const existing=Object.entries(lib()).find(([,doc])=>doc.source==='Movie Writer Quick Start');
+  const name='Movie Writer Quick Start';
   const id=existing?.[0] || addToLibrary([{
-    name, source:'Movie Writer Welcome', title:{title:name,credit:'A one-page guide'},
+    name, source:'Movie Writer Quick Start', title:{title:name,credit:'Writing and files'},
     blocks:[
-      {t:'scene',x:'INT. WRITING ROOM – MORNING'},
-      {t:'action',x:'Welcome. This is a screenplay you can edit. The heading above tells us where and when. This paragraph is action: what the audience sees or hears.'},
-      {t:'character',x:'SAM'},
-      {t:'dialogue',x:'Click at the end of this line and press Return. You’re writing action again.'},
-      {t:'action',x:'For another speaker, press Tab on an action line to switch to Character. Type a name and press Return for dialogue. The bar at the bottom shows which kind of line you’re writing.'},
-      {t:'scene',x:'INT. SCREENING ROOM – LATER'},
-      {t:'action',x:'Click either room in the left sidebar to jump between scenes. Drag the sidebar edge to resize it. Use the percentage at the bottom to enlarge the page.'},
-      {t:'action',x:'Ready to write? Press ⌘N for a new script. Start with a heading like INT. KITCHEN – NIGHT, press Return, then describe the first thing we see.'},
-      {t:'action',x:'Already have a screenplay? Choose File → Import Scripts for a Fade In, Final Draft, Fountain or Movie Writer file. Press ⌘O to find your scripts in the library.'},
-      {t:'action',x:'Your work saves automatically in the library. Press ⌘S to save a Movie Writer file you can back up. To send a reading copy, choose File → Print / Export PDF.'},
-      {t:'action',x:'Press ⌘K and type a word like “picture” or “title page” to find a tool. You can return to this page from Help → Welcome to Movie Writer.'}
+      {t:'scene',x:'INT. EDIT ROOM – NIGHT'},
+      {t:'action',x:'A cursor blinks on an empty screen.'},
+      {t:'character',x:'EDITOR'},
+      {t:'dialogue',x:'Start here.'},
+      {t:'action',x:'A scene heading gives the location and time. Action describes what appears on screen. A character name sits above each line of dialogue.'},
+      {t:'action',x:'Press ⌘N for a new script. Type a scene heading and press Return for action. On an empty action line, press Tab for a character name. Type the name and press Return for dialogue.'},
+      {t:'scene',x:'INT. EDIT ROOM – MORNING'},
+      {t:'action',x:'Each scene heading appears in the left sidebar. Click one to jump there. Drag the sidebar edge to resize it. Change the page zoom at the bottom right.'},
+      {t:'action',x:'Open a draft from your library with ⌘O. To bring in a file from Finder, choose File → Import Scripts. Movie Writer reads Fade In, Final Draft, Fountain and Movie Writer files.'},
+      {t:'action',x:'Edits save automatically to the library. Press ⌘S for a separate .moviewriter file. For a PDF, choose File → Print / Export PDF.'},
+      {t:'action',x:'Press ⌘K to find a command by name. Search for “title page” or “picture.” Open this guide again from Help → Quick Start.'}
     ]
   }])[0];
   openScript(id);
 }
-addCommand('Welcome to Movie Writer',openWelcomeGuide,'','Help');
+addCommand('Quick Start',openWelcomeGuide,'','Help');
 function boot(){
   if(NATIVE){
     document.body.classList.add('mac');

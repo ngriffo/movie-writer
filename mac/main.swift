@@ -505,7 +505,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             NSMenuItem(title: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: ""),
         ])
         workspacePanels.install(in:win)
-        let help = top("Help", [item("Welcome to Movie Writer", "MW.openWelcomeGuide()")])
+        let help = top("Help", [item("Quick Start", "MW.openWelcomeGuide()")])
         NSApp.helpMenu = help
         NSApp.windowsMenu = win
         NSApp.mainMenu = main

@@ -1,6 +1,6 @@
 const m=MW;
 function check(ok,description){if(!ok)throw Error(description);}
-check(m.state.name==='Welcome to Movie Writer','Fresh library opens guide');
+check(m.state.name==='Movie Writer Quick Start','Fresh library opens guide');
 m.refreshNow();
 check(m.pages===1,'Guide body must fit on one page, got '+m.pages);
 check(m.blocks().filter(m.isSceneHeading).length===2,'Scene navigator');
