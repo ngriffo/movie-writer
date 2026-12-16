@@ -1,6 +1,7 @@
 // MOVIE WRITER — native macOS shell
 // A full-bleed WKWebView window whose web UI draws its own glass titlebar.
 import Cocoa
+import Sparkle
 import WebKit
 import ScreenCaptureKit
 import UniformTypeIdentifiers
@@ -65,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     let proofComparison=ProofComparison()
     @objc func compareOriginal(_ sender:Any?){proofComparison.begin(web:web,parent:window)}
     lazy var workspacePanels=WorkspacePanels(self)
-    var updateTask: URLSessionDataTask?
+    let updateController = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil)
     var window: NSWindow!
     var web: MWWebView!
     var startupLibrary: StartupLibrary?
@@ -83,6 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
 
     func applicationDidFinishLaunching(_ n: Notification) {
+        updateController.startUpdater()
         buildMenu()
 
         let cfg = WKWebViewConfiguration()
@@ -445,7 +447,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let app = top("MOVIE WRITER", [
             NSMenuItem(title: "About MOVIE WRITER", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: ""),
             .separator(),
-            { let i = NSMenuItem(title:"Check for Updates…", action:#selector(checkForUpdates(_:)), keyEquivalent:""); i.target=self; return i }(),
+        ] + updateMenuItems() + [
             item("Keyboard Reference", "MW.ACTIONS.keys()", "/"),
             .separator(),
             NSMenuItem(title: "Hide MOVIE WRITER", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"),

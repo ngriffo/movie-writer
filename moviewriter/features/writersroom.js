@@ -465,7 +465,7 @@ function restoreSnapshot(snap){
 /* save-snapshot modal */
 const snapModal = h('div', 'modal-bg room-snapm');
 snapModal.innerHTML = `<div class="modal glass">
-  <div class="m-head"><label>Drafts</label><h2>Save a snapshot</h2></div>
+  <div class="m-head"><h2>Save a snapshot</h2></div>
   <div class="room-snap-meta"></div>
   <div class="field"><label>Name</label><input data-s="name" spellcheck="false" autocomplete="off"></div>
   <div class="row"><button class="btn ghost" data-s="list">View all drafts</button><span class="spacer"></span><button class="btn" data-s="cancel">Cancel</button><button class="btn primary" data-s="save">Save snapshot</button></div>
@@ -584,7 +584,7 @@ function diffScripts(oldB, newB){
 const dm = h('div', 'modal-bg room-dm-bg');
 dm.innerHTML = `<div class="modal glass room-dm">
   <aside class="room-dl">
-    <div class="m-head"><label>Writers' room</label><h2>Drafts</h2></div>
+    <div class="m-head"><h2>Drafts</h2></div>
     <button class="btn primary room-dl-new" data-d="snap">${ICON.snap}<span>Snapshot now</span><kbd>⌘⇧S</kbd></button>
     <div class="room-dl-list"></div>
     <div class="room-dl-foot"></div>
