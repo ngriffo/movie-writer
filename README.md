@@ -1,6 +1,6 @@
 # Movie Writer
 
-[Download version 1.3.3 for Mac (Apple silicon)](https://github.com/ngriffo/movie-writer/releases/download/v1.3.3/MovieWriter-1.3.3-AppleSilicon.dmg)
+[Download version 1.3.4 for Mac (Apple silicon)](https://github.com/ngriffo/movie-writer/releases/download/v1.3.4/MovieWriter-1.3.4-AppleSilicon.dmg)
 
 Movie Writer is a screenwriting app for Apple Silicon Macs running macOS 13 or later. It uses AppKit and WebKit. Write and paginate a screenplay, navigate by room, organize scenes on the board, annotate lines, run a table read, and export Fountain, FDX, or PDF.
 
@@ -20,7 +20,7 @@ All three views use the same import of George Lucas’s *Star Wars: A New Hope* 
 
 ## Install
 
-1. [Download Movie Writer for Mac](https://github.com/ngriffo/movie-writer/releases/download/v1.3.3/MovieWriter-1.3.3-AppleSilicon.dmg).
+1. [Download Movie Writer for Mac](https://github.com/ngriffo/movie-writer/releases/download/v1.3.4/MovieWriter-1.3.4-AppleSilicon.dmg).
 2. Open the disk image, drag **Movie Writer** to **Applications**, then double-click it there.
 
 **Why macOS may ask for approval.** I distribute Movie Writer without an Apple Developer ID certificate. The current build uses an ad-hoc signature and hasn’t been notarized by Apple, so macOS may say it can’t verify the developer.
@@ -29,7 +29,7 @@ If you downloaded Movie Writer from this repository and trust the release, dismi
 
 From version 1.2 onward, choose **Movie Writer → Check for Updates…** to check GitHub for a newer stable version and download its installer.
 
-The first launch opens a one-page Quick Start with screenplay elements, keyboard controls, and file commands. Reopen it from **Help → Quick Start**.
+The first launch opens a one-page Quick Start with screenplay elements, keyboard controls, and file commands. Reopen it from **Help → Quick Start**. On later launches, the Library opens with your last script selected. Press Return to open it, choose **New Script**, or import a file.
 
 ## Write and compare scene takes
 

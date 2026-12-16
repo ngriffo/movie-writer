@@ -9,7 +9,7 @@ mkdir -p "$BUILD"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-swiftc -module-cache-path "$BUILD/module-cache" -O -swift-version 5 main.swift Updates.swift WorkspacePanels.swift ReferenceLayouts.swift OriginalPDF.swift ProofComparison.swift Collaboration.swift NearbyWriting.swift -o "$APP/Contents/MacOS/MOVIE WRITER" -framework Cocoa -framework WebKit -target arm64-apple-macos13.0
+swiftc -module-cache-path "$BUILD/module-cache" -O -swift-version 5 main.swift Updates.swift StartupLibrary.swift WorkspacePanels.swift ReferenceLayouts.swift OriginalPDF.swift ProofComparison.swift Collaboration.swift NearbyWriting.swift -o "$APP/Contents/MacOS/MOVIE WRITER" -framework Cocoa -framework WebKit -target arm64-apple-macos13.0
 cp AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp -R "$ROOT/Notices" "$APP/Contents/Resources/Notices"
 rsync -a --exclude '.*' "$ROOT/moviewriter/" "$APP/Contents/Resources/web/"
@@ -24,8 +24,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>MOVIE WRITER</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.3.3</string>
-  <key>CFBundleVersion</key><string>48</string>
+  <key>CFBundleShortVersionString</key><string>1.3.4</string>
+  <key>CFBundleVersion</key><string>49</string>
   <key>NSLocalNetworkUsageDescription</key><string>Discover nearby Macs when you choose to host or join a shared writing session.</string>
   <key>NSBonjourServices</key><array><string>_mw-cowrite-v1._tcp</string><string>_mw-cowrite-v1._udp</string></array>
   <key>LSMinimumSystemVersion</key><string>13.0</string>

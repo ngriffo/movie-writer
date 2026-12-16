@@ -68,6 +68,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     var updateTask: URLSessionDataTask?
     var window: NSWindow!
     var web: MWWebView!
+    var startupLibrary: StartupLibrary?
+    var editorMenu: NSMenu?
+    var editorStarted = false
     let support: URL = {
         let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Movie Writer Studio", isDirectory: true)
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
@@ -129,16 +132,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         if #available(macOS 13.3, *) { web.isInspectable = true }
         window.contentView!.addSubview(web)
 
-        let webDir = Bundle.main.resourceURL!.appendingPathComponent("web", isDirectory: true)
-        web.loadFileURL(webDir.appendingPathComponent("index.html"), allowingReadAccessTo: webDir)
-
-        window.makeKeyAndOrderFront(nil)
+        let index = (try? JSONSerialization.jsonObject(with: Data(lib.utf8))) as? [String:[String:Any]] ?? [:]
+        let args = CommandLine.arguments
+        let direct = !pendingImports.isEmpty || ["--welcome","--open-script","--capture-window"].contains(where: args.contains)
+        if !direct && (!index.isEmpty || UserDefaults.standard.bool(forKey:"didLaunchEditor")) {
+            showStartupLibrary(index)
+        } else { startEditor() }
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    func showStartupLibrary(_ index: [String:[String:Any]]) {
+        let picker = StartupLibrary(library:index,last:UserDefaults.standard.string(forKey:"lastScriptID"),
+            choose:{ [weak self] id in self?.startEditor(choice:id.map { ["id":$0] } ?? ["new":true]) },
+            importFiles:{ [weak self] urls in self?.importURLs(urls) })
+        startupLibrary = picker
+        picker.window?.delegate = self
+        editorMenu = NSApp.mainMenu
+        let menu = NSMenu()
+        if let app = editorMenu?.items.first?.copy() as? NSMenuItem {
+            if let reference = app.submenu?.item(withTitle:"Keyboard Reference") { app.submenu?.removeItem(reference) }
+            menu.addItem(app)
+        }
+        let file = NSMenuItem(), commands = NSMenu(title:"File"); file.submenu = commands; menu.addItem(file)
+        for (label,action,key) in [("New Script",#selector(StartupLibrary.newScript),"n"),("Open Selected Script",#selector(StartupLibrary.openSelected),"o"),("Import Scripts…",#selector(StartupLibrary.pickFiles),"")] {
+            let item = commands.addItem(withTitle:label,action:action,keyEquivalent:key); item.target = picker
+        }
+        NSApp.mainMenu = menu
+        picker.showWindow(nil)
+        picker.window?.makeKeyAndOrderFront(nil)
+    }
+
+    func startEditor(choice:[String:Any] = [:]) {
+        guard !editorStarted else { return }
+        editorStarted = true
+        if let editorMenu { NSApp.mainMenu = editorMenu; self.editorMenu = nil }
+        if !choice.isEmpty, let data = try? JSONSerialization.data(withJSONObject:choice), let json = String(data:data,encoding:.utf8) {
+            web.configuration.userContentController.addUserScript(WKUserScript(source:"window.__MW_START_CHOICE = "+json, injectionTime:.atDocumentStart,forMainFrameOnly:true))
+        }
+        let webDir = Bundle.main.resourceURL!.appendingPathComponent("web", isDirectory:true)
+        web.loadFileURL(webDir.appendingPathComponent("index.html"),allowingReadAccessTo:webDir)
+        window.makeKeyAndOrderFront(nil)
+        startupLibrary?.close()
+        startupLibrary = nil
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
-    func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows f: Bool) -> Bool { window.makeKeyAndOrderFront(nil); return true }
+    func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows f: Bool) -> Bool {
+        (startupLibrary?.window ?? window)?.makeKeyAndOrderFront(nil); return true
+    }
     func applicationShouldTerminate(_ s: NSApplication) -> NSApplication.TerminateReply {
+        guard editorStarted, pageReady else { return .terminateNow }
         // Flush the current script before quitting.
         web.evaluateJavaScript("(function(){ if(!window.MW) return null; MW.saveNow && MW.saveNow(); return JSON.stringify(MW.lib()); })()") { res, _ in
             // Write the library exactly as the page holds it, synchronously, before exiting.
@@ -155,6 +198,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
         guard let body = m.body as? [String: Any], let type = body["type"] as? String else { return }
         switch type {
+        case "openedScript":
+            if let id=body["id"] as? String {UserDefaults.standard.set(id,forKey:"lastScriptID");UserDefaults.standard.set(true,forKey:"didLaunchEditor")}
         case "coWrite": collaboration.handle(body,owner:self)
         case "appearanceState":
             if let mode=body["mode"] as? String {
@@ -264,7 +309,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             }
         }
         if files.isEmpty { return }
-        if !pageReady { pendingImports.append(contentsOf: urls); return }
+        if !pageReady { pendingImports.append(contentsOf: urls); if startupLibrary != nil { startEditor() }; return }
         var items: [[String: Any]] = []
         for (f, rel) in files {
             guard let d = try? Data(contentsOf: f) else { continue }
@@ -367,7 +412,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
 
     // MARK: Full screen: hide the traffic-light inset
-    func windowWillClose(_ notification:Notification){workspacePanels.editorClosing()}
+    func windowWillClose(_ notification:Notification){
+        if let closing = notification.object as? NSWindow, closing === startupLibrary?.window {
+            if !editorStarted { NSApp.terminate(nil) }
+        } else { workspacePanels.editorClosing() }
+    }
     func windowWillEnterFullScreen(_ n: Notification) { js("document.body.classList.add('fullscreen')") }
     func windowWillExitFullScreen(_ n: Notification) { js("document.body.classList.remove('fullscreen')") }
 

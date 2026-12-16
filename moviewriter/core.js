@@ -960,6 +960,7 @@ function openScript(id){
     const firstPage = $('#scriptSheet').getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop - 96;
     main.scrollTop = Number.isFinite(position.scroll) ? position.scroll : Math.max(0, firstPage);
   });
+  native({type:'openedScript',id});
   emit('load', {id});
 }
 function newScript(name='Untitled', blocksArr=null, title={}){
@@ -1414,7 +1415,11 @@ function boot(){
   setOpt('_', 0);
   const pick = () => {
     const l = lib(); const cur = localStorage.getItem(CUR_KEY);
-    if(cur && l[cur]) openScript(cur);
+    const choice=window.__MW_START_CHOICE;
+    delete window.__MW_START_CHOICE;
+    if(choice?.new) newScript();
+    else if(choice?.id && l[choice.id]) openScript(choice.id);
+    else if(cur && l[cur]) openScript(cur);
     else if(Object.keys(l).length) openScript(Object.keys(l)[0]);
     else if(!localStorage.getItem('moviewriter.didLaunch')) openWelcomeGuide();
     else newScript();
