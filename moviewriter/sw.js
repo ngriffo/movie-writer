@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "sample-title-restore-20261215g";
+const revision = "welcome-every-load-20261215f";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",

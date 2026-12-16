@@ -39,8 +39,8 @@
     }
   });
   MW.on('document-ready', () => {
-    if (MW.NATIVE || welcome.open || localStorage.getItem('moviewriter.welcomeSeen')) return;
-    localStorage.setItem('moviewriter.welcomeSeen', '1');
+    // The web version is a try-it-out page: greet visitors on every load.
+    if (MW.NATIVE || welcome.open) return;
     welcome.showModal();
   });
   document.getElementById('fileIn').addEventListener('change', event => {
