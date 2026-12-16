@@ -1,10 +1,6 @@
 # Movie Writer
 
-## [⬇ Download Movie Writer for Mac](https://github.com/ngriffo/movie-writer/releases/download/v1.3.1/MovieWriter-1.3.1-AppleSilicon.dmg)
-
-For Macs with an **Apple M-series chip** running **macOS 13 or later**. The link downloads the app directly.
-
-Open the downloaded **.dmg** file, drag **Movie Writer** into **Applications**, then open it from there. [Help with the first launch](#install)
+[Download for Mac](https://github.com/ngriffo/movie-writer/releases/download/v1.3.1/MovieWriter-1.3.1-AppleSilicon.dmg) · [Installation help](#install)
 
 Movie Writer is a screenwriting app for Apple Silicon Macs running macOS 13 or later. It uses AppKit and WebKit. Write and paginate a screenplay, navigate by room, organize scenes on the board, annotate lines, run a table read, and export Fountain, FDX, or PDF.
 
