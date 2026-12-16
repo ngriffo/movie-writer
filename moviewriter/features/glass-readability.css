@@ -46,3 +46,49 @@
   body:not(.frosted) { --chrome-alpha: 1; --chrome-edge: #aab0b8; --chrome-caption: #f1f3f5; }
   body.paper:not(.frosted) { --chrome-edge: #545963; --chrome-caption: #24272d; }
 }
+
+/* Keep chrome legible when a control straddles the white sheet and black desk. */
+@media screen {
+  body[data-desk-color="black"]:not(.paper) {
+    --chrome-alpha: .94;
+    --text: #fff;
+    --dim: #eef0f3;
+    --faint: #d9dfe6;
+    --chrome-secondary: #eef0f3;
+    --chrome-caption: #d9dfe6;
+    --chrome-active: #ffcdbe;
+    --chrome-text: #fff;
+    --hair2: rgba(255,255,255,.29);
+    --hover: rgba(255,255,255,.11);
+    color-scheme: dark;
+  }
+  body[data-desk-color="black"]:not(.paper) :is(.hud.glass,.floating-action,.room-goal,#workspace-settings) {
+    color: #fff;
+    background-color: rgba(17,20,25,var(--chrome-alpha));
+    background-image: none;
+  }
+  body[data-desk-color="black"]:not(.paper) :is(.chip,.tabs button,.stats label,.scene-item .meta,.scene-item .n,.readout label,.status,.room-goal-u) {
+    font-family: -apple-system,BlinkMacSystemFont,sans-serif;
+    font-weight: 550;
+    letter-spacing: .015em;
+    text-transform: none;
+    color: var(--chrome-caption);
+  }
+  body[data-desk-color="black"]:not(.paper) :is(.chip,.tabs button,.floating-action,.writing-view button,#deskZoom) {font-size:13px}
+  body[data-desk-color="black"]:not(.paper) :is(.stats label,.scene-item .meta,.scene-item .n,.readout label,.status,.room-goal-u) {font-size:11px}
+  body[data-desk-color="black"]:not(.paper) .scene-item .h {font:600 13px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.01em}
+  body[data-desk-color="black"]:not(.paper) .ico {color:#f6f8fa}
+  body[data-desk-color="black"]:not(.paper) .ico svg {width:20px;height:20px;stroke-width:1.8}
+  body[data-desk-color="black"]:not(.paper) :is(.chip.on,.tabs button.on,.writing-view button[aria-pressed=true]) {background:#454d59;color:white}
+  body[data-desk-color="black"]:not(.paper) .chip {padding-inline:8px}
+  body[data-desk-color="black"]:not(.paper) .chip kbd {display:none}
+  body[data-desk-color="black"]:not(.paper) .tabs {overflow-x:auto}
+  body[data-desk-color="black"]:not(.paper) .tabs button {flex:1 0 auto;padding-inline:6px}
+  body[data-desk-color="black"]:not(.paper) .dock {max-width:calc(100vw - 24px)}
+  body[data-desk-color="black"]:not(.paper) .chips {min-width:0;overflow-x:auto}
+  body[data-desk-color="black"]:not(.paper) .chip {flex:none}
+  body[data-desk-color="black"]:not(.paper) #deskZoom {font-family:-apple-system,BlinkMacSystemFont,sans-serif;color:white}
+}
+@media screen and (prefers-reduced-transparency:reduce), screen and (prefers-contrast:more) {
+  body[data-desk-color="black"]:not(.paper) {--chrome-alpha:1}
+}
