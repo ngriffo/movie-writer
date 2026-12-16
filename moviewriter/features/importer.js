@@ -509,7 +509,7 @@ function estimatePages(blocks){
 function summarize(res){
   const chars = new Set(), b = res.blocks;
   b.forEach(x => { if(x.t === 'character') chars.add(x.x.replace(/\s*\(.*$/, '').replace(/\^$/, '').trim()); });
-  return {pages: estimatePages(b), scenes: b.filter(x => x.t === 'scene').length, characters: chars.size, ...res.stats};
+  return {pages: res.reference?.pages.length || estimatePages(b), scenes: b.filter(x => x.t === 'scene' && !/^(?:TITLE|FADE IN)\s*:\s*$/i.test(x.x.trim())).length, characters: chars.size, ...res.stats};
 }
 function hashBlocks(blocks){ let h = 2166136261; const s = blocks.map(b => b.t[0] + b.x).join('\n'); for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 // "Foo-20240405222946" / "Foo-20230712172423-20230716154900" -> base "Foo", backup true
@@ -532,22 +532,28 @@ async function parseAny(name, bytes, baseParse){
     if(kind === 'moviewriter'){
       const doc=JSON.parse(text);
       if(!Array.isArray(doc.blocks)) throw Error('Missing Movie Writer screenplay blocks');
-      const cover=doc.cover || {};
-      const blocks=await Promise.all(doc.blocks.map(async block => {
-        if(typeof block.text!=='string') throw Error('Invalid screenplay paragraph');
-        const m={};
-        if(block.fontOverride) m.fontOverride=block.fontOverride;
-        if(block.type!=='image') return {t:block.type,x:block.text,m};
-        const mime=block.text.startsWith('/9j/') ? 'image/jpeg' : block.text.startsWith('R0lG') ? 'image/gif' : 'image/png';
-        const img=new Image();img.src='data:'+mime+';base64,'+block.text;
-        await img.decode();
-        const scale=Math.max(.1,Math.min(1,block.pictureScale || 1));
-        const aspect=img.naturalWidth/img.naturalHeight;
-        const width=Math.min(432,500*aspect)*scale;
-        return {t:'action',x:'',m:{picture:{src:img.src,width,height:width/aspect},align:block.pictureAlignment}};
-      }));
-      const reference=await root.MW?.referencePages?.read(text,blocks);
-      res={format:'Movie Writer',reference,blocks,title:{...cover,title:doc.title || '',author:doc.author || ''}};
+      if(doc.format==='Movie Writer Project'){
+        if(doc.version!==1) throw Error('This project requires a newer Movie Writer.');
+        if(!doc.blocks.every(b=>b && typeof b.t==='string' && typeof b.x==='string')) throw Error('Invalid screenplay elements');
+        res={format:'Movie Writer Project',title:doc.title || {},blocks:doc.blocks,extra:doc.extra || {}};
+      } else {
+        const cover=doc.cover || {};
+        const blocks=await Promise.all(doc.blocks.map(async block => {
+          if(typeof block.text!=='string') throw Error('Invalid screenplay paragraph');
+          const m={};
+          if(block.fontOverride) m.fontOverride=block.fontOverride;
+          if(block.type!=='image') return {t:block.type,x:block.text,m};
+          const mime=block.text.startsWith('/9j/') ? 'image/jpeg' : block.text.startsWith('R0lG') ? 'image/gif' : 'image/png';
+          const img=new Image();img.src='data:'+mime+';base64,'+block.text;
+          await img.decode();
+          const scale=Math.max(.1,Math.min(1,block.pictureScale || 1));
+          const aspect=img.naturalWidth/img.naturalHeight;
+          const width=Math.min(432,500*aspect)*scale;
+          return {t:'action',x:'',m:{picture:{src:img.src,width,height:width/aspect},align:block.pictureAlignment}};
+        }));
+        const reference=await root.MW?.referencePages?.read(text,blocks);
+        res={format:'Movie Writer',reference,blocks,title:{...cover,title:doc.title || '',author:doc.author || ''}};
+      }
     }
     else if(kind === 'fdx') res = parseFdx(text);
     else if(kind === 'osf'){ res = parseOsfXml(text); res.format = /\.fadein$/i.test(name) ? 'Fade In' : 'Open Screenplay'; }
@@ -557,7 +563,8 @@ async function parseAny(name, bytes, baseParse){
   if(!res.blocks.length) throw new Error('no script content found');
   res.summary = summarize(res);
   res.hash = hashBlocks(res.blocks);
-  if(kind==='moviewriter') res.hash += ':'+hashBlocks([{t:'title',x:JSON.stringify(res.title.importedLines || res.title.title)}]);
+  if(res.format==='Movie Writer Project') res.hash=hashBlocks([{t:'project',x:JSON.stringify([res.title,res.blocks,res.extra])}]);
+  else if(kind==='moviewriter') res.hash += ':'+hashBlocks([{t:'title',x:JSON.stringify(res.title.importedLines || res.title.title)}]);
   return res;
 }
 
@@ -567,6 +574,15 @@ if(typeof module !== 'undefined' && module.exports){ module.exports = API; retur
 /* ================= UI ================= */
 const MW = root.MW;
 MW.importer = API;
+function saveProject(saveAs=true){
+  MW.saveNow();
+  const data={format:'Movie Writer Project',version:1,title:MW.state.title,blocks:MW.serialize(),extra:MW.state.extra};
+  const name=MW.safeName()+'.moviewriter', text=JSON.stringify(data);
+  if(MW.NATIVE) window.webkit.messageHandlers.mw.postMessage({type:'save',name,text,key:MW.state.id+':project',saveAs});
+  else MW.download(name,text,'application/json');
+}
+MW.saveProject=saveProject;
+MW.addCommand('Save Movie Writer Project…',saveProject,'','File');
 const $ = s => document.querySelector(s);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if(cls) e.className = cls; if(txt !== undefined) e.textContent = txt; return e; };
 const b64 = s => { const bin = atob(s); const u = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
@@ -630,6 +646,7 @@ async function importFiles(list){
   const libHashes = new Map();
   for(const d of Object.values(MW.lib())){
     let hash=hashBlocks(d.blocks || []);
+    if(d.source==='Movie Writer Project') hash=hashBlocks([{t:'project',x:JSON.stringify([d.title,d.blocks,d.extra])}]);
     if(d.source==='Movie Writer') hash+=':'+hashBlocks([{t:'title',x:JSON.stringify(d.title?.importedLines || d.title?.title)}]);
     libHashes.set(hash,d.name);
   }
@@ -726,7 +743,8 @@ function commit(chosen, opts = {}){
     requestAnimationFrame(()=>{if(MW.state.id===first) document.querySelector('#main').scrollTop=0;});
   }
   if(chosen.length === 1){
-    const s = chosen[0].res.summary;
+    MW.refreshNow();
+    const s = {...chosen[0].res.summary, pages:MW.pages, scenes:MW.blocks().filter(MW.isSceneHeading).length};
     MW.toast('Imported ' + entries[0].name + ' · ' + s.pages + (s.pages === 1 ? ' page, ' : ' pages, ') + s.scenes + (s.scenes === 1 ? ' scene' : ' scenes') + (s.notes ? ', ' + s.notes + ' notes' : ''), 3200);
   } else MW.toast('Imported ' + chosen.length + ' scripts', 3000);
   if(MW.renderLib) try { MW.renderLib(); } catch {}

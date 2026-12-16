@@ -1065,7 +1065,7 @@ function download(name, text, type='text/plain'){
 }
 const safeName = () => (state.name || 'Untitled').replace(/[\\/:*?"<>|]+/g,'').trim() || 'Untitled';
 async function saveToDisk(saveAs){
-  if(NATIVE){ saveNow(); native({type:'save', name: safeName() + '.fountain', text: toFountain(serialize(), state.title), key: state.id + ':fountain', saveAs: !!saveAs}); return; }
+  if(NATIVE) return MW.saveProject(!!saveAs);
   saveNow();
   const text = toFountain(serialize(), state.title);
   if(window.showSaveFilePicker){
@@ -1162,6 +1162,27 @@ document.querySelectorAll('[data-menu]').forEach(b => b.onclick = e => { e.stopP
 document.addEventListener('click', closeMenus);
 function toast(msg, ms=2000){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms); }
 
+const appearanceIds=['light','dark','mixed'];
+function appearanceMode(){
+  const body=document.body,desk=body.dataset.deskColor || 'auto',paper=body.dataset.paperColor || 'auto';
+  if(body.hasAttribute('data-custom-ink'))return 'custom';
+  if(!state.opts.paper && desk==='black' && paper==='white')return 'mixed';
+  if(desk==='auto' && paper==='auto')return state.opts.paper ? 'light':'dark';
+  return 'custom';
+}
+function syncAppearance(){
+  const mode=appearanceMode(),select=$('#appearanceChoice');
+  if(select.dataset.current===mode && select.value===mode)return;
+  select.value=mode;select.dataset.current=mode;
+  native({type:'appearanceState',mode});
+}
+function chooseAppearance(mode){
+  if(!appearanceIds.includes(mode)) return;
+  MW.workspace.set({deskColor:mode==='mixed'?'black':'auto',paperColor:mode==='mixed'?'white':'auto',inkColor:'auto'});
+  setOpt('paper',mode==='light');
+}
+$('#appearanceChoice').addEventListener('change',e=>chooseAppearance(e.target.value));
+window.addEventListener('workspacechange',syncAppearance);
 function setOpt(k, v){
   state.opts[k] = v; localStorage.setItem('moviewriter.opts', JSON.stringify(state.opts));
   if(['suggestSpeaker','suggestCharacters','suggestScenes'].includes(k)) sugg.hide();
@@ -1182,11 +1203,12 @@ const ACTIONS = {
   new(){ closeModals(); newScript(); toast('New script'); },
   import(){ $('#fileIn').click(); },
   save: saveToDisk,
+  exportFountain(){ download(safeName()+'.fountain',toFountain(serialize(),state.title)); },
   exportFdx(){ saveNow(); download(safeName() + '.fdx', toFdx(serialize(), state.title, MW.pageLocks?.anchors() || [],fdxImagePlacements()), 'application/xml'); toast('Exported .fdx'); },
   print(){ saveNow(); window.print(); },
   titlepage: openTitleModal,
   keys(){ openModal('#keysModal'); },
-  theme(){ setOpt('paper', !state.opts.paper); toast(state.opts.paper ? 'Paper' : 'Night'); },
+  theme(){ chooseAppearance(appearanceIds[(appearanceIds.indexOf(appearanceMode())+1)%appearanceIds.length]); },
   palette(){ openPalette(); },
   bold(){ toggleFormat('b'); }, italic(){ toggleFormat('i'); }, underline(){ toggleFormat('u'); }, strike(){ toggleFormat('s'); },
   glass(){ setOpt('frosted', !state.opts.frosted); toast(state.opts.frosted ? 'Frosted glass' : 'Liquid Glass'); },
@@ -1195,7 +1217,7 @@ const ACTIONS = {
   typewriter(){ setOpt('typewriter', !state.opts.typewriter); toast('Typewriter scrolling ' + (state.opts.typewriter ? 'on' : 'off')); },
   numbers(){ setOpt('numbers', !state.opts.numbers); },
 };
-document.addEventListener('click', e => { const a = e.target.closest('[data-act]'); if(a && ACTIONS[a.dataset.act]){ e.preventDefault(); closeMenus(); ACTIONS[a.dataset.act](); } });
+document.addEventListener('click', e => { const a = e.target.closest('[data-act]'); if(a && !a.matches('select') && ACTIONS[a.dataset.act]){ e.preventDefault(); closeMenus(); ACTIONS[a.dataset.act](); } });
 document.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey; if(!mod) { if(e.key === 'Escape') closeModals(); return; }
   const k = e.key.toLowerCase();
@@ -1278,10 +1300,10 @@ $('#palIn').addEventListener('keydown', e => {
 });
 [
   ['file','Library',() => ACTIONS.library(),'⌘O'], ['file','New script',() => ACTIONS.new()], ['file','Import Fountain / FDX / FadeIn…',() => ACTIONS.import()],
-  ['file','Save .fountain to disk',() => ACTIONS.save(),'⌘S'], ['file','Export Final Draft (.fdx)',() => ACTIONS.exportFdx()], ['file','Print / PDF',() => ACTIONS.print(),'⌘P'],
+  ['file','Save screenplay',() => ACTIONS.save(),'⌘S'], ['file','Export Fountain',() => ACTIONS.exportFountain()], ['file','Export Final Draft (.fdx)',() => ACTIONS.exportFdx()], ['file','Print / PDF',() => ACTIONS.print(),'⌘P'],
   ['file','Edit title page',() => ACTIONS.titlepage()],
 ].forEach(([g, l, f, k]) => addCommand(l, f, k, GROUPS[g]));
-addCommand('Paper theme', () => ACTIONS.theme(), '⌘⇧D', 'View', 'paper');
+addCommand('Cycle appearance', () => ACTIONS.theme(), '⌘⇧D', 'View');
 addCommand('Frosted glass (off = Liquid Glass)', () => ACTIONS.glass(), '⌘⇧G', 'View', 'frosted');
 addCommand('Bold', () => ACTIONS.bold(), '⌘B', 'Format');
 addCommand('Italic', () => ACTIONS.italic(), '⌘I', 'Format');
@@ -1295,13 +1317,47 @@ addCommand('Keyboard reference', () => ACTIONS.keys(), '⌘/', 'View');
 TYPES.forEach((t, i) => addCommand('Element: ' + LABEL[t], () => { const b = curBlock() || lastActive; if(b){ commit(); setType(b, t); commit(); } }, '⌘' + (i+1), 'Elements'));
 
 /* ---------- fit page to window ---------- */
+const deskSteps=[50,75,100,125,150,175,200];
+const deskZoomKey='moviewriter.writingZoom';
+let deskChoice=localStorage.getItem(deskZoomKey) || 'fit', deskScale=1;
+if(!deskSteps.includes(+deskChoice)) deskChoice='fit';
 function fitDesk(){
-  const m = $('#main'), d = $('#desk'); if(!m || !d) return;
-  const cs = getComputedStyle(m); const avail = m.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  const need = 8.5 * PX_PER_IN + 120;
-  const sc = Math.min(1, avail / need);
-  d.style.transform = sc < 1 ? 'scale(' + sc.toFixed(3) + ')' : '';
-  d.style.marginBottom = sc < 1 ? (-(1 - sc) * d.offsetHeight) + 'px' : '';
+  const main=$('#main'),desk=$('#desk'),extent=$('#deskExtent');
+  const cs=getComputedStyle(main),width=desk.offsetWidth;
+  if(!width) return;
+  const available=main.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  deskScale=deskChoice==='fit' ? Math.max(.25,Math.min(2,available/width)) : +deskChoice/100;
+  desk.style.transform='scale('+deskScale+')';
+  extent.style.width=width*deskScale+'px';
+  extent.style.height=desk.offsetHeight*deskScale+'px';
+  const selector=$('#deskZoom');
+  selector.options[0].textContent=deskChoice==='fit'?'Fit · '+Math.round(deskScale*100)+'%':'Fit to Width';
+  selector.value=deskChoice;
+}
+function zoomWritingPage(command){
+  if(MW.pagination?.zoomCommand(command)) return;
+  const main=$('#main'), extent=$('#deskExtent'), box=extent.getBoundingClientRect(),cs=getComputedStyle(main);
+  const left=parseFloat(cs.paddingLeft), right=parseFloat(cs.paddingRight);
+  const x=left+(main.clientWidth-left-right)*.5,y=Math.max(100,main.clientHeight*.45);
+  const anchorX=(x-box.left)/deskScale, anchorY=(y-box.top)/deskScale;
+  const percent=Math.round(deskScale*100);
+  if(command==='in') deskChoice=String(deskSteps.find(n=>n>percent) || 200);
+  else if(command==='out') deskChoice=String([...deskSteps].reverse().find(n=>n<percent) || 50);
+  else if(command==='fit' || deskSteps.includes(+command)) deskChoice=String(command);
+  else return;
+  localStorage.setItem(deskZoomKey,deskChoice);fitDesk();
+  const next=extent.getBoundingClientRect();
+  main.scrollLeft+=next.left+anchorX*deskScale-x; main.scrollTop+=next.top+anchorY*deskScale-y;
+}
+$('#deskZoom').onchange=e=>zoomWritingPage(e.target.value);
+new ResizeObserver(fitDesk).observe($('#desk'));
+document.addEventListener('keydown',e=>{
+  if(!(e.metaKey || e.ctrlKey) || e.altKey || e.defaultPrevented)return;
+  const cmd=({'+':'in','=':'in','-':'out','0':e.shiftKey?'fit':'100',')':'fit'})[e.key];
+  if(cmd){e.preventDefault();zoomWritingPage(cmd);}
+});
+for(const [label,command,key] of [['Zoom In','in','⌘+'],['Zoom Out','out','⌘−'],['Actual Size','100','⌘0'],['Fit to Width','fit','⌘⇧0']]){
+  addCommand(label,()=>zoomWritingPage(command),key,'View');
 }
 
 /* ---------- sidebar tabs ---------- */
@@ -1400,6 +1456,6 @@ window.MW = {
   commit, doUndo, doRedo, refresh, refreshNow, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
   parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, jumpTo, keepInView,
   characters, locations, cleanChar, sceneRange, openModal, closeModals, closeMenus, ACTIONS, on, emit,
-  addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, hueOf, eighths, fitDesk, placeGlider, paginate: null, boot,
+  addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, hueOf, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, boot,
   get pageOf(){ return refreshNow.pageOf; }, get pages(){ return refreshNow.pages; },
 };

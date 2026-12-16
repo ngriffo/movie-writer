@@ -1,0 +1,48 @@
+/* Set contrast on the controls themselves. The document, its ink, and the
+   open space around it continue to use the writer's workspace settings. */
+@media screen {
+  body:not(.frosted) {
+    --chrome-rgb: 15, 17, 21;
+    --chrome-alpha: .78;
+    --chrome-text: #fafbfc;
+    --chrome-secondary: #e2e5e9;
+    --chrome-caption: #d3d7dd;
+    --chrome-edge: rgba(255,255,255,.24);
+    --chrome-filter: blur(6px) saturate(112%);
+    --chrome-line: rgba(255,255,255,.12);
+    --chrome-active: #ffbcaf;
+  }
+  body.paper:not(.frosted) {
+    --chrome-rgb: 250, 251, 252;
+    --chrome-text: #15171b;
+    --chrome-secondary: #30353b;
+    --chrome-caption: #3b4048;
+    --chrome-edge: rgba(18,24,32,.2);
+    --chrome-line: rgba(255,255,255,.8);
+    --chrome-active: #822712;
+  }
+  body:not(.frosted) :is(.glass, #workspace-settings, .room-pop, .room-gp, .room-find) {
+    --text: var(--chrome-text);
+    --dim: var(--chrome-secondary);
+    --faint: var(--chrome-caption);
+    color: var(--text);
+    background: rgba(var(--chrome-rgb),var(--chrome-alpha));
+    border-color: var(--chrome-edge);
+    box-shadow: inset 0 1px 0 var(--chrome-line), 0 3px 13px rgba(0,0,0,.12);
+    -webkit-backdrop-filter: var(--chrome-filter);
+    backdrop-filter: var(--chrome-filter);
+  }
+  body:not(.frosted) .atmos, body.paper:not(.frosted) .atmos { background: none; }
+  body:not(.frosted) .rail .scene-item .tag { color: var(--dim); }
+  body:not(.frosted) :is(.rail .scene-item.cur .n, .dock .chip.on kbd, .top .ico[aria-pressed=true]::after) { color: var(--chrome-active); }
+  body:not(.frosted) .dock:hover .chip kbd { opacity: 1; }
+  body.mac.focus:not(.frosted) .top:not(:hover):not(:focus-within) { background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  body:not(.frosted) .glass :focus-visible { outline: 2px solid var(--chrome-text); outline-offset: -2px; }
+}
+@media screen and (prefers-reduced-transparency: reduce) {
+  body:not(.frosted) { --chrome-alpha: 1; --chrome-filter: none; }
+}
+@media screen and (prefers-contrast: more) {
+  body:not(.frosted) { --chrome-alpha: 1; --chrome-edge: #aab0b8; --chrome-caption: #f1f3f5; }
+  body.paper:not(.frosted) { --chrome-edge: #545963; --chrome-caption: #24272d; }
+}

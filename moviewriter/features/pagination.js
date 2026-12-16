@@ -577,5 +577,12 @@ try { reg(); } catch(err){ MW.on && MW.on('ready', () => { try { reg(); } catch(
 MW.on && MW.on('ready', () => { if(MW.state.opts) MW.state.opts.contd = getContd(); });
 MW.on && MW.on('load', () => { if(viewOpen()) closeView(); });
 
-MW.pagination = {layout, wrap, LINES, openView, closeView, print: doPrint, buildPrint, removePrint, get last(){ return last; }, get contd(){ return getContd(); }, setContd};
+function zoomCommand(command){
+  if(!viewOpen())return false;
+  const available=view.querySelector('.pagination-scroll').clientWidth-60;
+  const value=command==='in'?zoom+10:command==='out'?zoom-10:command==='fit'?100*available/(8.5*96):Number(command);
+  if(Number.isFinite(value))setZoom(value,true);
+  return true;
+}
+MW.pagination = {zoomCommand,layout, wrap, LINES, openView, closeView, print: doPrint, buildPrint, removePrint, get last(){ return last; }, get contd(){ return getContd(); }, setContd};
 })();

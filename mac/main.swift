@@ -60,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     let floatingMenu = NSMenu(title: "Floating Tools")
     var floatingItems: [String:NSMenuItem] = [:]
     var viewToggles:[String:NSMenuItem]=[:]
+    var appearanceItems:[String:NSMenuItem]=[:]
     let collaboration=Collaboration()
     let proofComparison=ProofComparison()
     @objc func compareOriginal(_ sender:Any?){proofComparison.begin(web:web,parent:window)}
@@ -155,6 +156,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         guard let body = m.body as? [String: Any], let type = body["type"] as? String else { return }
         switch type {
         case "coWrite": collaboration.handle(body,owner:self)
+        case "appearanceState":
+            if let mode=body["mode"] as? String {
+                for (key,entry) in appearanceItems { entry.state=key==mode ? .on : .off }
+            }
         case "viewStates":
             if let values=body["values"] as? [String:Bool] {
                 for (key,item) in viewToggles {item.state=values[key]==true ? .on : .off}
@@ -406,6 +411,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             .separator(),
             item("Save", "MW.ACTIONS.save()", "s"),
             item("Save As…", "MW.ACTIONS.save(true)", "s", [.command, .option]),
+            item("Export Fountain…", "MW.ACTIONS.exportFountain()"),
             item("Export Final Draft (.fdx)…", "MW.ACTIONS.exportFdx()", "e", [.command, .shift]),
             .separator(),
             item("Title Page…", "MW.ACTIONS.titlepage()"),
@@ -448,13 +454,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         func toggle(_ key:String,_ title:String,_ script:String,_ shortcut:String="")->NSMenuItem {
             let entry=item(title,script,shortcut,[.command,.shift]);viewToggles[key]=entry;return entry
         }
+        let appearanceEntry=NSMenuItem(title:"Appearance",action:nil,keyEquivalent:"")
+        let appearances=NSMenu(title:"Appearance")
+        for (id,title) in [("light","Light"),("dark","Dark"),("mixed","Black Desk · Light Page")] {
+            let choice=item(title,"MW.chooseAppearance('\(id)')")
+            appearanceItems[id]=choice;appearances.addItem(choice)
+        }
+        appearances.addItem(.separator())
+        appearances.addItem(item("Cycle Appearance","MW.ACTIONS.theme()","d",[.command,.shift]))
+        appearances.addItem(item("Customize…","MW.workspaceSettings.open()"))
+        appearanceEntry.submenu=appearances
         let view = top("View", [
             item("Workspace Settings…","MW.workspaceSettings.open()"),
             item("Command Bar", "MW.ACTIONS.palette()", "k"),
             .separator(),
             toggle("writingPages","Separate Writing Pages","MW.writingPages.choose(!MW.state.opts.writingPages)"),
             toggle("focus","Focus Mode", "MW.ACTIONS.focus()", "f"),
-            toggle("paper","Paper Mode", "MW.ACTIONS.theme()", "d"),
+            appearanceEntry,
             toggle("liquid","Liquid Glass","MW.setOpt('frosted', false)"),
             toggle("frosted","Frosted Glass","MW.setOpt('frosted', true)"),
             item("Switch Glass Material","MW.ACTIONS.glass()", "g", [.command,.shift]),
@@ -472,6 +488,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let floatingEntry = NSMenuItem(title:"Floating Tools", action:nil, keyEquivalent:"")
         floatingEntry.submenu = floatingMenu
         view.addItem(floatingEntry)
+        view.addItem(.separator())
+        view.addItem(item("Zoom In", "MW.zoomWritingPage('in')", "="))
+        view.addItem(item("Zoom Out", "MW.zoomWritingPage('out')", "-"))
+        view.addItem(item("Actual Size", "MW.zoomWritingPage('100')", "0"))
+        view.addItem(item("Fit to Width", "MW.zoomWritingPage('fit')", "0", [.command,.shift]))
         view.addItem(.separator())
         view.addItem(NSMenuItem(title: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f"))
         view.items.last!.keyEquivalentModifierMask = [.command, .control]
@@ -494,18 +515,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         workspacePanels.restore()
         let args=CommandLine.arguments
         if let index=args.firstIndex(of:"--open-script"),args.indices.contains(index+1) {
-            w.callAsyncJavaScript("const hit=Object.entries(MW.lib()).find(([,d]) => d.name===name); if(hit){ MW.openScript(hit[0]); if(first) requestAnimationFrame(() => {const b=MW.blocks().find(MW.isSceneHeading); if(b) MW.jumpTo(b);}); }",arguments:["name":args[index+1],"first":args.contains("--first-scene")],in:nil,in:.page,completionHandler:nil)
+            w.callAsyncJavaScript("const hit=Object.entries(MW.lib()).filter(([,d])=>d.name===name).sort(([,a],[,b])=>(b.updated||0)-(a.updated||0))[0]; if(hit){ MW.openScript(hit[0]); if(first) requestAnimationFrame(() => {const b=MW.blocks().find(MW.isSceneHeading); if(b) MW.jumpTo(b);}); }",arguments:["name":args[index+1],"first":args.contains("--first-scene")],in:nil,in:.page,completionHandler:nil)
         }
         if #available(macOS 14.4,*),let i=args.firstIndex(of:"--capture-window"),args.indices.contains(i+1) {
             Task { @MainActor in
                 do {
                     try await Task.sleep(nanoseconds:2_500_000_000)
+                    if args.contains("--light-pages-on-black") {
+                        _ = try await w.evaluateJavaScript("MW.chooseAppearance('mixed'); MW.setOpt('focus',false); true")
+                    }
                     if let k=args.firstIndex(of:"--writing-page"),args.indices.contains(k+1),let page=Int(args[k+1]){
                         w.callAsyncJavaScript("return MW.writingPages.go(page)",arguments:["page":page],in:nil,in:.page,completionHandler:nil)
                         try await Task.sleep(nanoseconds:650_000_000)
                     }
                     if args.contains("--warm-paper-on-black") {
                         _ = try await w.evaluateJavaScript("MW.workspace.set({deskColor:'black',paperColor:'ivory'}); true")
+                    }
+                    if args.contains("--show-illustration") {
+                        _ = try await w.evaluateJavaScript("document.querySelector('#editor img')?.scrollIntoView({block:'center'}); true")
+                        try await Task.sleep(nanoseconds:400_000_000)
                     }
                     if args.contains("--show-workspace-settings") {
                         _ = try await w.evaluateJavaScript("MW.workspaceSettings.open(); true")
