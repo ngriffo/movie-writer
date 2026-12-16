@@ -1,12 +1,12 @@
 # Movie Writer
 
-[Download version 1.3.4 for Mac (Apple silicon)](https://github.com/ngriffo/movie-writer/releases/download/v1.3.4/MovieWriter-1.3.4-AppleSilicon.dmg)
+[Download version 1.3.5 for Mac (Apple silicon)](https://github.com/ngriffo/movie-writer/releases/download/v1.3.5/MovieWriter-1.3.5-AppleSilicon.dmg)
 
 Movie Writer is a screenwriting app for Apple Silicon Macs running macOS 13 or later. It uses AppKit and WebKit. Write and paginate a screenplay, navigate by room, organize scenes on the board, annotate lines, run a table read, and export Fountain, FDX, or PDF.
 
 ![The Insights dashboard with the scene-length timeline, dialogue share and character presence across the full draft](docs/images/insights.png)
 
-**Insights.** The upper chart shows how long each scene runs on the page. The rows below show where Luke, Han, Threepio and the other characters appear throughout the draft.
+**Insights.** Open a script and click the bar-chart icon in the toolbar or press **⌘⇧I**. The upper chart shows how long each scene runs on the page. The rows below show where Luke, Han, Threepio and the other characters appear throughout the draft.
 
 ![Movie Writer’s scene board showing the opening scenes of Star Wars as cards with locations, characters and page numbers](docs/images/board.png)
 
@@ -20,7 +20,7 @@ All three views use the same import of George Lucas’s *Star Wars: A New Hope* 
 
 ## Install
 
-1. [Download Movie Writer for Mac](https://github.com/ngriffo/movie-writer/releases/download/v1.3.4/MovieWriter-1.3.4-AppleSilicon.dmg).
+1. [Download Movie Writer for Mac](https://github.com/ngriffo/movie-writer/releases/download/v1.3.5/MovieWriter-1.3.5-AppleSilicon.dmg).
 2. Open the disk image, drag **Movie Writer** to **Applications**, then double-click it there.
 
 **Why macOS may ask for approval.** I distribute Movie Writer without an Apple Developer ID certificate. The current build uses an ad-hoc signature and hasn’t been notarized by Apple, so macOS may say it can’t verify the developer.

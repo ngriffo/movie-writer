@@ -65,7 +65,7 @@ extension AppDelegate {
                     alert.informativeText = error?.localizedDescription ?? "GitHub’s release information is unavailable. Try again later."
                 }
                 if alert.buttons.isEmpty { alert.addButton(withTitle: "OK") }
-                alert.beginSheetModal(for: self.window) { result in
+                alert.beginSheetModal(for: self.startupLibrary?.window ?? self.window) { result in
                     if result == .alertFirstButtonReturn, let download { NSWorkspace.shared.open(download) }
                 }
             }

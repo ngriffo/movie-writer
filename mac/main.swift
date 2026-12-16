@@ -514,6 +514,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         appearances.addItem(item("Customize…","MW.workspaceSettings.open()"))
         appearanceEntry.submenu=appearances
         let view = top("View", [
+            item("Insights", "MW.insights.toggle()", "i", [.command, .shift]),
             item("Workspace Settings…","MW.workspaceSettings.open()"),
             item("Command Bar", "MW.ACTIONS.palette()", "k"),
             .separator(),

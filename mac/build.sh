@@ -24,8 +24,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>MOVIE WRITER</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.3.4</string>
-  <key>CFBundleVersion</key><string>49</string>
+  <key>CFBundleShortVersionString</key><string>1.3.5</string>
+  <key>CFBundleVersion</key><string>50</string>
   <key>NSLocalNetworkUsageDescription</key><string>Discover nearby Macs when you choose to host or join a shared writing session.</string>
   <key>NSBonjourServices</key><array><string>_mw-cowrite-v1._tcp</string><string>_mw-cowrite-v1._udp</string></array>
   <key>LSMinimumSystemVersion</key><string>13.0</string>

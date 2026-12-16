@@ -96,7 +96,7 @@
     {prefix:'tab',label:'Sidebar tabs',selector:'.tabs > [data-tab]',data:'tab',key:'tabOrder'}
   ];
   const controlPicker=$('#ws-control'), visible=$('#ws-control-visible');
-  const actionNames={save:'Save',import:'Import',focus:'Focus mode',theme:'Appearance',glass:'Glass material',print:'Print',palette:'Command bar',library:'Scripts'};
+  const actionNames={insights:'Insights',save:'Save',import:'Import',focus:'Focus mode',theme:'Appearance',glass:'Glass material',print:'Print',palette:'Command bar',library:'Scripts'};
   function controls(type,state){
     const nodes=Array.from(document.querySelectorAll(type.selector));
     const entries=new Map(nodes.map(node=>[node.dataset[type.data],node]));

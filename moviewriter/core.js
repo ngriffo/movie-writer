@@ -1201,6 +1201,7 @@ function setOpt(k, v){
   setTimeout(refreshNow, 480);
 }
 const ACTIONS = {
+  insights(){ MW.insights.open(); },
   library(){ renderLib(); openModal('#libModal'); },
   new(){ closeModals(); newScript(); toast('New script'); },
   import(){ $('#fileIn').click(); },
