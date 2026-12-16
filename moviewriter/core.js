@@ -1174,6 +1174,7 @@ function syncAppearance(){
   const mode=appearanceMode(),select=$('#appearanceChoice');
   if(select.dataset.current===mode && select.value===mode)return;
   select.value=mode;select.dataset.current=mode;
+  $('#appearanceHint').textContent='Appearance · '+select.selectedOptions[0].textContent;
   native({type:'appearanceState',mode});
 }
 function chooseAppearance(mode){
@@ -1217,7 +1218,7 @@ const ACTIONS = {
   typewriter(){ setOpt('typewriter', !state.opts.typewriter); toast('Typewriter scrolling ' + (state.opts.typewriter ? 'on' : 'off')); },
   numbers(){ setOpt('numbers', !state.opts.numbers); },
 };
-document.addEventListener('click', e => { const a = e.target.closest('[data-act]'); if(a && !a.matches('select') && ACTIONS[a.dataset.act]){ e.preventDefault(); closeMenus(); ACTIONS[a.dataset.act](); } });
+document.addEventListener('click', e => { const a = e.target.closest('[data-act]'); if(a && !a.matches('select,.appearance-trigger') && ACTIONS[a.dataset.act]){ e.preventDefault(); closeMenus(); ACTIONS[a.dataset.act](); } });
 document.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey; if(!mod) { if(e.key === 'Escape') closeModals(); return; }
   const k = e.key.toLowerCase();
