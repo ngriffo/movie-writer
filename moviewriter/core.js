@@ -26,6 +26,11 @@ function mk(t, text='', meta=null, runs=null){
   d.className = 'b'; d.dataset.t = t;
   if(meta && Object.keys(meta).length) d.dataset.m = JSON.stringify(meta);
   if(runs && runs.length) setRich(d, text, runs); else setText(d, text);
+  if(meta?.picture){
+    const img=pictureElement(meta.picture);
+    if(img) d.replaceChildren(img);
+  }
+  if(meta?.fontOverride) d.style.fontFamily=JSON.stringify(meta.fontOverride)+', monospace';
   syncAttrs(d);
   return d;
 }
@@ -851,11 +856,33 @@ function addToLibrary(entries){
 }
 
 /* ---------- title page ---------- */
+function pictureElement(picture){
+  if(!picture || typeof picture.src!=='string' || !/^data:image\/(png|jpeg|gif);base64,/.test(picture.src)) return null;
+  const img=document.createElement('img'); img.src=picture.src;img.alt='Screenplay illustration';
+  img.style.width=Math.min(432,Math.max(1,picture.width))+'pt';img.style.maxWidth='100%';img.style.height='auto';
+  return img;
+}
+function drawCover(host,t){
+  const lines=t.importedLines;
+  host.classList.toggle('original-cover',Array.isArray(lines) && lines.length>0);
+  if(!host.classList.contains('original-cover')) return false;
+  for(const line of lines){
+    const row=document.createElement('div');
+    const size=Math.max(4,Math.min(144,Number(line.pointSize)||12));
+    row.style.fontSize=row.style.lineHeight=size+'pt';
+    row.style.minHeight=size+'pt';
+    row.style.fontFamily=JSON.stringify(line.fontName || 'Courier')+', Courier, monospace';
+    row.style.textAlign=line.alignment==='centre'?'center':line.alignment || 'left';
+    row.textContent=line.text;host.append(row);
+  }
+  return true;
+}
 function renderTitle(){
   const t = state.title || {}; const tp = $('#titlePage');
   tp.classList.toggle('blank', !t.title);
   const div = (cls, txt) => { const d = document.createElement('div'); d.className = cls; d.textContent = txt; return d; };
   tp.innerHTML = '';
+  if(drawCover(tp,t)) return;
   tp.appendChild(div('hint', 'Title page · click to edit'));
   tp.appendChild(div('tt', t.title || 'Untitled'));
   tp.appendChild(div('tc', t.credit || 'Written by'));
@@ -866,12 +893,34 @@ function renderTitle(){
 }
 function openTitleModal(){
   const t = state.title || {};
+  const rich=Array.isArray(t.importedLines) && t.importedLines.length>0;
+  const modal=$('#tpModal .modal');
+  let lines=modal.querySelector('.cover-line-editor');
+  if(!lines){ lines=document.createElement('div');lines.className='cover-line-editor';modal.querySelector('.row:last-child').before(lines); }
+  lines.replaceChildren();
+  modal.classList.toggle('editing-original',Boolean(rich));
+  if(rich){
+    t.importedLines.forEach((line,i)=>{
+      const input=document.createElement('input');input.value=line.text;
+      input.setAttribute('aria-label',line.bookmark || 'Cover line '+(i+1));
+      input.placeholder='Blank line '+(i+1);lines.append(input);
+    });
+    openModal('#tpModal');(Array.from(lines.children).find(input=>input.value) || lines.firstChild)?.focus();return;
+  }
   $('#tpTitle').value = t.title || state.name || ''; $('#tpCredit').value = t.credit || 'Written by';
   $('#tpAuthor').value = t.author || ''; $('#tpSource').value = t.source || '';
   $('#tpDate').value = t.date || ''; $('#tpContact').value = t.contact || '';
   openModal('#tpModal'); $('#tpTitle').focus();
 }
 $('#tpSave').onclick = () => {
+  if($('#tpModal .modal').classList.contains('editing-original')){
+    const fields={title:'title',author:'author',draft:'date',contact:'contact'};
+    document.querySelectorAll('.cover-line-editor input').forEach((input,i)=>{
+      const line=state.title.importedLines[i]; line.text=input.value;
+      const field=fields[(line.bookmark || '').toLowerCase()]; if(field) state.title[field]=input.value;
+    });
+    renderTitle();closeModals();saveNow();return;
+  }
   state.title = {title: $('#tpTitle').value.trim(), credit: $('#tpCredit').value.trim(), author: $('#tpAuthor').value.trim(),
     source: $('#tpSource').value.trim(), date: $('#tpDate').value.trim(), contact: $('#tpContact').value.trim()};
   if(state.title.title && (state.name === 'Untitled' || !state.name)){ state.name = state.title.title; $('#docName').value = state.name; }
@@ -991,7 +1040,10 @@ function setOpt(k, v){
   document.body.classList.toggle('focus', !!state.opts.focus);
   document.body.classList.toggle('focus-dim', !!state.opts.dim);
   document.body.classList.toggle('numbers', !!state.opts.numbers);
-  document.querySelectorAll('[data-opt]').forEach(b => b.classList.toggle('on', !!state.opts[b.dataset.opt]));
+  document.querySelectorAll('[data-opt]').forEach(b=>{
+    const active=b.dataset.opt==='liquid' ? !state.opts.frosted : !!state.opts[b.dataset.opt]; b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));
+  });
+  native({type:'viewStates',values:{paper:!!state.opts.paper,focus:!!state.opts.focus,liquid:!state.opts.frosted,frosted:!!state.opts.frosted,dim:!!state.opts.dim,typewriter:!!state.opts.typewriter,numbers:!!state.opts.numbers}});
   native({type:'theme', paper: !!state.opts.paper}); native({type:'glass', style: state.opts.frosted ? 'frosted' : 'liquid'}); emit('opts', state.opts);
   setTimeout(refreshNow, 480);
 }
@@ -1214,7 +1266,7 @@ function addSidebarTab(id, label){
 }
 window.MW = {
   get ed(){ return ed; }, get state(){ return state; }, TYPES, LABEL, UPPER, SCENE_RE, PX_PER_IN, PAGE_H,
-  blocks, isSceneHeading, mk, textOf, setText, setRich, runsOf, toggleFormat, syncAttrs, serialize, load, normalize, caret, setCaret, curBlock, getMeta, setMeta, setType,
+  drawCover, pictureElement, blocks, isSceneHeading, mk, textOf, setText, setRich, runsOf, toggleFormat, syncAttrs, serialize, load, normalize, caret, setCaret, curBlock, getMeta, setMeta, setType,
   commit, doUndo, doRedo, refresh, refreshNow, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
   parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, jumpTo, keepInView,
   characters, locations, cleanChar, sceneRange, openModal, closeModals, closeMenus, ACTIONS, on, emit,

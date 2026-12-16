@@ -375,3 +375,12 @@ body.frosted .glass{transition:background .4s,backdrop-filter .4s}
 .lib-empty{padding:28px;text-align:center;color:var(--faint)}
 
 #editor .b.ph:not(.active)::after{display:none}
+
+.sheet.original-cover,.pagination-sheet.original-cover{box-sizing:border-box;height:11in;padding:1in;display:block;text-align:left;white-space:pre-wrap;letter-spacing:normal;text-transform:none}
+.original-cover>div{overflow-wrap:anywhere;font-weight:normal}
+.cover-line-editor{display:none}
+.editing-original>.field,.editing-original>.grid2{display:none}
+.editing-original .cover-line-editor{display:grid;gap:4px;max-height:52vh;overflow:auto;margin-bottom:14px}
+.editing-original .cover-line-editor input{font:12px var(--courier)}
+.top .ico[aria-pressed=true]{position:relative;background:var(--hover);box-shadow:inset 0 0 0 1px var(--hair2)}
+.top .ico[aria-pressed=true]::after{content:'✓';position:absolute;right:1px;bottom:1px;background:var(--panel-solid);border-radius:50%;font:700 10px/12px system-ui;color:var(--accent);width:12px;height:12px}

@@ -59,6 +59,7 @@ final class MWWebView: WKWebView {
 final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKUIDelegate, WKNavigationDelegate, NSWindowDelegate {
     let floatingMenu = NSMenu(title: "Floating Tools")
     var floatingItems: [String:NSMenuItem] = [:]
+    var viewToggles:[String:NSMenuItem]=[:]
     var updateTask: URLSessionDataTask?
     var window: NSWindow!
     var web: MWWebView!
@@ -148,6 +149,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
         guard let body = m.body as? [String: Any], let type = body["type"] as? String else { return }
         switch type {
+        case "viewStates":
+            if let values=body["values"] as? [String:Bool] {
+                for (key,item) in viewToggles {item.state=values[key]==true ? .on : .off}
+            }
         case "floatingState":
             if let choices = body["choices"] as? [String:Bool] {
                 for (id, entry) in floatingItems { entry.state = choices[id] == true ? .on : .off }
@@ -220,7 +225,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
 
     // MARK: Importing files (double-click, Dock, drag and drop, menus)
-    static let importExts: Set<String> = ["fadein", "fdx", "fountain", "spmd", "highland", "txt", "md", "markdown"]
+    static let importExts: Set<String> = ["moviewriter", "fadein", "fdx", "fountain", "spmd", "highland", "txt", "md", "markdown"]
     var pageReady = false
     var pendingImports: [URL] = []
     var pendingImportRoots: [URL: URL] = [:]
@@ -423,15 +428,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             item("Transition", "MW.runCommand('Element: Transition')", "6"),
             item("Shot", "MW.runCommand('Element: Shot')", "7"),
         ])
+        func toggle(_ key:String,_ title:String,_ script:String,_ shortcut:String="")->NSMenuItem {
+            let entry=item(title,script,shortcut,[.command,.shift]);viewToggles[key]=entry;return entry
+        }
         let view = top("View", [
             item("Command Bar", "MW.ACTIONS.palette()", "k"),
             .separator(),
-            item("Focus Mode", "MW.ACTIONS.focus()", "f", [.command, .shift]),
-            item("Paper / Night", "MW.ACTIONS.theme()", "d", [.command, .shift]),
-            item("Liquid Glass / Frosted", "MW.ACTIONS.glass()", "g", [.command, .shift]),
-            item("Spotlight Current Line", "MW.ACTIONS.dim()"),
-            item("Typewriter Scrolling", "MW.ACTIONS.typewriter()"),
-            item("Scene Numbers", "MW.ACTIONS.numbers()"),
+            toggle("focus","Focus Mode", "MW.ACTIONS.focus()", "f"),
+            toggle("paper","Paper Mode", "MW.ACTIONS.theme()", "d"),
+            toggle("liquid","Liquid Glass","MW.setOpt('frosted', false)"),
+            toggle("frosted","Frosted Glass","MW.setOpt('frosted', true)"),
+            item("Switch Glass Material","MW.ACTIONS.glass()", "g", [.command,.shift]),
+            toggle("dim","Spotlight Current Line", "MW.ACTIONS.dim()"),
+            toggle("typewriter","Typewriter Scrolling", "MW.ACTIONS.typewriter()"),
+            toggle("numbers","Scene Numbers", "MW.ACTIONS.numbers()"),
             .separator(),
         ])
         for (id, title) in [("visible","Show Floating Tools"), ("goal","Daily Progress"), ("note","Margin Note"), ("proof","Page Proof"), ("read","Table Read")] {

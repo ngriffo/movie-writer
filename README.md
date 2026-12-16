@@ -10,7 +10,7 @@ From version 1.2 onward, choose **Movie Writer → Check for Updates…** to che
 
 ## Upgrading from 1.1
 
-Version 1.2 uses its own library in Application Support. Keep your 1.1 app under a different name if you need to open older .moviewriter documents. Import your original Fade In, Final Draft, or Fountain files into 1.2. The Classic source is available in the Classic directory.
+Version 1.2 uses its own library in Application Support. Starting with 1.2.1, open a Classic .moviewriter document to import a library copy with its formatted title page and illustrations. You can also import Fade In, Final Draft, and Fountain files. The Classic source is available in the Classic directory.
 
 ## Build
 

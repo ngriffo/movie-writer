@@ -187,6 +187,14 @@ function layout(bl, opts = {}){
   for(let i = 0; i < els.length; i++){
     const e = els[i];
     if(e.t === 'scene'){ sceneNo++; lastSpeaker = null; }
+    if(e.b.querySelector('img')){
+      const picture=MW.getMeta(e.b).picture;
+      if(picture){
+        const height=Math.max(1,Math.ceil(picture.height/12));
+        if(y && y+height>LINES) newPage();
+        put('action','',e.b,0,{picture});y+=height;continue;
+      }
+    }
     if(!e.x.trim()){ pageOf.set(e.b, cur.n); continue; }
     if(y > 0 && e.b.hasAttribute('data-pb')) newPage({b: e.b, frac: 0});
     const sp = spaceBefore(e.t);
@@ -259,7 +267,8 @@ function sheet(page, numbers){
   const frag = document.createDocumentFragment();
   page.rows.forEach(r => {
     const d = el('div', 'pagination-r pagination-' + r.t);
-    fillRow(d, r);
+    if(r.picture){ const img=MW.pictureElement(r.picture);if(img) d.append(img); }
+    else fillRow(d, r);
     const top = (TOP_IN + r.y / LPI).toFixed(4) + 'in';
     d.style.top = top; d.style.left = (LEFT_IN + (IND[r.t] || 0)) + 'in';
     const al = r.b && r.b.dataset.align;
@@ -299,6 +308,7 @@ function fillRow(d, r){
 }
 function titleSheet(t){
   const s = el('div', 'pagination-sheet pagination-title');
+  if(MW.drawCover(s,t)) return s;
   const c = el('div', 'pagination-tblock');
   c.appendChild(el('div', 'pagination-tt', (t.title || '').toUpperCase()));
   if(t.credit) c.appendChild(el('div', 'pagination-tc', t.credit));

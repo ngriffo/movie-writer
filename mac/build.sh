@@ -24,8 +24,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>MOVIE WRITER</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.2.0</string>
-  <key>CFBundleVersion</key><string>43</string>
+  <key>CFBundleShortVersionString</key><string>1.2.1</string>
+  <key>CFBundleVersion</key><string>44</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
   <key>NSHighResolutionCapable</key><true/>
@@ -41,7 +41,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <dict><key>CFBundleTypeName</key><string>Highland Script</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string>
       <key>LSItemContentTypes</key><array><string>com.quoteunquoteapps.highland</string></array></dict>
     <dict><key>CFBundleTypeName</key><string>Screenplay</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string>
-      <key>CFBundleTypeExtensions</key><array><string>fadein</string><string>fdx</string><string>fountain</string><string>spmd</string><string>highland</string></array></dict>
+      <key>CFBundleTypeExtensions</key><array><string>moviewriter</string><string>fadein</string><string>fdx</string><string>fountain</string><string>spmd</string><string>highland</string></array></dict>
     <dict><key>CFBundleTypeName</key><string>Plain Text Script</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string>
       <key>LSItemContentTypes</key><array><string>public.plain-text</string></array></dict>
   </array>

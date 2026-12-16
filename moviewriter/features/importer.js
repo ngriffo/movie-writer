@@ -343,6 +343,7 @@ function detect(name, head){
   if(/^\s*<\?xml[\s\S]*<FinalDraft/i.test(head)) return 'fdx';
   if(ext === 'fadein') return head.startsWith('PK') ? 'fadein' : (/^\s*</.test(head) ? 'osf' : 'fadein');
   if(ext === 'fdx' || /<FinalDraft/i.test(head)) return 'fdx';
+  if(ext === 'moviewriter') return 'moviewriter';
   if(ext === 'highland') return 'highland';
   if(/<document[^>]+Open Screenplay Format/i.test(head)) return 'osf';
   if(head.startsWith('PK')) return 'fadein';
@@ -383,7 +384,26 @@ async function parseAny(name, bytes, baseParse){
   else if(kind === 'highland') res = await parseHighland(u8, baseParse);
   else {
     const text = new TextDecoder().decode(u8);
-    if(kind === 'fdx') res = parseFdx(text);
+    if(kind === 'moviewriter'){
+      const doc=JSON.parse(text);
+      if(!Array.isArray(doc.blocks)) throw Error('Missing Movie Writer screenplay blocks');
+      const cover=doc.cover || {};
+      const blocks=await Promise.all(doc.blocks.map(async block => {
+        if(typeof block.text!=='string') throw Error('Invalid screenplay paragraph');
+        const m={};
+        if(block.fontOverride) m.fontOverride=block.fontOverride;
+        if(block.type!=='image') return {t:block.type,x:block.text,m};
+        const mime=block.text.startsWith('/9j/') ? 'image/jpeg' : block.text.startsWith('R0lG') ? 'image/gif' : 'image/png';
+        const img=new Image();img.src='data:'+mime+';base64,'+block.text;
+        await img.decode();
+        const scale=Math.max(.1,Math.min(1,block.pictureScale || 1));
+        const aspect=img.naturalWidth/img.naturalHeight;
+        const width=Math.min(432,500*aspect)*scale;
+        return {t:'action',x:'',m:{picture:{src:img.src,width,height:width/aspect},align:block.pictureAlignment}};
+      }));
+      res={format:'Movie Writer',blocks,title:{...cover,title:doc.title || '',author:doc.author || ''}};
+    }
+    else if(kind === 'fdx') res = parseFdx(text);
     else if(kind === 'osf'){ res = parseOsfXml(text); res.format = /\.fadein$/i.test(name) ? 'Fade In' : 'Open Screenplay'; }
     else if(kind === 'fountain') res = parseFountainRich(text, baseParse);
     else throw new Error('unsupported file type');
@@ -391,6 +411,7 @@ async function parseAny(name, bytes, baseParse){
   if(!res.blocks.length) throw new Error('no script content found');
   res.summary = summarize(res);
   res.hash = hashBlocks(res.blocks);
+  if(kind==='moviewriter') res.hash += ':'+hashBlocks([{t:'title',x:JSON.stringify(res.title.importedLines || res.title.title)}]);
   return res;
 }
 
@@ -461,7 +482,11 @@ async function importFiles(list){
   results.forEach(r => { if(r.ok && r.backup && bases.has((r.folder + '/' + r.base).toLowerCase())) r.hasMaster = true; });
   // also detect scripts already in the library
   const libHashes = new Map();
-  try { Object.entries(MW.lib()).forEach(([id, d]) => libHashes.set(hashBlocks((d.blocks || []).map(b => ({t: b.t || 'action', x: b.x || ''}))), d.name)); } catch {}
+  for(const d of Object.values(MW.lib())){
+    let hash=hashBlocks(d.blocks || []);
+    if(d.source==='Movie Writer') hash+=':'+hashBlocks([{t:'title',x:JSON.stringify(d.title?.importedLines || d.title?.title)}]);
+    libHashes.set(hash,d.name);
+  }
   results.forEach(r => { if(r.ok && libHashes.has(r.res.hash)) r.inLibrary = libHashes.get(r.res.hash); });
 
   const ok = results.filter(r => r.ok);
@@ -528,7 +553,7 @@ function showSheet(results){
   MW.openModal('#impModal');
 }
 
-function toTitle(t){ return {title: t.title || '', credit: t.credit || '', author: t.author || '', source: t.source || '', date: t.date || '', contact: t.contact || ''}; }
+function toTitle(t){ return {...t,title: t.title || '', credit: t.credit || '', author: t.author || '', source: t.source || '', date: t.date || '', contact: t.contact || ''}; }
 
 function commit(chosen, opts = {}){
   if(!chosen.length) return;
@@ -540,6 +565,9 @@ function commit(chosen, opts = {}){
   MW.closeModals();
   const first = ids[0];
   if(first) MW.openScript(first);
+  if(chosen[0].res.format==='Movie Writer' && chosen[0].res.title.importedLines?.length){
+    requestAnimationFrame(()=>{if(MW.state.id===first) document.querySelector('#main').scrollTop=0;});
+  }
   if(chosen.length === 1){
     const s = chosen[0].res.summary;
     MW.toast('Imported ' + entries[0].name + ' · ' + s.pages + (s.pages === 1 ? ' page, ' : ' pages, ') + s.scenes + (s.scenes === 1 ? ' scene' : ' scenes') + (s.notes ? ', ' + s.notes + ' notes' : ''), 3200);
