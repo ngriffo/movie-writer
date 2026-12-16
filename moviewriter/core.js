@@ -1460,7 +1460,10 @@ function openWelcomeGuide(){
 }
 addCommand('Quick Start',openWelcomeGuide,'','Help');
 function showSample(fresh=false){
-  const existing = Object.entries(lib()).find(([,doc]) => doc.source === movieWriterDemo.source);
+  // Reuse a stored sample only while it is still the untouched original; otherwise open a fresh copy.
+  const sig = d => JSON.stringify((d.blocks || []).map(b => [b.t, b.x]));
+  const original = sig(movieWriterDemo);
+  const existing = Object.entries(lib()).find(([,doc]) => doc.source === movieWriterDemo.source && sig(doc) === original);
   const id = existing && !fresh ? existing[0] : addToLibrary([structuredClone(movieWriterDemo)])[0];
   if(state.id !== id) openScript(id);
   MW.board.close();
