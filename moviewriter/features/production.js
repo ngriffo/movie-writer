@@ -108,7 +108,7 @@
   const revModal = document.createElement('div');
   revModal.className = 'modal-bg'; revModal.id = 'prodRevModal';
   revModal.innerHTML = '<div class="modal glass prod-revm">' +
-    '<div class="m-head"><h2>Revision color</h2></div>' +
+    '<div class="m-head"><label>Revision set · WGA order</label><h2>Revision color</h2></div>' +
     '<div class="prod-sw"></div>' +
     '<label class="prod-switch"><input type="checkbox" id="prodRevOn"><i></i><span>Track changes in this color</span></label>' +
     '<div class="row"><button class="btn ghost" id="prodRevClear">Clear all marks</button><span class="spacer"></span><button class="btn primary" data-pclose>Done</button></div></div>';
@@ -507,7 +507,7 @@
   const rep = document.createElement('div');
   rep.className = 'modal-bg prod-rep-bg'; rep.id = 'prodReports';
   rep.innerHTML = '<div class="prod-console glass">' +
-    '<header class="prod-c-head"><div class="prod-c-title"><h2></h2></div>' +
+    '<header class="prod-c-head"><div class="prod-c-title"><label>Production · Reports</label><h2></h2></div>' +
     '<div class="prod-tabs"></div><span class="spacer"></span>' +
     '<label class="prod-find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input placeholder="Filter" spellcheck="false"></label>' +
     '<button class="btn" data-r="csv">Export CSV</button><button class="btn" data-r="strip">Stripboard CSV</button><button class="prod-x" data-r="close" title="Close  esc">×</button></header>' +

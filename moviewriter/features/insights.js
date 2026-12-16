@@ -589,7 +589,7 @@
       `<option value="${escH(v.voiceURI)}"${v.voiceURI === sel ? ' selected' : ''}>${escH(v.name.replace(/\s*\(.*\)$/, ''))} · ${escH(v.lang || '')}</option>`).join('');
     const s = settings();
     castPop.innerHTML = `
-      <div class="ins-cast-h"><div><h3>Cast voices</h3></div>
+      <div class="ins-cast-h"><div><label>Table read</label><h3>Cast voices</h3></div>
         <span class="spacer"></span><button class="ins-lnk" data-a="resetall">Reset all</button><button class="ins-ib" data-a="close" title="Close">${ICON.close}</button></div>
       ${!all.length ? '<div class="ins-cast-empty">This browser exposes no speech voices. Table read runs as a silent, timed read-along. Voices you pick here are remembered for browsers that have them.</div>' : ''}
       <div class="ins-cast-list">${names.map(nm => {
@@ -710,10 +710,10 @@
     const dlgPct = D.totalDlg + D.totAct ? Math.round(D.totalDlg / (D.totalDlg + D.totAct) * 100) : 0;
     const tl = D.todLen, tt = (tl.day + tl.night + tl.dusk + tl['']) || 1;
     if(!D.scenes.length || !dashBlocks.some(b => textOf(b).trim())){
-      root.innerHTML = head(name) + '<div class="ins-empty"><b>No screenplay data yet</b><span>Write a few scene headings and some dialogue, then open Insights again.</span></div>';
+      root.innerHTML = head(name, pages) + '<div class="ins-empty"><b>No signal yet</b><span>Write a few scene headings and some dialogue, then open Insights again.</span></div>';
       return;
     }
-    root.innerHTML = head(name) + `
+    root.innerHTML = head(name, pages) + `
       <section class="ins-kpis">
         ${kpi('Pages', pages, '≈ ' + (pages >= 60 ? Math.floor(pages / 60) + 'h ' + (pages % 60) + 'm' : pages + ' min') + ' runtime')}
         ${kpi('Scenes', D.realScenes.length, D.longest ? 'longest ' + fmtP(D.longest.len) + ' · sc ' + D.longest.n : '')}
@@ -724,40 +724,44 @@
           <div class="ins-todbar">${['day', 'dusk', 'night', ''].map(k => tl[k] ? `<i class="ins-tod-${k || 'unk'}" style="flex:${tl[k]}" data-tip="${todLabel(k)}\n${fmtP(tl[k])} · ${Math.round(tl[k] / tt * 100)}% of scene time"></i>` : '').join('')}</div>
           <small>${['day', 'dusk', 'night'].map(k => `<span class="ins-tod-${k}-t">${k} ${Math.round(tl[k] / tt * 100)}%</span>`).join('')}</small></div>
       </section>
-      <section class="ins-card ins-wide"><header><h3>Scene timeline</h3>${D.realScenes.length ? `<select class="ins-jump" aria-label="Go to scene"><option value="">Go to scene…</option>${D.realScenes.map(scene => `<option value="${scene.i}">${scene.n}. ${escH(scene.head)}</option>`).join('')}</select>` : ''}
+      <section class="ins-card ins-wide"><header><label>01</label><h3>Scene timeline</h3><span class="ins-sub">bar width = page length · height = relative length · color = time of day</span>
         <span class="spacer"></span><span class="ins-legend"><i class="ins-tod-day"></i>Day<i class="ins-tod-dusk"></i>Dusk<i class="ins-tod-night"></i>Night<i class="ins-tod-unk"></i>Unspecified</span></header>
         <div class="ins-chart" data-c="timeline"></div>
         <div class="ins-marks">${D.marks.map(m => m.scene ? `<button class="ins-mark" data-bi="${m.scene.i}" data-tip="${escH(m.label)} · ${Math.round(m.f * 100)}%\n${escH(m.scene.head)}\nScene ${m.scene.n} · p${(m.p).toFixed(1)}">
             <span class="ins-mk-f">${Math.round(m.f * 100)}%</span><span class="ins-mk-l">${m.label}</span><b>${escH(short(m.scene.head, 46))}</b><em>Scene ${m.scene.opening ? '–' : m.scene.n} · p ${m.scene.pg || Math.floor(m.p) + 1}</em></button>` : '').join('')}</div>
       </section>
-      <section class="ins-card ins-wide"><header><h3>Character presence</h3><span class="ins-sub">Solid bars indicate speech. Outlines indicate a mention in action.</span></header>
+      <section class="ins-card ins-wide"><header><label>02</label><h3>Presence</h3><span class="ins-sub">who is on screen, scene by scene · solid = speaks · outline = named in action</span></header>
         <div class="ins-chart" data-c="heat"></div></section>
-      <section class="ins-card ins-span2"><header><h3>Dialogue vs action density</h3><span class="ins-sub">words per ${D.bin === 1 ? 'page' : 'half page'}</span>
+      <section class="ins-card ins-span2"><header><label>03</label><h3>Dialogue vs action density</h3><span class="ins-sub">words per ${D.bin === 1 ? 'page' : 'half page'}</span>
         <span class="spacer"></span><span class="ins-legend"><i class="ins-k-dlg"></i>Dialogue<i class="ins-k-act"></i>Action</span></header>
         <div class="ins-chart" data-c="dens"></div></section>
-      <section class="ins-card"><header><h3>Dialogue share</h3><span class="ins-sub">${D.totalDlg.toLocaleString()} spoken words</span></header>
+      <section class="ins-card"><header><label>04</label><h3>Dialogue share</h3><span class="ins-sub">${D.totalDlg.toLocaleString()} spoken words</span></header>
         <div class="ins-share">${D.cast.slice(0, 12).map(c => `<button class="ins-sh" style="--h:${c.hue};--w:${(c.share / (D.cast[0].share || 1) * 100).toFixed(1)}%" data-bi="${c.first}" data-tip="${escH(c.name)}\n${c.words.toLocaleString()} words · ${c.cues} speeches\nin ${c.scenes.size} of ${D.realScenes.length || D.scenes.length} scenes">
             <span class="ins-sh-n">${escH(c.name)}</span><span class="ins-sh-v">${(c.share * 100).toFixed(1)}%</span><span class="ins-sh-bar"><i></i></span></button>`).join('') || '<div class="ins-none">No dialogue yet.</div>'}
           ${D.cast.length > 12 ? `<div class="ins-none">+ ${D.cast.length - 12} more speaking roles</div>` : ''}</div></section>
-      <section class="ins-card ins-span2"><header><h3>Longest speeches</h3><span class="ins-sub">click to jump</span></header>
+      <section class="ins-card ins-span2"><header><label>05</label><h3>Longest speeches</h3><span class="ins-sub">click to jump</span></header>
         <div class="ins-speech">${D.speeches.map((s, k) => `<button class="ins-sp" style="--h:${hue(s.name)}" data-bi="${s.i}" data-tip="${escH(s.name)} · ${s.scene ? 'scene ' + s.scene : 'opening'}\n${s.words} words · ≈ ${Math.round(s.words / 2.4)}s spoken">
-            <span class="ins-sp-r">${k + 1}</span><span class="ins-sp-who"><i></i>${escH(s.name)}</span>
+            <span class="ins-sp-r">${String(k + 1).padStart(2, '0')}</span><span class="ins-sp-who"><i></i>${escH(s.name)}</span>
             <span class="ins-sp-x">${escH(short(s.text, 140))}</span><span class="ins-sp-w">${s.words}<small>w</small></span></button>`).join('') || '<div class="ins-none">No speeches yet.</div>'}</div></section>
-      <section class="ins-card"><header><h3>Character absences</h3></header>
+      <section class="ins-card"><header><label>06</label><h3>Vanishing acts</h3><span class="ins-sub">long absences</span></header>
         <div class="ins-gaps">${D.gaps.slice(0, 8).map(g => `<button class="ins-gap" style="--h:${g.hue}" data-bi="${g.to.i}" data-tip="${escH(g.name)} returns\n${escH(g.to.head)}\nafter ${g.missed} scene${g.missed === 1 ? '' : 's'} away">
             <span class="ins-gap-n"><i></i>${escH(g.name)}</span><span class="ins-gap-v">${g.gap.toFixed(1)}<small>pp</small></span>
             <span class="ins-gap-r">gone after ${scn(g.from)} → back in ${scn(g.to)}</span>
-            <span class="ins-gap-bar"><i style="left:${(g.from.p1 / D.total * 100).toFixed(2)}%;width:${(g.gap / D.total * 100).toFixed(2)}%"></i></span></button>`).join('') || '<div class="ins-none">No long absences in this draft.</div>'}</div></section>`;
+            <span class="ins-gap-bar"><i style="left:${(g.from.p1 / D.total * 100).toFixed(2)}%;width:${(g.gap / D.total * 100).toFixed(2)}%"></i></span></button>`).join('') || '<div class="ins-none">Nobody disappears for long. Every recurring character stays in play.</div>'}</div></section>`;
+    root.insertAdjacentHTML('beforeend', `<nav class="ins-navigation" aria-label="Script navigation">
+      ${D.realScenes.length ? `<select class="ins-jump" aria-label="Go to scene"><option value="">Go to scene…</option>${D.realScenes.map(scene => `<option value="${scene.i}">${scene.n}. ${escH(scene.head)}</option>`).join('')}</select>` : ''}
+      <button class="btn" data-x="board">Scene Board</button>
+    </nav>`);
     drawTimeline(root.querySelector('[data-c=timeline]'), D);
     drawHeat(root.querySelector('[data-c=heat]'), D);
     drawDens(root.querySelector('[data-c=dens]'), D);
   }
-  function head(name){
-    return `<header class="ins-top"><div class="ins-title"><h2>Insights</h2><span>${escH(name)}</span></div>
-      <span class="spacer"></span>
-      <button class="btn" data-x="board">Scene Board</button>
-      <button class="btn" data-x="read" title="Read from the cursor">Table Read</button>
-      <button class="btn" data-x="close" title="Return to the script (Esc)">Back to Script</button></header>`;
+  function head(name, pages){
+    return `<header class="ins-top"><div class="ins-brand"><i></i><span>Telemetry</span><b>Insights</b></div>
+      <div class="ins-title"><label>Script</label><h2>${escH(name)}</h2></div><span class="spacer"></span>
+      <span class="ins-live"><i></i>Snapshot · ${new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</span>
+      <button class="btn" data-x="read" title="Table read from caret">Table read <kbd>⌘⇧R</kbd></button>
+      <button class="ins-ib" data-x="close" title="Close  Esc">${ICON.close}</button></header>`;
   }
   function kpi(l, v, sub, unit){ return `<div class="ins-kpi"><label>${l}</label><b>${escH(String(v))}${unit ? `<small>${unit}</small>` : ''}</b><span>${escH(sub || '')}</span></div>`; }
 

@@ -35,12 +35,12 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>MOVIE WRITER</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.3.7</string>
+  <key>CFBundleShortVersionString</key><string>1.3.8</string>
   <key>SUFeedURL</key><string>https://github.com/ngriffo/movie-writer/releases/latest/download/appcast.xml</string>
   <key>SUPublicEDKey</key><string>M4Q7TOBQgQ47b2+lXlCqa7ebrYARTkwv8q1ydrydq6A=</string>
   <key>SUEnableAutomaticChecks</key><true/>
   <key>SUAutomaticallyUpdate</key><true/>
-  <key>CFBundleVersion</key><string>52</string>
+  <key>CFBundleVersion</key><string>53</string>
   <key>NSLocalNetworkUsageDescription</key><string>Discover nearby Macs when you choose to host or join a shared writing session.</string>
   <key>NSBonjourServices</key><array><string>_mw-cowrite-v1._tcp</string><string>_mw-cowrite-v1._udp</string></array>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
