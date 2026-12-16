@@ -877,7 +877,31 @@
     }
     root.innerHTML=head(name,pages)+'<section class="ins-wide ins-card ins-report">'+reportButton('back','','‹ Insights')+'<h2>'+escH(title)+'</h2>'+body+'</section>';
   }
+  // Export Insights = the dashboard itself, laid out on letter pages (charts, timeline, presence), not a text list.
+  function exportDashboard(){
+    const src=document.querySelector('#insights-panel .ins-scroll');if(!src){MW.toast('Open Insights first.');return;}
+    const script=MW.state.name||'Screenplay';
+    const copy=src.cloneNode(true);
+    copy.querySelectorAll('button.btn,.ins-live,.ins-navigation,.runtime-details,kbd').forEach(x=>x.remove());
+    copy.querySelectorAll('.ins-sub').forEach(x=>{if(/click/i.test(x.textContent))x.remove();});
+    copy.querySelectorAll('button').forEach(b=>{const sp=document.createElement('span');sp.className=b.className;sp.innerHTML=b.innerHTML;b.replaceWith(sp);});
+    const sheets=[...document.querySelectorAll('link[rel=stylesheet]')].map(l=>'<link rel="stylesheet" href="'+escH(l.href)+'">').join('')+
+      [...document.querySelectorAll('style')].map(x=>x.outerHTML).join('');
+    const W=Math.max(800,src.clientWidth),Z=Math.min(1,979/W).toFixed(3);
+    const date=new Date().toLocaleDateString([], {year:'numeric',month:'long',day:'numeric'});
+    const w=window.open('','_blank');if(!w){MW.toast('Allow the print window to export Insights.');return;}w.opener=null;
+    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escH(script+' — Insights')+'</title>'+sheets+
+      '<style>@page{size:letter landscape;margin:.4in}html,body{background:#fff!important;height:auto!important;overflow:visible!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;animation:none!important;transition:none!important}'+
+      '#document-workspace,#insights-panel,.ins-shell,.ins-scroll{position:static!important;inset:auto!important;transform:none!important;height:auto!important;max-height:none!important;overflow:visible!important;width:'+W+'px!important;max-width:none!important;margin:0!important;box-shadow:none!important;background:#fff!important;backdrop-filter:none!important;opacity:1!important;visibility:visible!important;display:block!important}'+
+      'body{zoom:'+Z+'}.ins-scroll{padding:0!important}.ins-card,.ins-kpis{break-inside:avoid;page-break-inside:avoid}.ins-top{border:0!important}.ins-scroll>.sample-attribution{display:block!important;margin:4pt 0 8pt}.mw-ins-foot{margin-top:14pt;font:9pt system-ui;color:#777;display:flex;justify-content:space-between}</style></head>'+
+      '<body class="paper ins-dash-on"><div id="document-workspace"><div id="insights-panel" class="ins-dash open"><div class="ins-shell">'+copy.outerHTML+
+      '<div class="mw-ins-foot"><span>'+escH(script)+' · Insights</span><span>Movie Writer · '+escH(date)+'</span></div></div></div></div></body></html>');
+    w.document.close();
+    const go=()=>{w.focus();w.print();};
+    w.addEventListener('load',()=>setTimeout(go,300));
+  }
   function exportReport(kind){
+    if(kind==='summary'){exportDashboard();return;}
     const D=dashData,script=MW.state.name||'Screenplay';
     let title,html='';
     if(kind==='sides'){
