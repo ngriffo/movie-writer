@@ -90,6 +90,13 @@ function joinRuns(pieces){
   return {x, r};
 }
 const flagsOf = (o) => (o.bold ? 'b' : '') + (o.italic ? 'i' : '') + (o.underline ? 'u' : '') + (o.strike ? 's' : '');
+// Fade In stores parentheticals bare and draws the "(" ")" itself; Movie Writer keeps them in the text, like Final Draft and Fountain.
+function wrapParenthetical(blk){
+  if(blk.t !== 'parenthetical' || !blk.x) return blk;
+  if(!blk.x.startsWith('(')){ blk.x = '(' + blk.x; if(blk.r) blk.r = blk.r.map(([a, b, f]) => [a + 1, b + 1, f]); }
+  if(!blk.x.endsWith(')')) blk.x += ')';
+  return blk;
+}
 function upperKeepRuns(blk){ const up = blk.x.toUpperCase(); if(up.length === blk.x.length) blk.x = up; }
 function finish(blk){ if(blk.r && !blk.r.length) delete blk.r; if(blk.m && !Object.keys(blk.m).length) delete blk.m; return blk; }
 
@@ -108,13 +115,15 @@ function fixups(b){
 }
 
 /* ================= title page ================= */
-const PLACEHOLDER = /^(title|author'?s name|draft\s*information|contact\s*information|copyright \(c\)\s*\d{4})$/i;
+// template text Fade In and Final Draft put on a new title page; it is dropped unless the writer replaced it
+const PLACEHOLDER = /^(title|author'?s name|draft\s*information|contact\s*information|copyright \(c\)\s*\d{4}|script title|name of (first|second) writer|based on, if any|address|phone number|e-?mail( address)?)$/i;
+const isPlaceholder = s => PLACEHOLDER.test(s.trim().replace(/\s+/g, ' '));
 const DATEY = /\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?)\b|\b(19|20)\d\d\b|\bdraft\b|\brevision\b/i;
 const CONTACTY = /@|\(?\d{3}\)?[\s.-]*\d{3}[\s.-]*\d{4}|\d{10}|www\.|https?:|\b(agent|manager|management|llc|inc)\b|\b\d+ \w+ (st|street|ave|avenue|rd|road|blvd)\b/i;
 // lines: [{text, align, bookmark, gap}] gap = blank lines before it
 function mapTitlePage(lines){
   const t = {title:'', credit:'', author:'', source:'', date:'', contact:''};
-  const ls = lines.map(l => ({...l, text: l.text.replace(/\s+$/,'')})).filter(l => l.text.trim() && !PLACEHOLDER.test(l.text.trim().replace(/\s+/g, ' ')));
+  const ls = lines.map(l => ({...l, text: l.text.replace(/\s+$/,'')})).filter(l => l.text.trim() && !isPlaceholder(l.text));
   if(!ls.length) return t;
   // split into top (centered) block and bottom block at the first big gap after the title
   let split = ls.length;
@@ -124,8 +133,11 @@ function mapTitlePage(lines){
   let i = 0;
   const ti = top.findIndex(l => l.bookmark === 'Title');
   const first = ti >= 0 ? ti : 0;
-  t.title = unspace(top[first].text.trim());
-  top.splice(first, 1);
+  // a title page that starts with its credit ("Written by") has no title filled in
+  if(ti >= 0 || !/^((written|screenplay|story|teleplay|created)( and \w+)?\s*by|by)$/i.test(top[first].text.trim())){
+    t.title = unspace(top[first].text.trim());
+    top.splice(first, 1);
+  }
   // join split credit "Written" + "by"
   for(let k = 0; k < top.length - 1; k++) if(/^(written|screenplay|story|teleplay)$/i.test(top[k].text.trim()) && /^by$/i.test(top[k+1].text.trim())){ top[k].text = top[k].text.trim() + ' by'; top.splice(k + 1, 1); }
   for(i = 0; i < top.length; i++){
@@ -136,7 +148,7 @@ function mapTitlePage(lines){
       if(nx && nx.bookmark !== 'Title' && !/^based on/i.test(nx.text.trim())){ t.author = nx.text.trim(); i++; }
       continue;
     }
-    if(/^(based on|adapted from|inspired by)/i.test(s)){ const nx = top[i + 1]; t.source = s + (nx && !/^(written|by)/i.test(nx.text.trim()) ? '\n' + nx.text.trim() : ''); if(nx && t.source.includes(nx.text.trim())) i++; continue; }
+    if(/^(based on|adapted from|inspired by)/i.test(s)){ const nx = top[i + 1]; t.source = s + (nx && !/^(written\b|by$)/i.test(nx.text.trim()) ? '\n' + nx.text.trim() : ''); if(nx && t.source.includes(nx.text.trim())) i++; continue; }
     extra.push(s);
   }
   if(extra.length) t.title = [t.title, ...extra].join('\n');
@@ -150,6 +162,49 @@ function mapTitlePage(lines){
   });
   t.date = dates.join('\n'); t.contact = contact.join('\n');
   if(!t.credit && t.author) t.credit = 'Written by';
+  return t;
+}
+
+// Title page lines as imported: template placeholders blanked (their line keeps its space), space-padded lines trimmed
+// and aligned the way they were padded, Courier-family text set in Courier 12 (other display fonts are kept),
+// the title block centred, and every line tagged with the field it fills so contact sits bottom left and the
+// draft/date bottom right.
+function tidyCover(t){
+  const lines = t.importedLines || [];
+  // each field's lines are used once, in order, so a name repeated in the contact block is tagged as contact
+  const left = Object.fromEntries(['title','credit','author','source','date','contact'].map(k => [k, (t[k] || '').split('\n').map(l => l.trim()).filter(Boolean)]));
+  const fieldOf = text => {
+    const k = Object.keys(left).find(k => left[k].includes(text));
+    if(k){ left[k].splice(left[k].indexOf(text), 1); return k; }
+    return t.credit && t.credit.toLowerCase().split(/\s+/).includes(text.toLowerCase()) ? 'credit' : undefined; // "Written" + "by" on two lines
+  };
+  const courier = f => !f || /courier/i.test(f);
+  // an untouched template keeps only its "Written by": that is a placeholder too
+  const untouched = !['title','author','source','date','contact'].some(k => (t[k] || '').trim());
+  if(untouched) t.credit = '';
+  let bottom = false;
+  for(const line of lines){
+    if(line.picture) continue;
+    const raw = line.spans?.length ? line.spans.map(sp => sp.text || '').join('') : line.text || '';
+    if(isPlaceholder(raw) || (untouched && /^\s*(written\s*)?by\s*$/i.test(raw))){ line.text = ''; line.spans = []; delete line.bookmark; continue; }
+    const text = raw.trim(), lead = raw.length - raw.replace(/^ +/, '').length;
+    if(text !== raw){
+      if(lead >= 4 && (!line.alignment || line.alignment === 'left')) line.alignment = lead + text.length / 2 > 42 ? 'right' : 'center';
+      line.text = text;
+      const spans = (line.spans || []).filter(sp => sp.text);
+      if(spans.length){ spans[0].text = spans[0].text.replace(/^\s+/, ''); spans[spans.length - 1].text = spans[spans.length - 1].text.replace(/\s+$/, ''); }
+      line.spans = spans.filter(sp => sp.text);
+    }
+    if(courier(line.fontName)){ line.fontName = 'Courier'; line.pointSize = 12; }
+    for(const sp of line.spans || []) if(courier(sp.font) && courier(line.fontName)){ sp.font = 'Courier'; sp.size = 12; }
+    if(!text) continue;
+    const mark = (line.bookmark || '').toLowerCase(), field = fieldOf(text) || (mark === 'draft' ? 'date' : mark) || undefined;
+    if(field) line.bookmark = field; else delete line.bookmark;
+    if(['date','contact','copyright'].includes(field)) bottom = true;
+    if(!bottom) line.alignment = 'center';
+  }
+  // nothing left to show: no title page, rather than a blank one
+  if(!lines.some(l => l.text || l.picture)) delete t.importedLines;
   return t;
 }
 
@@ -192,7 +247,7 @@ function parseOsfXml(xml, assets=new Map()){
   const tpLines = []; let gap = 0;
   if(tpNode) kids(tpNode, 'para').forEach(p => {
     const q = osfPara(p, resolve);
-    if(!q.x.trim()){ gap++; return; }
+    if(!q.x.trim() || isPlaceholder(q.x)){ gap++; return; }
     q.x.split('\n').forEach((line, k) => tpLines.push({text: line, align: q.align, bookmark: k ? '' : q.bookmark, gap: k ? 0 : gap}));
     gap = 0;
   });
@@ -208,6 +263,7 @@ function parseOsfXml(xml, assets=new Map()){
     const size=Number(span.size || style.size);if(size>0)line.pointSize=size;
     return line;
   });
+  tidyCover(title);
   // body
   const paras = kids(find(doc, 'paragraphs'), 'para');
   const blocks = [];
@@ -246,7 +302,7 @@ function parseOsfXml(xml, assets=new Map()){
     if(q.revision) b.m.rev = q.revision;
     if(q.dual && t === 'character') b.m.dual = true;
     stats.runs += b.r.length;
-    blocks.push(finish(fixups(b)));
+    blocks.push(finish(fixups(wrapParenthetical(b))));
   }
   return {title, blocks, stats, warnings};
 }
@@ -350,8 +406,13 @@ function parseFdx(xml){
   const revisionList=findAll(fd,'Revision').map(revisionSet);
   const revisions=new Map(revisionList.map(r=>[String(r.id),r.name]));
   const usedRevisions=new Set();
+  // Final Draft outline elements (Outline 1-3, Summary, Sequence, Note) do not print: keep them as notes on the next element
+  let outlineNotes = [];
+  const noteText = n => findAll(n, 'Text').map(textIn).join('').trim();
   const push = (p, dual) => {
-    const type = TYPE_OF[(p.a.Type || 'Action').toLowerCase()] || 'action';
+    const kind = (p.a.Type || 'Action').toLowerCase();
+    if(/^(outline \d|summary|sequence|note)$/.test(kind)){ const txt = fdxRuns(p).x.trim(); if(txt) outlineNotes.push(txt); return; }
+    const type = TYPE_OF[kind] || 'action';
     const {x, r} = fdxRuns(p);
     const pictures=kids(p,'Picture');
     if(pictures.length){
@@ -389,6 +450,10 @@ function parseFdx(xml){
     if(dual && type === 'character' && dual.seen++ === 1) b.m.dual = true;
     const sp = kid(p, 'SceneProperties');
     if(sp){ const syn = find(sp, 'Paragraph'); if(sp.a.Title) b.m.synopsis = sp.a.Title; if(syn){ const s = textIn(syn).trim(); if(s) b.m.synopsis = (b.m.synopsis ? b.m.synopsis + '. ' : '') + s; } }
+    // notes Final Draft stores inline in the paragraph, plus any outline text waiting for an element
+    const inline = kids(p, 'ScriptNote').map(noteText).filter(Boolean);
+    const notes = [...outlineNotes, ...inline]; outlineNotes = [];
+    if(notes.length){ b.m.notes = notes.map(note); stats.notes += notes.length; }
     stats.runs += r.length;
     blocks.push(finish(b));
   };
@@ -397,6 +462,8 @@ function parseFdx(xml){
     if(dd){ const d = {seen: 0}; kids(dd, 'Paragraph').forEach(q => push(q, d)); return; }
     push(p);
   });
+  const tail = blocks[blocks.length - 1];
+  if(outlineNotes.length && tail){ tail.m = tail.m || {}; (tail.m.notes = tail.m.notes || []).push(...outlineNotes.map(note)); stats.notes += outlineNotes.length; }
   // script notes: attach to the paragraph whose text range contains them (by order), else to the first block
   const notesNode = kid(fd, 'ScriptNotes');
   if(notesNode) kids(notesNode, 'ScriptNote').forEach(n => {
@@ -409,16 +476,18 @@ function parseFdx(xml){
   // title page
   const tp = kid(fd, 'TitlePage');
   const lines = []; let gap = 0;
-  if(tp) findAll(tp, 'Paragraph').forEach(p => {
+  // only the title page's own Content: its HeaderAndFooter holds the page-number header ("."), not title text
+  const tpParas = kids(kid(tp, 'Content'), 'Paragraph');
+  tpParas.forEach(p => {
     const {x} = fdxRuns(p);
-    if(!x.trim()){ gap++; return; }
+    if(!x.trim() || isPlaceholder(x)){ gap++; return; }
     x.split('\n').forEach((line, k) => lines.push({text: line, align: (p.a.Alignment || '').toLowerCase(), bookmark: '', gap: k ? 0 : gap}));
     gap = 0;
   });
   if(lines.length && !lines.some(l => l.gap >= 8)){ const k = lines.findIndex((l, i) => i > 0 && l.align !== 'center'); if(k > 0) lines[k].gap = 8; }
   const title=mapTitlePage(lines);
   if(tp){
-    title.importedLines=findAll(tp,'Paragraph').map(p=>{
+    title.importedLines=tpParas.map(p=>{
       const t=kid(p,'Text'),line={text:fdxRuns(p).x,alignment:(p.a.Alignment || 'left').toLowerCase()};
       const picture=readPicture(p);if(picture){line.picture=picture;stats.images++;}
       line.spans=kids(p,'Text').map(n=>({text:textIn(n),font:n.a.Font,size:Number(n.a.Size)||undefined,style:n.a.Style,color:n.a.Color}));
@@ -435,6 +504,7 @@ function parseFdx(xml){
     const tagged={};
     for(const line of title.importedLines){const k=fields[line.bookmark?.toLowerCase()];if(k)(tagged[k] ||= []).push(line.text);}
     for(const [k,v] of Object.entries(tagged)) title[k]=v.join('\n');
+    tidyCover(title);
   }
   const extra={};
   // Final Draft lists its whole template of sets; keep the ones in use and the active one.
@@ -599,13 +669,8 @@ async function parseAny(name, bytes, baseParse){
     else throw new Error('unsupported file type');
   }
   if(!res.blocks.length) throw new Error('no script content found');
-  if(['fdx','fountain'].includes(kind) && root.MW?.coverDesigner && !res.extra?.pageLocks){
-    const start=res.blocks.findIndex(b=>b.t==='scene' && b.x.trim() && !/^(?:TITLE|FADE IN)\s*:\s*$/i.test(b.x.trim()));
-    if(start>0){
-      const cover=root.MW.coverDesigner;
-      res.title.layoutPages=[...cover.pages(res.title),...cover.openingPages(res.blocks.splice(0,start))];
-    }
-  }
+  // Title pages come only from the file's own title page section. Everything in the script body, including a cold open,
+  // "FADE IN:" or an epigraph before the first scene heading, stays in the script and is paginated from page 1.
   res.summary = summarize(res);
   res.hash = hashBlocks(res.blocks);
   if(['Final Draft','Fountain'].includes(res.format))res.hash+=':'+hashBlocks([{t:'title',x:JSON.stringify(res.title)}]);
