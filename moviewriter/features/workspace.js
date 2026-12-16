@@ -2,13 +2,18 @@
   const mw=window.MW, body=document.body;
   const parts={rail:document.querySelector('.rail'),tools:document.querySelector('.floating-tools'),dock:document.querySelector('.dock')};
   const key='moviewriter.workspace.v1';
-  const defaults=()=>({side:'left',width:272,height:520,hidden:{rail:false,tools:false,dock:false},positions:{},toolbarOrder:[],tabOrder:[],hiddenControls:[]});
+  const defaults=()=>({side:'left',deskColor:'auto',paperColor:'auto',inkColor:'auto',caretColor:'auto',width:272,height:520,hidden:{rail:false,tools:false,dock:false},positions:{},toolbarOrder:[],tabOrder:[],hiddenControls:[]});
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(Math.max(hi,lo),v));
   const widthRange=()=>[190,Math.min(520,Math.max(190,innerWidth-390))];
   let model=defaults(), arranging=false, frame=0;
   function sanitized(value){
     const next=defaults();
     if(!value || typeof value!=='object')return next;
+    if(['auto','black','graphite','gray'].includes(value.deskColor))next.deskColor=value.deskColor;
+    if(['auto','white','ivory','night'].includes(value.paperColor))next.paperColor=value.paperColor;
+    for(const name of ['deskColor','paperColor','inkColor','caretColor']){
+      if(typeof value[name]==='string' && /^#[0-9a-f]{6}$/i.test(value[name])) next[name]=value[name].toLowerCase();
+    }
     if(['left','right','float'].includes(value.side))next.side=value.side;
     if(Number.isFinite(value.width)) next.width=clamp(value.width,190,520);
     if(Number.isFinite(value.height)) next.height=clamp(value.height,160,1800);
@@ -66,6 +71,21 @@
   }
   function render(){
     body.dataset.navigator=model.side;
+    body.dataset.deskColor=model.deskColor;
+    body.dataset.paperColor=model.paperColor;
+    for(const [key,token] of [['deskColor','desk'],['paperColor','paper'],['inkColor','ink'],['caretColor','caret']]){
+      const value=model[key];
+      body.toggleAttribute('data-custom-'+token,value.startsWith('#'));
+      if(value.startsWith('#')) body.style.setProperty('--workspace-'+token,value);
+      else body.style.removeProperty('--workspace-'+token);
+    }
+    if(model.paperColor.startsWith('#')){
+      const channels=model.paperColor.slice(1).match(/../g).map(pair=>{
+        const s=parseInt(pair,16)/255;return s<=.04045?s/12.92:((s+.055)/1.055)**2.4;
+      });
+      const light=channels[0]*.2126+channels[1]*.7152+channels[2]*.0722;
+      body.style.setProperty('--workspace-paper-contrast',light>.179?'#000000':'#ffffff');
+    }
     const width=clamp(model.width,...widthRange());
     body.style.setProperty('--rail-w',width+'px');
     body.style.setProperty('--floating-rail-height',clamp(model.height,160,innerHeight-76)+'px');

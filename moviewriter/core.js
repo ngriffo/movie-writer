@@ -203,6 +203,7 @@ function setType(b, t, keepCaret=true){
   if(t === 'parenthetical' && !txt.startsWith('(')){ txt = '(' + txt + ')'; setText(b, txt); off = txt.length - 1; }
   if(keepCaret) setCaret(b, off);
   refresh();
+  if(keepCaret && t==='character' && !txt && state.opts.suggestSpeaker) sugg.update();
 }
 
 /* ---------- key handling ---------- */
@@ -339,7 +340,17 @@ const sugg = {
     const b = c.b, t = b.dataset.t, raw = textOf(b), up = raw.toUpperCase();
     if(this.dismissedFor === b && this.dismissedText === raw) return this.hide();
     let items = [];
-    if(t === 'character' && up.trim()){
+    if(t==='character' && state.opts.suggestCharacters===false || t==='scene' && state.opts.suggestScenes===false) return this.hide();
+    if(t==='character' && !up.trim() && state.opts.suggestSpeaker){
+      let lastSpeaker='';
+      for(let prev=b.previousElementSibling;prev && !isSceneHeading(prev);prev=prev.previousElementSibling){
+        if(prev.dataset.t!=='character')continue;
+        const name=cleanChar(textOf(prev));
+        if(!name)continue;
+        if(lastSpeaker && name!==lastSpeaker){items=[{label:name,val:name}];break}
+        lastSpeaker=name;
+      }
+    } else if(t === 'character' && up.trim()){
       items = characters().filter(n => n.startsWith(up.trim()) && n !== up.trim()).map(n => ({label:n, val:n}));
     } else if(t === 'transition' && up.trim()){
       items = TRANSITIONS.filter(x => x.startsWith(up.trim()) && x !== up.trim()).map(x => ({label:x, val:x}));
@@ -546,7 +557,13 @@ function jumpTo(b){
 }
 function keepInView(b){
   const m = $('#main'); const r = b.getBoundingClientRect(), mr = m.getBoundingClientRect();
-  if(state.opts.typewriter){ m.scrollTop += r.top - (mr.top + mr.height * 0.45); return; }
+  if(state.opts.typewriter){
+    const selection=getSelection();
+    const range=selection.rangeCount && selection.getRangeAt(0);
+    const line=range && range.collapsed && b.contains(range.startContainer) ? range.getBoundingClientRect() : null;
+    m.scrollTop += (line?.height ? line.top : r.top) - (mr.top + mr.height * 0.45);
+    return;
+  }
   if(r.bottom > mr.bottom - 60) m.scrollTop += r.bottom - mr.bottom + 120;
   else if(r.top < mr.top + 20) m.scrollTop += r.top - mr.top - 60;
 }
@@ -1147,6 +1164,7 @@ function toast(msg, ms=2000){ const t = $('#toast'); t.textContent = msg; t.clas
 
 function setOpt(k, v){
   state.opts[k] = v; localStorage.setItem('moviewriter.opts', JSON.stringify(state.opts));
+  if(['suggestSpeaker','suggestCharacters','suggestScenes'].includes(k)) sugg.hide();
   document.body.classList.toggle('paper', !!state.opts.paper);
   document.body.classList.toggle('frosted', !!state.opts.frosted);
   document.body.classList.toggle('focus', !!state.opts.focus);

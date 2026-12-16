@@ -504,6 +504,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                         w.callAsyncJavaScript("return MW.writingPages.go(page)",arguments:["page":page],in:nil,in:.page,completionHandler:nil)
                         try await Task.sleep(nanoseconds:650_000_000)
                     }
+                    if args.contains("--warm-paper-on-black") {
+                        _ = try await w.evaluateJavaScript("MW.workspace.set({deskColor:'black',paperColor:'ivory'}); true")
+                    }
                     if args.contains("--show-workspace-settings") {
                         _ = try await w.evaluateJavaScript("MW.workspaceSettings.open(); true")
                         try await Task.sleep(nanoseconds:300_000_000)

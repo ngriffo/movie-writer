@@ -10,6 +10,10 @@
     <div class="ws-row"><label for="ws-layout">Layout</label><select id="ws-layout"><option value="">Current layout</option></select></div>
     <div class="ws-library"><button type="button" data-command="save">Save layout…</button><button type="button" data-command="delete" disabled>Delete…</button></div>
     <form class="ws-name" hidden><label for="ws-name">Layout name</label><input id="ws-name" maxlength="64" required autocomplete="off"><button>Save</button><button type="button" data-command="cancel">Cancel</button></form>
+    <fieldset><legend>Writing colors</legend>
+      <div class="ws-row"><label for="ws-desk">Background</label><select id="ws-desk"><option value="auto">Match appearance</option><option value="black">Black</option><option value="graphite">Graphite</option><option value="gray">Light gray</option></select></div>
+      <div class="ws-row"><label for="ws-paper">Paper</label><select id="ws-paper"><option value="auto">Match appearance</option><option value="white">White</option><option value="ivory">Warm off-white</option><option value="night">Night</option></select></div>
+    </fieldset>
     <fieldset><legend>Navigator</legend>
       <div class="ws-segment" role="group" aria-label="Navigator position"><button data-side="left">Left</button><button data-side="right">Right</button><button data-side="float">Float</button></div>
       <div class="ws-row"><label for="ws-width">Width</label><input type="range" min="180" max="480" step="1" id="ws-width"><output for="ws-width"></output></div>
@@ -29,6 +33,45 @@
     <span role="status" class="ws-status"></span>`;
   document.body.append(panel);
   const $=selector=>panel.querySelector(selector), layout=$('#ws-layout'),width=$('#ws-width'),nameForm=$('.ws-name'),name=$('#ws-name');
+  const colors=[
+    ['desk','deskColor','Background','--void'],['paper','paperColor','Paper','--page'],
+    ['ink','inkColor','Ink','--page-ink'],['caret','caretColor','Caret','--page-ink']
+  ];
+  function colorValue(color){
+    if(/^#[0-9a-f]{6}$/i.test(color))return color;
+    if(/^#[0-9a-f]{3}$/i.test(color))return '#'+[...color.slice(1)].map(c=>c+c).join('');
+    const parts=color.match(/\d+/g);
+    return parts?.length>=3 ? '#'+parts.slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join('') : '#000000';
+  }
+  const appearance=$('#ws-paper').closest('fieldset');
+  for(const [id,key,label,token] of colors){
+    let select=$('#ws-'+id);
+    if(!select){
+      const row=document.createElement('div');row.className='ws-row';
+      const caption=document.createElement('label');caption.textContent=label;caption.htmlFor='ws-'+id;
+      select=document.createElement('select');select.id='ws-'+id;
+      select.add(new Option('Automatic','auto'));row.append(caption,select);appearance.append(row);
+    }
+    select.add(new Option('Custom…','custom'));
+    const well=document.createElement('input');well.type='color';well.id='ws-'+id+'-well';well.hidden=true;
+    well.setAttribute('aria-label','Custom '+label.toLowerCase()+' color');
+    select.after(well);
+    const custom=document.createElement('input');custom.id='ws-'+id+'-hex';custom.type='text';custom.maxLength=7;custom.hidden=true;
+    custom.setAttribute('aria-label',label+' hex value');custom.className='ws-hex';well.after(custom);
+    select.onchange=()=>{
+      if(select.value==='custom'){
+        const previous=getComputedStyle(document.body).getPropertyValue(token).trim();
+        mw.workspace.set({[key]:colorValue(previous)});changed();custom.focus();custom.select();
+      }else{mw.workspace.set({[key]:select.value});changed();}
+    };
+    well.oninput=()=>{mw.workspace.set({[key]:well.value});changed();};
+    custom.onchange=()=>{
+      const value=custom.value.trim().replace(/^#/,'');
+      if(/^(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)){mw.workspace.set({[key]:colorValue('#'+value)});changed();}
+      else{custom.value=mw.workspace.state()[key];$('.ws-status').textContent='Use a three- or six-digit hex color.';}
+    };
+    custom.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();custom.blur();}};
+  }
   function read(){
     try { const data=JSON.parse(localStorage.getItem(storageKey));return Array.isArray(data)?data.filter(x=>x && typeof x.name==='string' && x.layout && typeof x.layout==='object'):[]; }
     catch{return [];}
@@ -106,6 +149,13 @@
   function sync(){
     if(!mw.workspace) return;
     const state=mw.workspace.state();
+    for(const [id,key] of colors){
+      const value=state[key] || 'auto',custom=value.startsWith('#');
+      $('#ws-'+id).value=custom?'custom':value;
+      const well=$('#ws-'+id+'-well'),hex=$('#ws-'+id+'-hex');
+      well.hidden=hex.hidden=!custom;
+      if(custom){well.value=value;hex.value=value;}
+    }
     syncControls(state);
     if(layout.value){
       const selected=read().find(item=>item.name===layout.value);
@@ -146,6 +196,7 @@
     if(item){mw.workspace.restore(structuredClone(item.layout));layout.value=item.name;}
     $('[data-command=delete]').disabled=!item;sync();
   };
+
   width.oninput=()=>{mw.workspace.set({width:Number(width.value)});changed();};
   for(const cb of panel.querySelectorAll('[data-part]')) cb.onchange=()=>{
     mw.workspace.set({hidden:{...mw.workspace.state().hidden,[cb.dataset.part]:!cb.checked}});changed();

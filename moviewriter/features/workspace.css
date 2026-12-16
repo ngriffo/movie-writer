@@ -32,3 +32,27 @@
 @media screen and (max-width:860px){
   body[data-navigator]:not(.focus):not(.board-open) .rail{opacity:1;pointer-events:auto;transform:none}
 }
+
+@media screen {
+  body[data-desk-color="black"] { --void:#000; }
+  body[data-desk-color="graphite"] { --void:#282a2d; }
+  body[data-desk-color="gray"] { --void:#cfd3d9; }
+  body[data-desk-color]:not([data-desk-color="auto"]) .atmos { background:none; }
+  body[data-desk-color]:not([data-desk-color="auto"]) .pagination-view::before { background:none; }
+  body[data-paper-color="white"] { --page:#fff; --page-ink:#191919; --paper-folio:#535353; }
+  body[data-paper-color="ivory"] { --page:#f6f3e9; --page-ink:#211f1b; --paper-folio:#555147; }
+  body[data-paper-color="night"] { --page:#16181c; --page-ink:#eceae5; --paper-folio:#b8babe; }
+  .writing-surface span { color:var(--paper-folio,var(--dim)); }
+  #workspace-settings { max-height:calc(100vh - 78px); overflow-y:auto; }
+}
+
+@media screen{
+  body[data-custom-desk]{--void:var(--workspace-desk)}
+  body[data-custom-paper]{--page:var(--workspace-paper);--page-ink:var(--workspace-paper-contrast);--paper-folio:var(--workspace-paper-contrast)}
+  body[data-custom-ink]{--page-ink:var(--workspace-ink)}
+  body[data-navigator] #editor{caret-color:var(--page-ink)}
+  body[data-custom-caret] #editor{caret-color:var(--workspace-caret)}
+  #workspace-settings .ws-row input[type=color]{width:26px;min-width:26px;height:24px;padding:1px;border:1px solid var(--hair2);border-radius:5px;background:var(--hover)}
+  #workspace-settings .ws-row .ws-hex{width:66px;min-width:60px;padding:2px 4px;font:10px var(--mono)}
+}
+@media screen{body[data-paper-color]:not([data-paper-color=auto]) .sheet,body[data-custom-ink] .sheet{transition:none}}

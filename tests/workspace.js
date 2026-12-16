@@ -16,6 +16,12 @@ function drag(selector, dx, dy, destinationX) {
 }
 try {
   ws.reset();
+  for (const [paperColor, expected] of [['white','rgb(255, 255, 255)'],['ivory','rgb(246, 243, 233)']]) {
+    ws.set({deskColor:'black',paperColor});
+    await new Promise(resolve => setTimeout(resolve, 500));
+    check(getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)', 'Black desk');
+    check(getComputedStyle(document.querySelector('.titlepage')).backgroundColor === expected, 'Paper color');
+  }
   drag('.workspace-resize', 80, 0);
   check(ws.state().width === 352, 'Left edge drag');
   ws.set({side:'right'});
