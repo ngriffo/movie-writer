@@ -733,7 +733,8 @@ function parseFountain(src){
     const forcedChar = l.startsWith('@');
     const nm = forcedChar ? l.slice(1) : l;
     if((forcedChar || (/[A-Z]/.test(nm) && nm.replace(/\(.*?\)/g,'') === nm.replace(/\(.*?\)/g,'').toUpperCase())) && isBlank(i-1) && !isBlank(i+1)){
-      out.push({t:'character', x:nm.trim()}); inDialogue = true; return;
+      const dual = /\^$/.test(nm.trim()); // Fountain dual dialogue: "LEE ^"
+      out.push(dual ? {t:'character', x:nm.trim().replace(/\s*\^$/, ''), m:{dual:true}} : {t:'character', x:nm.trim()}); inDialogue = true; return;
     }
     const last = out[out.length-1];
     if(last && last.t === 'action' && !isBlank(i-1)) last.x += '\n' + raw.replace(/^\s+/,'');
@@ -776,7 +777,7 @@ function toFountain(arr, title){
     if(o.t === 'scene' && m.act) s += '# ' + m.act + '\n\n';
     if(o.t === 'scene') s += (SCENE_RE.test(x) ? '' : '.') + x;
     else if(o.t === 'shot') s += x;
-    else if(o.t === 'character') s += (x === x.toUpperCase() && /[A-Z]/.test(x) ? '' : '@') + x;
+    else if(o.t === 'character') s += (x === x.toUpperCase() && /[A-Z]/.test(x) ? '' : '@') + x + (m.dual ? ' ^' : ''); // ^ = dual dialogue
     else if(o.t === 'transition') s += (/TO:$/.test(x) ? '' : '> ') + x;
     else if(o.t === 'parenthetical') s += (x.startsWith('(') ? '' : '(') + x + (x.endsWith(')') ? '' : ')');
     else if(o.t === 'action' && m.align === 'center') s += '> ' + x + ' <';

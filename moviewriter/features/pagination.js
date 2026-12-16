@@ -312,6 +312,19 @@ function flowLayout(bl,opts = {}){
     }
     if(y > 0 && e.b.hasAttribute('data-pb')) newPage({b: e.b, frac: 0});
     const sp = e.sp + (y > 0 ? e.gap : 0);
+    /* DUAL DIALOGUE (features/dual-dialogue.js): two speeches side by side, the taller column sets the height */
+    if(e.t === 'character' && MW.dualDialogue){
+      const d = MW.dualDialogue.layoutPair(els, i, groupItems, wrap, {contd: opts.contd, last: lastSpeaker});
+      if(d && d.height <= LINES){
+        if(y > 0 && y + sp + d.height > LINES) newPage(); else if(y) y += sp;
+        const rowY = y;
+        d.cols.forEach((col, c) => { y = rowY; col.forEach(r => put(r.t, r.text, r.b, r.frac, {dual: c})); });
+        y = rowY + d.height; lastSpeaker = d.lastSpeaker;
+        for(let k = i + 1; k < d.end; k++) if(!pageOf.has(els[k].b)) pageOf.set(els[k].b, cur.n);
+        i = d.end - 1; continue;
+      }
+    }
+    /* end DUAL DIALOGUE */
     if(e.t === 'character'){
       const {items, end: j} = groupItems(i);
       let cue = e.x.trim();
@@ -387,6 +400,7 @@ function sheet(page, numbers, colors){
     else fillRow(d, r);
     const top = (TOP_IN + r.y / LPI).toFixed(4) + 'in';
     d.style.top = top; d.style.left = (LEFT_IN + (IND[r.t] || 0)) + 'in';
+    if(r.dual != null && MW.dualDialogue) d.style.left = (LEFT_IN + MW.dualDialogue.left(r.dual, r.t)) + 'in'; // DUAL DIALOGUE
     const al = r.b && r.b.dataset.align;
     if(al === 'center' || al === 'right'){ d.style.width = ((WID[r.t] || 60) / 10) + 'in'; d.style.textAlign = al; }
     if(r.pointX!=null){
