@@ -439,6 +439,30 @@ function fdxKeep(fd){
   return {version: fd.a.Version || '', order, titleHeader: hf ? toXml(hf) : '', smart: st ? smart : null,
     revisions: rv ? {a: rv.a, sets: kids(rv, 'Revision').map(r => r.a)} : null};
 }
+/* the file's own page settings, same shape as osfLayout (see pagination.js). Final Draft stores
+   margins and SpaceBefore in points, page size and indents in inches from the page's left edge.
+   Header and footer sit inside the top and bottom margins, so they don't cost body rows. */
+function fdxLayout(fd){
+  const pl = kid(fd, 'PageLayout'), els = kids(fd, 'ElementSettings');
+  if(!pl && !els.length) return null;
+  const num = (v, d) => Number.isFinite(parseFloat(v)) ? parseFloat(v) : d;
+  const a = pl ? pl.a : {}, size = kid(pl, 'PageSize');
+  const layout = {app: 'Final Draft', lines: Math.floor((num(size?.a.Height, 11) * 72 - num(a.TopMargin, 72) - num(a.BottomMargin, 72)) / 12 + 1e-6),
+    width: {}, space: {}, sentences: a.BreakDialogueAndActionAtSentences !== 'No', hang: false, parens: 'inside'};
+  for(const [t, name] of Object.entries(LAYOUT_STYLE)){
+    const e = els.find(x => (x.a.Type || '').toLowerCase() === name.toLowerCase()), ps = kid(e, 'ParagraphSpec');
+    if(!ps) continue;
+    const pt = num(kid(e, 'FontSpec')?.a.Size, 12), l = num(ps.a.LeftIndent, NaN), r = num(ps.a.RightIndent, NaN);
+    if(Number.isFinite(l) && Number.isFinite(r) && r > l) layout.width[t] = Math.floor((r - l) * 120 / pt + 1e-6);
+    if(ps.a.SpaceBefore != null) layout.space[t] = Math.round(num(ps.a.SpaceBefore, 0) / 12);
+  }
+  const db = kid(kid(fd, 'MoresAndContinueds'), 'DialogueBreaks');
+  if(db){
+    layout.more = db.a.BottomOfPage === 'No' ? '' : (db.a.DialogueBottom || '(MORE)');
+    layout.contd = db.a.TopOfNext === 'No' ? '' : (db.a.DialogueTop || "(CONT'D)");
+  }
+  return layout;
+}
 // per-paragraph details Movie Writer does not model; runs are only reused while the text is unchanged
 function fdxParagraph(p, type, x){
   const fx = {};
@@ -627,7 +651,8 @@ function parseFdx(xml){
     for(const [k,v] of Object.entries(tagged)) title[k]=v.join('\n');
     tidyCover(title);
   }
-  const extra={fdx:fdxKeep(fd)};
+  const extra={fdx:fdxKeep(fd)}, layout=fdxLayout(fd);
+  if(layout) extra.layout=layout;
   // Final Draft lists its whole template of sets; keep the ones in use and the active one.
   const activeId=Number(revisionNode?.a.ActiveSet) || 0, mode=revisionNode?.a.RevisionMode==='Yes';
   const keptSets=revisionList.filter(r=>usedRevisions.has(r.name) || (mode && r.id===activeId));
