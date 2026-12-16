@@ -1,5 +1,9 @@
 (() => {
   const mw=window.MW, W=612,H=792;
+  // Font names are stored clean ("Courier Screenplay"); on screen, Courier-family fonts a Mac may lack fall back to Courier, never Times.
+  const fontName=f=>String(f||'Courier').split(',')[0].trim().replace(/^["']|["']$/g,'')||'Courier';
+  const fontStack=f=>{const n=fontName(f);return /courier/i.test(n)?'"'+n+'", "Courier Prime", Courier, "Courier New", monospace':'"'+n+'"';};
+  const ptSize=v=>Math.round(Number(v)*10)/10;
   const make=(text='',x=72,y=72,width=468)=>({text,x,y,width,font:'Courier',size:12,weight:400,tracking:0,leading:1,align:'left',color:'#111111'});
   const standard=t=>[['title',245],['credit',282],['author',310],['source',350],['contact',693],['date',693],['draft',709],['wga',709]].filter(([k])=>!['draft','wga'].includes(k)||t[k]).map(([field,y])=>{
     const b=make(t[field] || (field==='credit'?'Written by':''),['date','draft'].includes(field)?340:72,y,field==='contact'?270:field==='date'?200:468);
@@ -33,7 +37,7 @@
       for(const s of b.spans){
         const span=document.createElement('span');span.textContent=s.text;
         if(s.weight)span.style.fontWeight=s.weight;if(s.tracking!=null)span.style.letterSpacing=s.tracking+'pt';if(s.leading)span.style.lineHeight=s.leading;
-        if(s.font)span.style.fontFamily=s.font;if(s.size)span.style.fontSize=s.size+'pt';
+        if(s.font)span.style.fontFamily=fontStack(s.font);if(s.size)span.style.fontSize=s.size+'pt';
         if(/bold/i.test(s.style||''))span.style.fontWeight='bold';
         if(s.italic!=null)span.style.fontStyle=s.italic?'italic':'normal';else if(/italic/i.test(s.style||''))span.style.fontStyle='italic';
         if(s.underline ?? (/underline/i.test(s.style||'') || b.underline))span.style.textDecoration='underline';
@@ -104,7 +108,7 @@
   function paragraph(b){
     const el=document.createElement('p');
     if(b.field)el.dataset.field=b.field;
-    Object.assign(el.style,{marginTop:(b.before||0)+'pt',fontFamily:b.font||'Courier',fontSize:(b.size||12)+'pt',
+    Object.assign(el.style,{marginTop:(b.before||0)+'pt',fontFamily:fontStack(b.font),fontSize:(b.size||12)+'pt',
       fontStyle:b.italic?'italic':'normal',fontWeight:b.weight||400,lineHeight:String(b.leading||1),
       letterSpacing:(b.tracking||0)+'pt',textAlign:b.align||'left',color:b.color||'#111',
       textDecoration:b.underline&&!b.spans?.length?'underline':'none'});
@@ -143,7 +147,7 @@
   const current=()=>draft[page]?.[area]?.[sel];
   const fonts=['Courier','Courier New','Garamond','Avenir Next Condensed','Copperplate','Futura','Didot','Georgia','Helvetica Neue','Times New Roman'];
   const sizes=document.createElement('datalist');sizes.id='cover-sizes';
-  for(const n of [10,11,12,14,16,18,20,24,28,32,36,48,60,72])sizes.append(new Option(n,n));
+  for(const n of [8,9,10,11,12,14,16,18,20,24,28,32,36,48,60,72])sizes.append(new Option(n,n));
   panel.append(sizes);
   let historyId=null, steps=[],cursor=0,dirty=false,timer;
   function checkpoint(){
@@ -209,9 +213,9 @@
   }
   function number(parent,label,key,min,max,step){
     const wrap=document.createElement('label'),input=document.createElement('input');wrap.append(label,input);parent.append(wrap);
-    Object.assign(input,{type:'number',min,max,step,value:current()[key]});input.dataset.key=key;
-    if(key==='size')input.setAttribute('list',sizes.id);
-    input.onchange=()=>{if(input.value&&input.validity.valid)apply(key,input.valueAsNumber);};
+    Object.assign(input,{type:'number',min,max,step,value:key==='size'?ptSize(current()[key]):current()[key]});input.dataset.key=key;
+    if(key==='size'){Object.assign(input,{type:'text',inputMode:'decimal'});input.setAttribute('list',sizes.id);input.className='cover-size';}
+    input.onchange=()=>{const v=parseFloat(input.value);if(Number.isFinite(v)&&v>=min&&v<=max)apply(key,key==='size'?ptSize(v):v);};
     input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();input.blur();flow()?.focus({preventScroll:true});if(selection)restoreRange(selection);}};
   }
   function group(label){const row=document.createElement('div');row.className='cover-buttons';row.setAttribute('role','group');row.setAttribute('aria-label',label);fields.append(row);return row;}
@@ -262,11 +266,14 @@
     if(b&&imageIndex<0){
       const menu=document.createElement('details');menu.className='cover-font-menu';
       const caption=document.createElement('span');caption.textContent='Font';fields.append(caption,menu);
-      const summary=document.createElement('summary');summary.textContent=b.font;summary.style.fontFamily=b.font;summary.dataset.key='font';menu.append(summary);
-      for(const font of new Set([b.font,...fonts].filter(Boolean))){
-        const option=document.createElement('button');option.textContent=font;option.style.fontFamily=font;menu.append(option);
-        option.onclick=()=>{apply('font',font);summary.textContent=font;summary.style.fontFamily=font;menu.open=false;};
+      const summary=document.createElement('summary');summary.textContent=fontName(b.font);summary.style.fontFamily=fontStack(b.font);summary.dataset.key='font';menu.append(summary);
+      const list=document.createElement('div');list.className='cover-font-list';menu.append(list);
+      for(const font of new Set([fontName(b.font),...fonts].filter(Boolean))){
+        const option=document.createElement('button');option.type='button';option.textContent=font;option.style.fontFamily=fontStack(font);option.onmousedown=e=>e.preventDefault();list.append(option);
+        option.onclick=()=>{apply('font',font);summary.textContent=font;summary.style.fontFamily=fontStack(font);menu.open=false;};
       }
+      const closeMenu=e=>{if(!menu.isConnected)return document.removeEventListener('mousedown',closeMenu,true);if(menu.open&&!menu.contains(e.target))menu.open=false;};
+      document.addEventListener('mousedown',closeMenu,true);
       number(fields,'Size','size',1,300,.1);
       const styles=group('Text style');
       choice(styles,'Bold','weight',700,'<b>B</b>',Number(b.weight)>=600,400);
@@ -316,7 +323,7 @@
       if(node.childNodes.length===1 && node.firstChild.nodeName==='BR')return;
       const s=node.style,part={...style};
       if(node!==root){
-        if(s.fontFamily)part.font=s.fontFamily;
+        if(s.fontFamily)part.font=fontName(s.fontFamily);
         if(s.fontSize)part.size=parseFloat(s.fontSize)*(s.fontSize.endsWith('px')?.75:1);
         if(s.fontWeight)part.weight=s.fontWeight;
         if(s.fontStyle)part.italic=s.fontStyle==='italic';
@@ -345,7 +352,7 @@
     draft[page][area]=[...body.children].map(el=>{
       if(paragraphData.has(el))return paragraphData.get(el);
       const spans=readSpans(el),st=el.style;
-      const b={text:spans.map(r=>r.text).join(''),spans,field:el.dataset.field,font:st.fontFamily||'Courier',size:parseFloat(st.fontSize)||12,
+      const b={text:spans.map(r=>r.text).join(''),spans,field:el.dataset.field,font:fontName(st.fontFamily),size:parseFloat(st.fontSize)||12,
         align:st.textAlign||'left',weight:st.fontWeight||400,leading:parseFloat(st.lineHeight)||1,before:parseFloat(st.marginTop)||0,
         tracking:parseFloat(st.letterSpacing)||0,italic:st.fontStyle==='italic',underline:st.textDecoration.includes('underline'),color:st.color||'#111111'};
       paragraphData.set(el,b);return b;
@@ -367,11 +374,11 @@
     selection={first,start,last,end};if(sel!==first||imageIndex>=0){sel=first;imageIndex=-1;render();}
     const node=r.startContainer.nodeType===3?r.startContainer.parentElement:r.startContainer;
     const css=getComputedStyle(node),rgb=css.color.match(/\d+/g);
-    const values={font:css.fontFamily,size:parseFloat(css.fontSize)*.75,weight:css.fontWeight,italic:css.fontStyle==='italic',
+    const values={font:fontName(css.fontFamily),size:ptSize(parseFloat(css.fontSize)*.75),weight:css.fontWeight,italic:css.fontStyle==='italic',
       underline:css.textDecorationLine.includes('underline')||current()?.underline,color:rgb?'#'+rgb.slice(0,3).map(v=>Number(v).toString(16).padStart(2,'0')).join(''):null};
     for(const f of fields.querySelectorAll('[data-key]')){const k=f.dataset.key;if(!(k in values))continue;
       if(f.matches('button'))f.setAttribute('aria-pressed',String(f.dataset.choice===String(values[k])));
-      else if(f.matches('summary')){f.textContent=values[k];f.style.fontFamily=values[k];}else f.value=values[k];}
+      else if(f.matches('summary')){f.textContent=values[k];f.style.fontFamily=fontStack(values[k]);}else f.value=values[k];}
   }
   function titleTarget(e){return e.target.closest?.('.title-flow,#title-inspector');}
   window.addEventListener('keydown',e=>{
