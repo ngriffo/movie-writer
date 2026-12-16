@@ -1,5 +1,11 @@
 # Movie Writer
 
+## [⬇ Download Movie Writer for Mac](https://github.com/ngriffo/movie-writer/releases/download/v1.3.1/MovieWriter-1.3.1-AppleSilicon.dmg)
+
+For Macs with an **Apple M-series chip** running **macOS 13 or later**. The link downloads the app directly.
+
+Open the downloaded **.dmg** file, drag **Movie Writer** into **Applications**, then open it from there. [Help with the first launch](#install)
+
 Movie Writer is a screenwriting app for Apple Silicon Macs running macOS 13 or later. It uses AppKit and WebKit. Write and paginate a screenplay, navigate by room, organize scenes on the board, annotate lines, run a table read, and export Fountain, FDX, or PDF.
 
 ![The Insights dashboard with the scene-length timeline, dialogue share and character presence across the full draft](docs/images/insights.png)
@@ -18,7 +24,7 @@ All three views use the same import of George Lucas’s *Star Wars: A New Hope* 
 
 ## Install
 
-1. Download the Apple Silicon disk image from the [official GitHub release](https://github.com/ngriffo/movie-writer/releases/latest).
+1. [Download Movie Writer for Mac](https://github.com/ngriffo/movie-writer/releases/download/v1.3.1/MovieWriter-1.3.1-AppleSilicon.dmg).
 2. Open the disk image, drag **Movie Writer** to **Applications**, then double-click it there.
 
 **Why macOS may ask for approval.** I distribute Movie Writer without an Apple Developer ID certificate. The current build uses an ad-hoc signature and hasn’t been notarized by Apple, so macOS may say it can’t verify the developer.
