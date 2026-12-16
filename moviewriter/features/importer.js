@@ -260,7 +260,7 @@ function osfLayout(doc, attr){
   const lpi = num(a.normal_linesperinch, 6), spacing = num(a.element_spacing, 1);
   const textWidth = inch(num(a.page_width, 2159) - num(a.margin_left, 317) - num(a.margin_right, 317));
   const layout = {app: 'Fade In', lines: Math.floor(inch(num(a.page_height, 2794) - num(a.margin_top, 266) - num(a.margin_bottom, 228)) * lpi + 1e-6),
-    width: {}, space: {}, sentences: a.break_on_sentences !== 'false', hang: true};
+    width: {}, space: {}, sentences: a.break_on_sentences !== 'false', hang: true, parens: 'outside'};
   for(const [t, name] of Object.entries(LAYOUT_STYLE)){
     layout.width[t] = Math.max(8, Math.floor((textWidth - inch(num(attr(name, 'leftindent'), 0)) - inch(num(attr(name, 'rightindent'), 0))) * 10 + 1e-6));
     layout.space[t] = Math.round(num(attr(name, 'spacebefore'), 0) * spacing);
