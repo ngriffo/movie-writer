@@ -2,9 +2,16 @@
 
 Movie Writer is a screenwriting app for Apple Silicon Macs running macOS 13 or later. It uses AppKit and WebKit. Write and paginate a screenplay, navigate by room, organize scenes on the board, annotate lines, run a table read, and export Fountain, FDX, or PDF.
 
+![Movie Writer on macOS with The Last Projectionist open, showing the scene navigator and screenplay page in Black Desk mode](docs/images/movie-writer-editor.png)
+
 ## Install
 
-[Download the latest release](https://github.com/ngriffo/movie-writer/releases/latest). Open the disk image and drag Movie Writer to Applications. This build is ad-hoc signed and has not been notarized by Apple.
+1. Download the Apple Silicon disk image from the [official GitHub release](https://github.com/ngriffo/movie-writer/releases/latest).
+2. Open the disk image, drag **Movie Writer** to **Applications**, then double-click it there.
+
+**Why macOS may ask for approval.** I distribute Movie Writer without an Apple Developer ID certificate. The current build uses an ad-hoc signature and hasn’t been notarized by Apple, so macOS may say it can’t verify the developer.
+
+If you downloaded Movie Writer from this repository and trust the release, dismiss the verification alert and go to **System Settings → Privacy & Security**. Under **Security**, click **Open Anyway** for Movie Writer, then confirm **Open**. macOS remembers your approval for this copy. [Apple’s guide to opening downloaded apps](https://support.apple.com/en-us/102445)
 
 From version 1.2 onward, choose **Movie Writer → Check for Updates…** to check GitHub for a newer stable version and download its installer.
 
