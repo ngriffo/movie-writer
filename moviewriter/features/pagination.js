@@ -23,11 +23,12 @@ const CONTD_RE = /\(\s*CONT['’]?D\s*\)|\(\s*CONTINUING\s*\)/i;
      space      blank rows before each element
      sentences  break dialogue and action only at sentence ends
      hang       (MORE) sits below the last body row and the continued cue above the first,
-                so neither costs a body row (Fade In); otherwise both take a row (Final Draft) */
+                so neither costs a body row (Fade In); otherwise both take a row (Final Draft)
+     parens     'outside': a parenthetical's brackets sit outside its margins (Fade In) */
 const FD13 = {app:'Final Draft', lines:54,
   width:{scene:60, action:60, shot:60, transition:16, character:37, parenthetical:25, dialogue:35},
   space:{scene:2, action:1, shot:1, transition:1, character:1, parenthetical:0, dialogue:0},
-  sentences:true, hang:false};
+  sentences:true, hang:false, parens:'inside'};
 function pageLayout(){
   const L = MW.state && MW.state.extra && MW.state.extra.layout;
   if(!L || typeof L !== 'object') return FD13;
@@ -37,11 +38,12 @@ function pageLayout(){
     width[t] = n(L.width && L.width[t], FD13.width[t], 8, 120);
     space[t] = n(L.space && L.space[t], FD13.space[t], 0, 6);
   }
-  return {app: L.app || 'Final Draft', lines: n(L.lines, FD13.lines, 20, 120), width, space, sentences: L.sentences !== false, hang: !!L.hang};
+  return {app: L.app || 'Final Draft', lines: n(L.lines, FD13.lines, 20, 120), width, space, sentences: L.sentences !== false, hang: !!L.hang, parens: L.parens === 'outside' ? 'outside' : 'inside'};
 }
 let P = FD13;
 const widthOf = t => P.width[t] || P.width.action;
-const SENT = /(?<=[.!?…]+["'”’)\]]*\s+)|(?<=\n)/;
+// a sentence ends at . ! ? or … followed by a space, unless the next word starts lower case ("water... so")
+const SENT = /(?<=[.!?…]+["'”’)\]]*\s+)(?![a-z])|(?<=\n)/;
 
 /* ---------- wrapping ---------- */
 // lines break at spaces and, like Final Draft and Fade In, after a hyphen inside a word ("three-|dimensional")
@@ -78,13 +80,23 @@ const wrapCache = new WeakMap();
 function wrapBlock(b, t, x){
   const w = widthOf(t), key = t + '\u0000' + w + '\u0000' + x; const c = wrapCache.get(b);
   if(c && c.key === key) return c.lines;
-  const lines = wrap(x, w); wrapCache.set(b, {key, lines}); return lines;
+  let lines;
+  const inner = t === 'parenthetical' && P.parens === 'outside' && /^\s*\(([\s\S]*)\)\s*$/.exec(x);
+  if(inner){
+    // Fade In draws a parenthetical's brackets outside its margins: only the words inside wrap
+    lines = wrap(inner[1].trim(), w).slice();
+    lines[0] = '(' + lines[0]; lines[lines.length - 1] += ')';
+  } else lines = wrap(x, w);
+  wrapCache.set(b, {key, lines}); return lines;
 }
 /* split text so the first part fits in maxLines: at the last sentence end that fits when the
    layout breaks at sentences, else at the last line that fits. lineFallback: a fresh page
    that must break somewhere may cut at a line even when breaking at sentences. */
 function bestSplit(text, w, maxLines, minFirst, minRest, lineFallback){
   if(maxLines < minFirst) return null;
+  // a paragraph splits only if, as printed whole, it has enough lines for both parts (a 3-line paragraph never splits 2/2)
+  const whole = wrap(text, w);
+  if(whole.length < minFirst + minRest) return null;
   if(P.sentences){
     const segs = text.split(SENT);
     for(let j = segs.length - 1; j >= 1; j--){
@@ -98,7 +110,7 @@ function bestSplit(text, w, maxLines, minFirst, minRest, lineFallback){
     }
   }
   if(!P.sentences || lineFallback){
-    const L = wrap(text, w);
+    const L = whole;
     const k = Math.min(maxLines, L.length - minRest);
     if(k >= minFirst){ const bl = L.slice(k); return {aLines: L.slice(0, k), bLines: bl, bText: restAfter(text, L, k)}; }
   }
@@ -155,10 +167,14 @@ function flowLayout(bl,opts = {}){
   const breakCost = P.hang ? 0 : 1;
 
   function groupItems(i){
-    const items = []; let j = i + 1;
+    const items = []; let j = i + 1, blank = 0;
     for(; j < els.length && (els[j].t === 'parenthetical' || els[j].t === 'dialogue'); j++){
-      const x = els[j]; if(!x.x.trim()) continue;
-      const lines = wrapBlock(x.b, x.t, x.x);
+      const x = els[j];
+      // blank paragraphs inside a speech are blank rows
+      if(!x.x.trim()){ blank += x.sp + x.gap + 1; continue; }
+      let lines = wrapBlock(x.b, x.t, x.x);
+      const pre = blank + x.sp + x.gap; blank = 0;
+      if(pre) lines = Array(pre).fill('').concat(lines);
       items.push({t: x.t, b: x.b, text: x.x, lines, off: 0, total: lines.length});
     }
     return {items, end: j};
