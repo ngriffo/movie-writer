@@ -522,7 +522,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                 do {
                     try await Task.sleep(nanoseconds:2_500_000_000)
                     if args.contains("--light-pages-on-black") {
-                        _ = try await w.evaluateJavaScript("MW.chooseAppearance('mixed'); MW.setOpt('focus',false); true")
+                        _ = try await w.evaluateJavaScript("MW.chooseAppearance('mixed'); MW.setOpt('focus',false); MW.setOpt('frosted',false); true")
                     }
                     if let k=args.firstIndex(of:"--writing-page"),args.indices.contains(k+1),let page=Int(args[k+1]){
                         w.callAsyncJavaScript("return MW.writingPages.go(page)",arguments:["page":page],in:nil,in:.page,completionHandler:nil)
