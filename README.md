@@ -1,22 +1,8 @@
 # Movie Writer
 
-[Download version 1.3.8 for Mac (Apple silicon)](https://github.com/ngriffo/movie-writer/releases/download/v1.3.8/MovieWriter-1.3.8-AppleSilicon.dmg)
+[Try Movie Writer in your browser](https://movie-writer.vercel.app/) · [Watch the walkthrough](https://movie-writer.vercel.app/watch)
 
-Movie Writer is a screenwriting app for Apple Silicon Macs running macOS 13 or later. It uses AppKit and WebKit. Write and paginate a screenplay, navigate by room, organize scenes on the board, annotate lines, run a table read, and export Fountain, FDX, or PDF.
-
-![The Insights dashboard with the scene-length timeline, dialogue share and character presence across the full draft](docs/images/insights.png)
-
-**Insights.** Open a script and click the **Insights** graph icon next to the page-view controls, click the script stats at the bottom of the sidebar, or press **⌘⇧I**. Use **Table read** in the header, or **Go to scene** and **Scene Board** below the charts. The upper chart shows how long each scene runs on the page. The rows below show where Luke, Han, Threepio and the other characters appear throughout the draft.
-
-![Movie Writer’s scene board showing the opening scenes of Star Wars as cards with locations, characters and page numbers](docs/images/board.png)
-
-**Scene Board.** Scan the full draft by location and cast. Double-click a card to jump straight into that scene.
-
-![Detail of the writing window with scene 94 selected in the navigator and Ben and Han’s dialogue on the screenplay page](docs/images/dialogue-detail.png)
-
-**Writing view.** Scene 94 is selected in the navigator. The surrounding entries show where the Millennium Falcon cockpit scene sits in the sequence.
-
-All three views use the same import of George Lucas’s *Star Wars: A New Hope* (1977). Movie Writer indexed 478 scene headings in this transcription. [Full-window title page and navigator](docs/images/movie-writer-editor.png) · [Screenplay source](https://thechristianjedi.com/a-new-hope-script/)
+Write a screenplay, open the graph icon for Insights, or use the Scene Board to jump between locations. The browser edition saves drafts in the current browser. The Mac installation information below applies to the earlier desktop release.
 
 ## Install
 
