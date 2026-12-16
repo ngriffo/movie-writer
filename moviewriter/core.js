@@ -814,14 +814,22 @@ function fdxImagePlacements(){
   }
   return placements;
 }
-function toFdx(arr, title = {}, locks = [], placements = new Map()){
+function toFdx(arr, title = {}, locks = [], placements = new Map(), revisionSets = null){
   const attr = (name,value) => value == null || value === '' ? '' : ' '+name+'="'+esc(String(value))+'"';
   const styles = {b:'Bold',i:'Italic',u:'Underline',s:'Strikeout'};
-  function importedRevisionRuns(b){
-    const source=b.m?.fdxRevisions;
-    return source && source.text===b.x && source.active===b.m.rev ? source.runs : null;
+  // Revision marks are character ranges [start,end,set] (meta.rr); older documents
+  // carry one set per paragraph (meta.rev) or the runs of an imported FDX.
+  function revisionRunsOf(b){
+    const m=b.m || {}, x=b.x || '';
+    const raw=Array.isArray(m.rr) ? m.rr : m.fdxRevisions && m.fdxRevisions.text===x && m.fdxRevisions.active===m.rev ? m.fdxRevisions.runs : m.rev ? [[0,x.length,m.rev]] : [];
+    return raw.filter(r=>r && typeof r[2]==='string').map(([a,z,n])=>[Math.max(0,Math.min(x.length,a|0)),Math.max(0,Math.min(x.length,z|0)),n]).filter(([a,z])=>z>a);
   }
-  const revisionNames=[...new Set(arr.flatMap(b=>[b.m?.rev,...(importedRevisionRuns(b) || []).map(r=>r[2])]).filter(Boolean))];
+  const setList=(revisionSets?.sets || []).map(s=>({...s}));
+  for(const b of arr) for(const r of revisionRunsOf(b)) if(!setList.some(s=>s.name===r[2])) setList.push({name:r[2]});
+  const revisionNames=setList.map(s=>s.name);
+  const PAPER={White:'FFFFFFFFFFFF',Blue:'C6C6EDEDFEFE',Pink:'FDFDCCCCD4D4',Yellow:'FDFDFFFFABAB',Green:'D1D1FEFED0D0',Goldenrod:'FAFACDCD3939',Buff:'FCFCEDED9D9D',Salmon:'F8F8AEAE8E8E',Cherry:'FBFBA4A4B4B4',Tan:'FDFDF1F1C7C7'};
+  const paperOf=name=>'#'+(PAPER[String(name).replace(/^(?:double|triple|quadruple|2nd|3rd|4th)\s+/i,'').replace(/^./,c=>c.toUpperCase())] || PAPER.White);
+  const fdDate=iso=>{const d=/^(\d{4})-(\d\d)-(\d\d)$/.exec(iso || '');return d ? d[2]+'/'+d[3]+'/'+d[1].slice(2) : '';};
   const images=[];
   // Final Draft packs little-endian four-byte words into five XML-safe base85 digits.
   function pictureNode(p,display=p,offset=null){
@@ -845,16 +853,17 @@ function toFdx(arr, title = {}, locks = [], placements = new Map()){
   function paragraph(b,index){
     const m=b.m || {}, x=b.x || '';
     const cuts=new Set([0,x.length]);
-    const revisionRuns=importedRevisionRuns(b);
-    for(const [a,z] of [...(b.r || []),...(revisionRuns || [])]){ cuts.add(Math.min(x.length,Math.max(0,a)));cuts.add(Math.min(x.length,Math.max(0,z))); }
+    const revisionRuns=revisionRunsOf(b);
+    for(const [a,z] of [...(b.r || []),...revisionRuns]){ cuts.add(Math.min(x.length,Math.max(0,a)));cuts.add(Math.min(x.length,Math.max(0,z))); }
     const points=[...cuts].sort((a,z)=>a-z);
     let body='';
     for(let i=1;i<points.length;i++){
       const a=points[i-1],z=points[i];
       const run=(b.r || []).find(r=>r[0]<=a && r[1]>=z);
       const style=Array.from(run?.[2] || '').map(k=>styles[k]).filter(Boolean).join('+');
-      const revision=revisionRuns ? revisionRuns.find(r=>r[0]<=a && r[1]>=z)?.[2] : m.rev;
-      body+='<Text'+attr('Style',style)+attr('Font',m.fontOverride)+attr('RevisionID',revision ? revisionNames.indexOf(revision)+1 : '')+'>'+esc(x.slice(a,z))+'</Text>';
+      // overlapping sets: the latest one owns the text
+      const id=revisionRuns.filter(r=>r[0]<=a && r[1]>=z).reduce((n,r)=>Math.max(n,revisionNames.indexOf(r[2])+1),0);
+      body+='<Text'+attr('Style',style)+attr('Font',m.fontOverride)+attr('RevisionID',revisionNames.length ? id : '')+'>'+esc(x.slice(a,z))+'</Text>';
     }
     if(m.picture){
       const display=placements.get(index) || {width:m.picture.width*(m.picture.scale||1),height:m.picture.height*(m.picture.scale||1)};
@@ -895,7 +904,10 @@ function toFdx(arr, title = {}, locks = [], placements = new Map()){
     const inner=picture ? pictureNode(picture,display) : '<Text'+attr('Font',line.fontName)+attr('Size',line.pointSize)+'>'+esc(line.text || '')+'</Text>';
     return '<Paragraph Type="Action"'+attr('Alignment',align==='centre'?'Center':align.replace(/^./,c=>c.toUpperCase()))+attr('mw:Bookmark',line.bookmark)+'>'+inner+'</Paragraph>';
   }).join('\n');
-  const revisions=revisionNames.map((name,i)=>'<Revision'+attr('ID',i+1)+attr('Name',name)+' Mark="*" />').join('');
+  // Final Draft keeps the date in the set name ("Blue Rev. (12/15/26)") and the paper color in PageColor.
+  const revisions=setList.map((s,i)=>'<Revision Color="#000000000000" FullRevision="No"'+attr('ID',i+1)+' Mark="*"'+attr('Name',s.name+' Rev.'+(s.date?' ('+fdDate(s.date)+')':''))+attr('PageColor',paperOf(s.name))+' Style=""'+attr('mw:Set',s.name)+attr('mw:Date',s.date)+attr('mw:Issued',s.issued?'Yes':'')+attr('mw:Pages',(s.pages || []).join(','))+'/>').join('');
+  const activeSet=Math.max(1,revisionNames.indexOf(revisionSets?.current)+1 || revisionNames.length);
+  const revisionsHead='<Revisions'+attr('ActiveSet',activeSet)+' Location="7.55"'+attr('RevisionMode',revisionSets?.on?'Yes':'No')+attr('RevisionsShown',revisionSets?.show==='all'?'All':'Active')+attr('ShowAllMarks',revisionSets?.show==='all'?'Yes':'No')+attr('ShowAllSets',revisionSets?.show==='all'?'Yes':'No')+attr('ShowPageColor',revisionSets?.paper?'Yes':'No')+'>';
   const starts=[0];
   for(const b of arr) starts.push(starts.at(-1)+(b.m?.picture ? 1 : b.x.length)+1);
   let lastPosition=-1;
@@ -913,7 +925,7 @@ function toFdx(arr, title = {}, locks = [], placements = new Map()){
     for(const n of b.m?.notes || []) if(n.text) notes+='<ScriptNote'+attr('Range',off+','+(off+Math.max(1,b.x.length)))+'><Paragraph><Text>'+esc(n.text)+'</Text></Paragraph></ScriptNote>';
     off+=b.x.length+1;
   }
-  return '<?xml version="1.0" encoding="UTF-8"?>\n<FinalDraft DocumentType="Script" Template="No" Version="5" xmlns:mw="urn:moviewriter:exchange:1"><Content>'+body.join('\n')+'</Content><TitlePage><Content>'+tp+'</Content></TitlePage>'+(revisions?'<Revisions>'+revisions+'</Revisions>':'')+(notes?'<ScriptNotes>'+notes+'</ScriptNotes>':'')+(locked?'<LockedPages>'+locked+'</LockedPages>':'')+(images.length?'<Images>'+images.join('')+'</Images>':'')+'</FinalDraft>\n';
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<FinalDraft DocumentType="Script" Template="No" Version="5" xmlns:mw="urn:moviewriter:exchange:1"><Content>'+body.join('\n')+'</Content><TitlePage><Content>'+tp+'</Content></TitlePage>'+(revisions?revisionsHead+revisions+'</Revisions>':'')+(notes?'<ScriptNotes>'+notes+'</ScriptNotes>':'')+(locked?'<LockedPages>'+locked+'</LockedPages>':'')+(images.length?'<Images>'+images.join('')+'</Images>':'')+'</FinalDraft>\n';
 }
 
 /* ---------- FadeIn (.fadein = zip of Open Screenplay Format XML) ---------- */
@@ -1243,7 +1255,7 @@ const ACTIONS = {
   import(){ $('#fileIn').click(); },
   save: saveToDisk,
   exportFountain(){ download(safeName()+'.fountain',toFountain(serialize(),state.title)); },
-  exportFdx(){ saveNow(); download(safeName() + '.fdx', toFdx(serialize(), state.title, MW.pageLocks?.anchors() || [],fdxImagePlacements()), 'application/xml'); toast('Exported .fdx'); },
+  exportFdx(){ saveNow(); download(safeName() + '.fdx', toFdx(serialize(), state.title, MW.pageLocks?.anchors() || [],fdxImagePlacements(),MW.revisions?.fdxSets()), 'application/xml'); toast('Exported .fdx'); },
   print(){ saveNow(); window.print(); },
   titlepage: openTitleDesigner,
   keys(){ openModal('#keysModal'); },

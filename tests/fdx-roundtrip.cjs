@@ -31,8 +31,24 @@ assert.deepEqual(result.extra.pageLocks.pages.map(p=>[result.extra.pageLocks.rec
 assert.deepEqual(result.title.importedLines,lines);
 assert.equal(result.title.date,'First draft');
 const mixed=importer.parseFdx('<FinalDraft><Content><Paragraph Type="Action"><Text>First </Text><Text RevisionID="1">blue</Text><Text RevisionID="2"> pink</Text></Paragraph></Content><Revisions><Revision ID="1" Name="Blue"/><Revision ID="2" Name="Pink"/></Revisions></FinalDraft>');
-const mixedAgain=importer.parseFdx(exportFdx(mixed.blocks,mixed.title)).blocks[0].m.fdxRevisions;
+const mixedAgain={runs:importer.parseFdx(exportFdx(mixed.blocks,mixed.title)).blocks[0].m.rr};
 assert.deepEqual(mixedAgain.runs,[[6,10,'Blue'],[10,15,'Pink']]);
+// Revision sets: date in the name, paper color, RevisionID per changed run, sets read back.
+const revised=[{t:'action',x:'Old words and new words.',m:{rr:[[0,3,'Blue'],[14,23,'Pink']],rev:'Pink'}}];
+const revXml=exportFdx(revised,{},[],new Map(),{sets:[{name:'Blue',date:'2026-12-01',issued:true,pages:['12','30A']},{name:'Pink',date:'2026-12-15'}],current:'Pink',on:true,show:'current'});
+assert.match(revXml,/<Revisions ActiveSet="2" Location="7.55" RevisionMode="Yes" RevisionsShown="Active"/);
+assert.match(revXml,/ID="1" Mark="\*" Name="Blue Rev. \(12\/01\/26\)" PageColor="#C6C6EDEDFEFE"/);
+assert.ok(revXml.includes('<Text RevisionID="1">Old</Text><Text RevisionID="0"> words and </Text><Text RevisionID="2">new words</Text>'));
+const revBack=importer.parseFdx(revXml);
+assert.deepEqual(revBack.blocks[0].m.rr,[[0,3,'Blue'],[14,23,'Pink']]);
+assert.equal(revBack.blocks[0].m.rev,'Pink');
+assert.deepEqual(revBack.extra.production.rev.sets.map(s=>[s.name,s.date,s.issued]),[['Blue','2026-12-01',true],['Pink','2026-12-15',false]]);
+assert.deepEqual(revBack.extra.production.rev.sets[0].pages,['12','30A']);
+assert.equal(revBack.extra.production.rev.current,'Pink');
+// Final Draft's own template: 19 sets listed, only used ones kept, names parsed.
+const fdTemplate=importer.parseFdx('<FinalDraft><Content><Paragraph Type="Action"><Text RevisionID="0">Plain </Text><Text RevisionID="11">changed</Text></Paragraph></Content><Revisions ActiveSet="11" RevisionMode="No"><Revision ID="1" Name="Blue Rev. (mm/dd/yy)"/><Revision ID="11" Name="2nd Blue Rev. (12/15/26)"/></Revisions></FinalDraft>');
+assert.deepEqual(fdTemplate.blocks[0].m.rr,[[6,13,'Double Blue']]);
+assert.deepEqual(fdTemplate.extra.production.rev.sets,[{name:'Double Blue',date:'2026-12-15',issued:false}]);
 const pic=original[7].m.picture;
 const pair=[0,1].map(()=>({t:'action',x:'',m:{picture:{...pic,scale:.75,justify:'right'}}}));
 const placements=new Map([[0,{width:75,height:75,x:380,first:0}],[1,{width:75,height:75,x:465,first:0}]]);

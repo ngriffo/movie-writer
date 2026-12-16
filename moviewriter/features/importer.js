@@ -337,7 +337,19 @@ function parseFdx(xml){
     const height=Number(pic.a['mw:Height'])||Number(pic.a.Height)||200;
     return {src:'data:image/'+mime+';base64,'+btoa(parts.join('')),width:width/scale,height:height/scale,...(scale!==1?{scale}:{})};
   }
-  const revisions=new Map(findAll(fd,'Revision').map(n=>[n.a.ID,n.a.Name]));
+  // "Blue Rev. (12/15/26)", "2nd Pink Rev. (mm/dd/yy)" -> set name and ISO date
+  const revisionSet=n=>{
+    let name=n.a['mw:Set'] || String(n.a.Name || '').replace(/\s+Rev\..*$/i,'').trim() || 'Revision '+n.a.ID;
+    name=name.replace(/^2nd\s+/i,'Double ').replace(/^3rd\s+/i,'Triple ').replace(/^4th\s+/i,'Quadruple ');
+    let date=n.a['mw:Date'] || '';
+    const d=/(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})/.exec(n.a.Name || '');
+    if(!date && d) date=(d[3].length===2?'20'+d[3]:d[3])+'-'+d[1].padStart(2,'0')+'-'+d[2].padStart(2,'0');
+    return {id:Number(n.a.ID),name,date:date || null,issued:n.a['mw:Issued']==='Yes',pages:n.a['mw:Pages'] ? n.a['mw:Pages'].split(',') : null};
+  };
+  const revisionNode=kid(fd,'Revisions');
+  const revisionList=findAll(fd,'Revision').map(revisionSet);
+  const revisions=new Map(revisionList.map(r=>[String(r.id),r.name]));
+  const usedRevisions=new Set();
   const push = (p, dual) => {
     const type = TYPE_OF[(p.a.Type || 'Action').toLowerCase()] || 'action';
     const {x, r} = fdxRuns(p);
@@ -362,9 +374,13 @@ function parseFdx(xml){
       revisionOffset=end;
     }
     if(revisionRuns.length){
-      b.m.rev=revisionRuns[0][2];
-      if(revisionRuns.length>1 || revisionRuns[0][0]!==0 || revisionRuns[0][1]!==x.length)
-        b.m.fdxRevisions={text:x,active:b.m.rev,runs:revisionRuns};
+      const at=name=>revisionList.findIndex(r=>r.name===name);
+      const merged=[];
+      for(const r of revisionRuns){ const last=merged.at(-1); if(last && last[2]===r[2] && last[1]===r[0]) last[1]=r[1]; else merged.push(r); }
+      b.m.rr=merged;
+      b.m.revs=[...new Set(merged.map(r=>r[2]))].sort((p,q)=>at(p)-at(q));
+      b.m.rev=b.m.revs.at(-1);
+      b.m.revs.forEach(n=>usedRevisions.add(n));
     }
     const al = (p.a.Alignment || '').toLowerCase();
     if((al === 'center' || al === 'right')) b.m.align = al;
@@ -421,6 +437,14 @@ function parseFdx(xml){
     for(const [k,v] of Object.entries(tagged)) title[k]=v.join('\n');
   }
   const extra={};
+  // Final Draft lists its whole template of sets; keep the ones in use and the active one.
+  const activeId=Number(revisionNode?.a.ActiveSet) || 0, mode=revisionNode?.a.RevisionMode==='Yes';
+  const keptSets=revisionList.filter(r=>usedRevisions.has(r.name) || (mode && r.id===activeId));
+  if(keptSets.length){
+    const active=keptSets.find(r=>r.id===activeId) || keptSets.at(-1);
+    extra.production={rev:{on:mode,current:active.name,show:revisionNode?.a.RevisionsShown==='All'?'all':'current',paper:revisionNode?.a.ShowPageColor==='Yes',
+      sets:keptSets.map(r=>({name:r.name,date:r.date,issued:r.issued || r.id<active.id,...(r.pages?{pages:r.pages}:{})}))}};
+  }
   const locked=kids(kid(fd,'LockedPages'),'LockedPage');
   if(locked.length){
     const starts=[0];
