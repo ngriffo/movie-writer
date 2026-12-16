@@ -90,6 +90,13 @@ function joinRuns(pieces){
   return {x, r};
 }
 const flagsOf = (o) => (o.bold ? 'b' : '') + (o.italic ? 'i' : '') + (o.underline ? 'u' : '') + (o.strike ? 's' : '');
+// Fade In stores parentheticals bare and draws the "(" ")" itself; Movie Writer keeps them in the text, like Final Draft and Fountain.
+function wrapParenthetical(blk){
+  if(blk.t !== 'parenthetical' || !blk.x) return blk;
+  if(!blk.x.startsWith('(')){ blk.x = '(' + blk.x; if(blk.r) blk.r = blk.r.map(([a, b, f]) => [a + 1, b + 1, f]); }
+  if(!blk.x.endsWith(')')) blk.x += ')';
+  return blk;
+}
 function upperKeepRuns(blk){ const up = blk.x.toUpperCase(); if(up.length === blk.x.length) blk.x = up; }
 function finish(blk){ if(blk.r && !blk.r.length) delete blk.r; if(blk.m && !Object.keys(blk.m).length) delete blk.m; return blk; }
 
@@ -246,7 +253,7 @@ function parseOsfXml(xml, assets=new Map()){
     if(q.revision) b.m.rev = q.revision;
     if(q.dual && t === 'character') b.m.dual = true;
     stats.runs += b.r.length;
-    blocks.push(finish(fixups(b)));
+    blocks.push(finish(fixups(wrapParenthetical(b))));
   }
   return {title, blocks, stats, warnings};
 }
