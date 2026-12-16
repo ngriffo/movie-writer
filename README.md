@@ -2,7 +2,9 @@
 
 Movie Writer is a screenwriting app for Apple Silicon Macs running macOS 13 or later. It uses AppKit and WebKit. Write and paginate a screenplay, navigate by room, organize scenes on the board, annotate lines, run a table read, and export Fountain, FDX, or PDF.
 
-![Movie Writer on macOS with The Last Projectionist open, showing the scene navigator and screenplay page in Black Desk mode](docs/images/movie-writer-editor.png)
+![Movie Writer on macOS showing Ben and Han in the Millennium Falcon cockpit in Black Desk mode](docs/images/movie-writer-editor.png)
+
+*Screenplay excerpt from Star Wars: A New Hope (1977), written by George Lucas.* [Read the scene](https://thechristianjedi.com/a-new-hope-script/#:~:text=That%E2%80%99s%20no%20moon)
 
 ## Install
 
