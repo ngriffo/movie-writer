@@ -41,11 +41,11 @@ function lock(){
     return {id,offset:firstRow?.o || 0,rows};
   });
   m.state.extra.pageLocks={records,pages};
-  m.refreshNow();m.saveNow();m.toast('Production pages locked');
+  m.refreshNow();m.saveNow();m.toast('Pages locked');
 }
 function unlock(){
   if(!m.state.extra?.pageLocks){m.toast('Pages are already unlocked');return;}
-  if(!confirm('Unlock production pages and repaginate the draft?')) return;
+  if(!confirm('Unlock pages and repaginate the draft?')) return;
   delete m.state.extra.pageLocks;
   m.refreshNow();m.saveNow();m.toast('Pages unlocked');
 }
@@ -146,6 +146,6 @@ function layout(blocks,opts,flow){
   return {pages,pageOf,lines:m.pagination.LINES};
 }
 m.pageLocks={layout,lock,unlock,anchors};
-m.addCommand('Lock production pages',lock,'','Production');
-m.addCommand('Unlock production pages',unlock,'','Production');
+m.addCommand('Lock Pages',lock,'','Production');
+m.addCommand('Unlock Pages',unlock,'','Production');
 })();

@@ -42,7 +42,7 @@
   // Reject partial matches so an unrelated edition cannot move the writer's pages.
   function adopt(pdfPages) {
     const blocks=mw.blocks();
-    if(mw.state.extra?.pageLocks){mw.toast('Unlock production pages before adopting a new layout.');return false;}
+    if(mw.state.extra?.pageLocks){mw.toast('Unlock pages before adopting a new layout.');return false;}
     if(blocks.some(b=>b.querySelector('img'))){
       mw.toast('Use the original Movie Writer file for illustrated layouts, or compare both PDFs side by side.',6500);return false;
     }
