@@ -39,7 +39,9 @@
     }
   });
   MW.on('document-ready', () => {
-    if (!MW.NATIVE && !welcome.open) welcome.showModal();
+    if (MW.NATIVE || welcome.open || localStorage.getItem('moviewriter.welcomeSeen')) return;
+    localStorage.setItem('moviewriter.welcomeSeen', '1');
+    welcome.showModal();
   });
   welcome.onclick = event => {
     const button = event.target.closest('button');
@@ -49,7 +51,8 @@
       if (event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom) return;
     }
     welcome.close();
-    if (button?.value === 'sample') MW.showSample(true);
-    if (button?.value === 'blank') { MW.insights.close(); MW.ACTIONS.new(); }
+    if (button?.value === 'sample') MW.showSample();
+    if (button?.value === 'blank') { MW.insights.close(); MW.startWriting(); }
+    if (button?.value === 'open') MW.ACTIONS.import();
   };
 })();
