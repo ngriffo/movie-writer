@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "save-snapshot-20261215e";
+const revision = "restore-sample-credit-20261215f";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
