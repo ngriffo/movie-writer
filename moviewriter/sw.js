@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "pdf-backup-20261216d";
+const revision = "focus-fd-20261216e";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",

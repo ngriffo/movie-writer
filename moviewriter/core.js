@@ -1621,6 +1621,8 @@ function showSample(fresh=false){
   const existing = Object.entries(lib()).find(([,doc]) => doc.source === movieWriterDemo.source && sampleSig(doc) === original);
   const id = existing && !fresh ? existing[0] : addToLibrary([structuredClone(movieWriterDemo)])[0];
   if(state.id !== id) openScript(id);
+  // older saved copies of the sample predate its stored Fade In page settings
+  if(movieWriterDemo.extra?.layout && !state.extra?.layout){ state.extra = state.extra || {}; state.extra.layout = structuredClone(movieWriterDemo.extra.layout); try { refresh(); } catch {} }
   MW.board.close();
   MW.insights.close();
 }
