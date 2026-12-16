@@ -1474,7 +1474,7 @@ function openWelcomeGuide(){
 }
 addCommand('Quick Start',openWelcomeGuide,'','Help');
 // The sample is a demo: it always opens as the untouched original. Edited copies stay under File → Scripts.
-const sampleSig = d => JSON.stringify((d.blocks || []).map(b => [b.t, b.x]));
+const sampleSig = d => JSON.stringify([d.title, (d.blocks || []).map(b => [b.t, b.x])]);
 const isEditedSample = d => d?.source === movieWriterDemo.source && sampleSig(d) !== sampleSig(movieWriterDemo);
 function showSample(fresh=false){
   const original = sampleSig(movieWriterDemo);
@@ -1510,7 +1510,10 @@ function boot(){
       ['https://www.valkaama.com/index.php?l=en&page=sources','Movie Writer demo'].includes(l[cur]?.source)) showSample();
     else if(!NATIVE && cur && isEditedSample(l[cur])) showSample();
     else if(cur && l[cur]) openScript(cur);
-    else if(Object.keys(l).length) openScript(Object.keys(l)[0]);
+    else if(Object.keys(l).length){
+      const first = Object.keys(l)[0];
+      if(!NATIVE && isEditedSample(l[first])) showSample(); else openScript(first);
+    }
     else if(!NATIVE && !localStorage.getItem('moviewriter.didLaunch')) showSample();
     else if(!localStorage.getItem('moviewriter.didLaunch')) openWelcomeGuide();
     else newScript();
