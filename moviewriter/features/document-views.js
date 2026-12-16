@@ -53,6 +53,5 @@
     welcome.close();
     if (button?.value === 'sample') MW.showSample();
     if (button?.value === 'blank') { MW.insights.close(); MW.startWriting(); }
-    if (button?.value === 'open') MW.ACTIONS.import();
   };
 })();
