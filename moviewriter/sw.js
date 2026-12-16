@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "105cbfe0eb1a4f57";
+const revision = "rev-sets-20261215a";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
@@ -34,6 +34,7 @@ const assets = [
   "/features/production.css",
   "/features/production.js",
   "/features/reference-pages.js",
+  "/features/revisions.js",
   "/features/scene-takes-ui.css",
   "/features/scene-takes-ui.js",
   "/features/scene-takes.js",

@@ -18,6 +18,10 @@
 .pagination-tcontact{position:absolute;left:1.5in;bottom:1in;white-space:pre-wrap;text-align:left}
 .pagination-tdate{position:absolute;right:1in;bottom:1in;white-space:pre-wrap;text-align:right}
 .pagination-print{display:none}
+/* revisions: asterisk in the right margin, "Blue Rev. 12/15/26" beside the page number, colored paper */
+.pagination-rev{left:7.55in}
+.pagination-revhead{position:absolute;top:.5in;line-height:12pt;white-space:pre}
+.pagination-sheet.pagination-revpaper{background:var(--rev-paper);color:#111}
 
 /* editor markers reuse core .pbreak; a touch of tally red on the dot */
 #pageLayer .pagination-mark::before{border-color:color-mix(in srgb,var(--accent) 55%,var(--faint))}
@@ -120,6 +124,7 @@ body.paper .pagination-view::before{background:radial-gradient(1100px 520px at 5
     -webkit-print-color-adjust:exact;print-color-adjust:exact}
   .pagination-print .pagination-sheet:last-child{break-after:auto;page-break-after:auto}
   .pagination-print .pagination-sn{color:#000}
+  .pagination-print .pagination-sheet.pagination-revpaper{background:var(--rev-paper)!important}
 }
 
 /* inline formatting on printed pages */
