@@ -1,0 +1,565 @@
+/* MOVIE WRITER · importer
+   Brings scripts in from Fade In (.fadein), Final Draft (.fdx), Fountain (.fountain/.txt/.md/.spmd) and Highland (.highland)
+   with everything that matters intact: element types, title page, bold/italic/underline/strikethrough, notes,
+   centered title cards, page breaks, scene numbers, revisions, dual dialogue.
+   Parsers are pure (no DOM) so they can be tested in Node:  const I = require('./importer.js');
+*/
+(function(root){
+'use strict';
+
+/* ================= tiny XML reader ================= */
+const ENT = {amp:'&', lt:'<', gt:'>', quot:'"', apos:"'"};
+const decode = s => s.indexOf('&') < 0 ? s : s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) =>
+  e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : (ENT[e] ?? m));
+function parseXml(src){
+  const rootNode = {tag:'#root', a:{}, c:[]}, stack = [rootNode];
+  const re = /<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<\?[\s\S]*?\?>|<!DOCTYPE[^>]*>|<\/\s*([\w:.-]+)\s*>|<([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g;
+  const attrRe = /([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+  let m;
+  while((m = re.exec(src))){
+    const top = stack[stack.length - 1];
+    if(m[1] !== undefined) top.c.push(m[1]);
+    else if(m[2]){ for(let i = stack.length - 1; i > 0; i--) if(stack[i].tag === m[2]){ stack.length = i; break; } }
+    else if(m[3]){
+      const a = {}; let am; attrRe.lastIndex = 0;
+      while((am = attrRe.exec(m[4] || ''))) a[am[1]] = decode(am[2] !== undefined ? am[2] : am[3]);
+      const n = {tag: m[3], a, c: []}; top.c.push(n);
+      if(!m[5]) stack.push(n);
+    } else if(m[6] !== undefined) top.c.push(decode(m[6]));
+  }
+  return rootNode;
+}
+const kids = (n, tag) => n ? n.c.filter(x => typeof x === 'object' && (!tag || x.tag === tag)) : [];
+const kid = (n, tag) => n ? n.c.find(x => typeof x === 'object' && x.tag === tag) : null;
+const textIn = n => typeof n === 'string' ? n : n.c.map(textIn).join('');
+function find(n, tag){ if(!n || typeof n !== 'object') return null; if(n.tag === tag) return n; for(const c of n.c){ const f = find(c, tag); if(f) return f; } return null; }
+function findAll(n, tag, out = []){ if(n && typeof n === 'object'){ if(n.tag === tag) out.push(n); n.c.forEach(c => findAll(c, tag, out)); } return out; }
+
+/* ================= zip ================= */
+async function inflateRaw(bytes){
+  if(typeof DecompressionStream !== 'undefined'){
+    const s = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(s).arrayBuffer());
+  }
+  return new Uint8Array(require('zlib').inflateRawSync(bytes));
+}
+async function unzip(buf){
+  const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let eocd = -1;
+  for(let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  if(eocd < 0) throw new Error('not a zip archive');
+  const count = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true);
+  const files = {};
+  for(let k = 0; k < count; k++){
+    if(dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+    const lho = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nlen));
+    p += 46 + nlen + xlen + clen;
+    const start = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true);
+    files[name] = {method, data: u8.subarray(start, start + csize)};
+  }
+  return {
+    names: Object.keys(files),
+    async read(name){ const f = files[name]; if(!f) return null; return f.method === 0 ? f.data : inflateRaw(f.data); },
+    async text(name){ const b = await this.read(name); return b ? new TextDecoder().decode(b) : null; },
+  };
+}
+
+/* ================= shared helpers ================= */
+const SCENE_RE = /^(INT\.?\/EXT|EXT\.?\/INT|INT\/EXT|I\/E|INT|EXT|EST)[\.\s]/i;
+const TYPE_OF = {'scene heading':'scene', 'action':'action', 'character':'character', 'dialogue':'dialogue', 'parenthetical':'parenthetical',
+  'transition':'transition', 'shot':'shot', 'general':'action', 'normal text':'action', 'cast list':'action', 'new act':'action', 'end of act':'action'};
+const uid = () => 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const note = text => ({id: uid(), text, ts: Date.now(), done: false});
+
+// runs: collect [text, flags] pieces -> {x, r}
+function joinRuns(pieces){
+  let x = '', r = [];
+  for(const [t, f] of pieces){
+    if(!t) continue;
+    if(f){ const last = r[r.length - 1]; if(last && last[1] === x.length && last[2] === f) last[1] += t.length; else r.push([x.length, x.length + t.length, f]); }
+    x += t;
+  }
+  // trim, shifting runs
+  const lead = x.length - x.replace(/^\s+/, '').length; x = x.slice(lead);
+  const tx = x.replace(/\s+$/, ''); const cut = tx.length; x = tx;
+  r = r.map(([a, b, f]) => [Math.max(0, a - lead), Math.min(cut, b - lead), f]).filter(([a, b]) => b > a);
+  return {x, r};
+}
+const flagsOf = (o) => (o.bold ? 'b' : '') + (o.italic ? 'i' : '') + (o.underline ? 'u' : '') + (o.strike ? 's' : '');
+function upperKeepRuns(blk){ const up = blk.x.toUpperCase(); if(up.length === blk.x.length) blk.x = up; }
+function finish(blk){ if(blk.r && !blk.r.length) delete blk.r; if(blk.m && !Object.keys(blk.m).length) delete blk.m; return blk; }
+
+// "T H E  W O R L D" -> "THE WORLD"
+function unspace(s){ return /^(\S )+\S$/.test(s.replace(/ {2,}/g, ' | ').replace(/ \| /g, '|').replace(/\|/g, ' ')) && / \S /.test(s) && !/\S\S/.test(s)
+  ? s.split(/ {2,}/).map(w => w.replace(/ /g, '')).join(' ') : s; }
+
+// tidy common mis-styled lines (e.g. "fade in" typed as a scene heading)
+function fixups(b){
+  const u = b.x.toUpperCase().replace(/[:.\s]+$/, '');
+  if(b.t === 'scene' && !SCENE_RE.test(b.x)){
+    if(/^(FADE IN|FADE OUT|FADE TO BLACK|CUT TO|SMASH CUT TO|DISSOLVE TO|MATCH CUT TO)$/.test(u)) b.t = /^FADE IN$/.test(u) ? 'action' : 'transition';
+  }
+  if(b.t === 'transition' || (b.t === 'action' && /^(FADE IN|FADE OUT|FADE TO BLACK)$/.test(u))){ if(/^FADE IN$/.test(u)) b.x = 'FADE IN:'; }
+  return b;
+}
+
+/* ================= title page ================= */
+const PLACEHOLDER = /^(title|author'?s name|draft\s*information|contact\s*information|copyright \(c\)\s*\d{4})$/i;
+const DATEY = /\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?)\b|\b(19|20)\d\d\b|\bdraft\b|\brevision\b/i;
+const CONTACTY = /@|\(?\d{3}\)?[\s.-]*\d{3}[\s.-]*\d{4}|\d{10}|www\.|https?:|\b(agent|manager|management|llc|inc)\b|\b\d+ \w+ (st|street|ave|avenue|rd|road|blvd)\b/i;
+// lines: [{text, align, bookmark, gap}] gap = blank lines before it
+function mapTitlePage(lines){
+  const t = {title:'', credit:'', author:'', source:'', date:'', contact:''};
+  const ls = lines.map(l => ({...l, text: l.text.replace(/\s+$/,'')})).filter(l => l.text.trim() && !PLACEHOLDER.test(l.text.trim().replace(/\s+/g, ' ')));
+  if(!ls.length) return t;
+  // split into top (centered) block and bottom block at the first big gap after the title
+  let split = ls.length;
+  for(let i = 1; i < ls.length; i++) if(ls[i].gap >= 8 || ls[i].bookmark === 'Copyright' || ls[i].bookmark === 'Draft' || ls[i].bookmark === 'Contact'){ split = i; break; }
+  const top = ls.slice(0, split), bottom = ls.slice(split);
+  const extra = [];
+  let i = 0;
+  const ti = top.findIndex(l => l.bookmark === 'Title');
+  const first = ti >= 0 ? ti : 0;
+  t.title = unspace(top[first].text.trim());
+  top.splice(first, 1);
+  // join split credit "Written" + "by"
+  for(let k = 0; k < top.length - 1; k++) if(/^(written|screenplay|story|teleplay)$/i.test(top[k].text.trim()) && /^by$/i.test(top[k+1].text.trim())){ top[k].text = top[k].text.trim() + ' by'; top.splice(k + 1, 1); }
+  for(i = 0; i < top.length; i++){
+    const s = top[i].text.trim();
+    if(top[i].bookmark === 'Author'){ t.author = t.author ? t.author + '\n' + s : s; continue; }
+    if(/^((written|screenplay|story|teleplay|created)( and \w+)?\s*by|by)$/i.test(s)){
+      t.credit = s; const nx = top[i + 1];
+      if(nx && nx.bookmark !== 'Title' && !/^based on/i.test(nx.text.trim())){ t.author = nx.text.trim(); i++; }
+      continue;
+    }
+    if(/^(based on|adapted from|inspired by)/i.test(s)){ const nx = top[i + 1]; t.source = s + (nx && !/^(written|by)/i.test(nx.text.trim()) ? '\n' + nx.text.trim() : ''); if(nx && t.source.includes(nx.text.trim())) i++; continue; }
+    extra.push(s);
+  }
+  if(extra.length) t.title = [t.title, ...extra].join('\n');
+  const dates = [], contact = [];
+  bottom.forEach(l => {
+    const s = l.text.trim();
+    if(l.bookmark === 'Contact' || (!/draft|revision/i.test(s) && CONTACTY.test(s))) contact.push(s);
+    else if(l.bookmark === 'Draft' || DATEY.test(s)) dates.push(s);
+    else if(l.bookmark === 'Copyright') {}
+    else contact.push(s);
+  });
+  t.date = dates.join('\n'); t.contact = contact.join('\n');
+  if(!t.credit && t.author) t.credit = 'Written by';
+  return t;
+}
+
+/* ================= Fade In / Open Screenplay Format ================= */
+function osfStyles(doc){
+  const styles = {};
+  kids(find(doc, 'styles'), 'style').forEach(s => { styles[(s.a.name || '').toLowerCase()] = s.a; });
+  const resolve = (name, depth = 0) => {
+    const s = styles[(name || '').toLowerCase()];
+    if(!s || depth > 8) return {type: TYPE_OF[(name || '').toLowerCase()] || null, allcaps: false};
+    const own = TYPE_OF[(s.name || '').toLowerCase()];
+    const base = s.basestyle && s.basestyle !== s.name ? resolve(s.basestyle, depth + 1) : {type: null, allcaps: false};
+    return {type: own || base.type, allcaps: s.allcaps === '1' || (s.allcaps === undefined && base.allcaps)};
+  };
+  return resolve;
+}
+function osfPara(p, resolve){
+  const st = kid(p, 'style') || {a:{}};
+  const baseName = st.a.basestyle || st.a.base || st.a.name || 'Action';
+  const info = resolve(baseName);
+  const pieces = [];
+  let images = 0;
+  for(const c of p.c){
+    if(typeof c !== 'object') continue;
+    if(c.tag === 'text'){
+      const a = c.a;
+      pieces.push([textIn(c), flagsOf({bold: a.bold === '1', italic: a.italic === '1', underline: a.underline === '1', strike: a.strikethrough === '1'})]);
+    } else if(c.tag === 'image') images++;
+  }
+  const {x, r} = joinRuns(pieces);
+  return {baseName, info, x, r, images, align: st.a.align, pagebreak: st.a.pagebreakbefore === '1', note: p.a.note, bookmark: p.a.bookmark,
+          number: p.a.number || p.a.scene_number || st.a.number, revision: p.a.revision || st.a.revision, dual: p.a.dual === '1' || st.a.dual === '1'};
+}
+function parseOsfXml(xml){
+  const doc = parseXml(xml);
+  const resolve = osfStyles(doc);
+  const warnings = [], stats = {images: 0, notes: 0, runs: 0, bookmarks: 0};
+  // title page
+  const tpNode = find(doc, 'titlepage');
+  const tpLines = []; let gap = 0;
+  if(tpNode) kids(tpNode, 'para').forEach(p => {
+    const q = osfPara(p, resolve);
+    if(!q.x.trim()){ gap++; return; }
+    q.x.split('\n').forEach((line, k) => tpLines.push({text: line, align: q.align, bookmark: k ? '' : q.bookmark, gap: k ? 0 : gap}));
+    gap = 0;
+  });
+  const title = mapTitlePage(tpLines);
+  // body
+  const paras = kids(find(doc, 'paragraphs'), 'para');
+  const blocks = [];
+  let pendingBreak = false;
+  for(const p of paras){
+    const q = osfPara(p, resolve);
+    if(q.pagebreak) pendingBreak = true;
+    if(q.images){ stats.images += q.images; blocks.push({t:'action', x:'[IMAGE]', m:{notes:[note(q.images > 1 ? q.images + ' images were here in the Fade In file.' : 'An image was here in the Fade In file.')]}}); }
+    if(!q.x.trim()){ if(q.note){ const last = blocks[blocks.length - 1]; if(last){ last.m = last.m || {}; (last.m.notes = last.m.notes || []).push(note(q.note.trim())); stats.notes++; } } continue; }
+    const t = q.info.type || 'action';
+    const b = {t, x: q.x, r: q.r, m: {}};
+    if(q.info.allcaps || ['scene','character','transition'].includes(t)) upperKeepRuns(b);
+    if(q.align && q.align !== 'left' && (t === 'action' || t === 'shot' || t === 'scene')) b.m.align = q.align;
+    if(pendingBreak && blocks.length){ b.m.pageBreak = true; } pendingBreak = false;
+    if(q.note && q.note.trim()){ b.m.notes = [note(q.note.trim())]; stats.notes++; }
+    if(q.bookmark){ b.m.bookmark = q.bookmark; stats.bookmarks++; }
+    if(q.number && t === 'scene') b.m.sn = q.number;
+    if(q.revision) b.m.rev = q.revision;
+    if(q.dual && t === 'character') b.m.dual = true;
+    stats.runs += b.r.length;
+    blocks.push(finish(fixups(b)));
+  }
+  if(stats.images) warnings.push(stats.images + (stats.images > 1 ? ' images' : ' image') + ' kept as [IMAGE] markers');
+  return {title, blocks, stats, warnings};
+}
+async function parseFadeIn(bytes){
+  const z = await unzip(bytes);
+  const name = z.names.find(n => /(^|\/)document\.xml$/i.test(n)) || z.names.find(n => /\.xml$/i.test(n));
+  if(!name) throw new Error('no screenplay inside this .fadein file');
+  const res = parseOsfXml(await z.text(name));
+  res.format = 'Fade In';
+  return res;
+}
+
+/* ================= Final Draft ================= */
+function fdxRuns(p){
+  const pieces = [];
+  kids(p, 'Text').forEach(t => {
+    const st = (t.a.Style || '').toLowerCase();
+    pieces.push([textIn(t), flagsOf({bold: st.includes('bold'), italic: st.includes('italic'), underline: st.includes('underline'), strike: st.includes('strikeout') || st.includes('strikethrough')})]);
+  });
+  return joinRuns(pieces);
+}
+function parseFdx(xml){
+  const doc = parseXml(xml);
+  const fd = find(doc, 'FinalDraft');
+  if(!fd) throw new Error('not a Final Draft file');
+  const content = kid(fd, 'Content');
+  const warnings = [], stats = {images: 0, notes: 0, runs: 0, bookmarks: 0};
+  const blocks = [];
+  const push = (p, dual) => {
+    const type = TYPE_OF[(p.a.Type || 'Action').toLowerCase()] || 'action';
+    const {x, r} = fdxRuns(p);
+    if(!x.trim()) return;
+    const b = {t: type, x, r, m: {}};
+    if(['scene','character','transition'].includes(type)) upperKeepRuns(b);
+    const al = (p.a.Alignment || '').toLowerCase();
+    if((al === 'center' || al === 'right') && type !== 'transition' && type !== 'character') b.m.align = al;
+    if(p.a.StartsNewPage === 'Yes' && blocks.length) b.m.pageBreak = true;
+    if(p.a.Number && type === 'scene') b.m.sn = p.a.Number;
+    if(dual && type === 'character' && dual.seen++ === 1) b.m.dual = true;
+    const sp = kid(p, 'SceneProperties');
+    if(sp){ const syn = find(sp, 'Paragraph'); if(sp.a.Title) b.m.synopsis = sp.a.Title; if(syn){ const s = textIn(syn).trim(); if(s) b.m.synopsis = (b.m.synopsis ? b.m.synopsis + '. ' : '') + s; } }
+    stats.runs += r.length;
+    blocks.push(finish(b));
+  };
+  if(content) kids(content, 'Paragraph').forEach(p => {
+    const dd = kid(p, 'DualDialogue');
+    if(dd){ const d = {seen: 0}; kids(dd, 'Paragraph').forEach(q => push(q, d)); return; }
+    push(p);
+  });
+  // script notes: attach to the paragraph whose text range contains them (by order), else to the first block
+  const notesNode = kid(fd, 'ScriptNotes');
+  if(notesNode) kids(notesNode, 'ScriptNote').forEach(n => {
+    const txt = findAll(n, 'Text').map(textIn).join('').trim(); if(!txt) return;
+    const range = (n.a.Range || '').split(','); const pos = parseInt(range[0], 10);
+    let target = blocks[0];
+    if(!isNaN(pos)){ let acc = 0; for(const b of blocks){ if(acc + b.x.length + 1 > pos){ target = b; break; } acc += b.x.length + 1; } }
+    if(target){ target.m = target.m || {}; (target.m.notes = target.m.notes || []).push(note(txt)); stats.notes++; }
+  });
+  // title page
+  const tp = kid(fd, 'TitlePage');
+  const lines = []; let gap = 0;
+  if(tp) findAll(tp, 'Paragraph').forEach(p => {
+    const {x} = fdxRuns(p);
+    if(!x.trim()){ gap++; return; }
+    x.split('\n').forEach((line, k) => lines.push({text: line, align: (p.a.Alignment || '').toLowerCase(), bookmark: '', gap: k ? 0 : gap}));
+    gap = 0;
+  });
+  if(lines.length && !lines.some(l => l.gap >= 8)){ const k = lines.findIndex((l, i) => i > 0 && l.align !== 'center'); if(k > 0) lines[k].gap = 8; }
+  return {title: mapTitlePage(lines), blocks, stats, warnings, format: 'Final Draft'};
+}
+
+/* ================= Fountain ================= */
+// emphasis: ***bold italic***, **bold**, *italic*, _underline_ ; \* escapes
+function emphasis(src){
+  if(!/[*_]/.test(src)) return {x: src.replace(/\\([*_])/g, '$1'), r: []};
+  const flags = [], out = [];
+  let i = 0; const open = {b: false, i: false, u: false};
+  const cur = () => (open.b ? 'b' : '') + (open.i ? 'i' : '') + (open.u ? 'u' : '');
+  const closes = (tok, from) => { const k = src.indexOf(tok, from); return k > from; };
+  while(i < src.length){
+    const c = src[i];
+    if(c === '\\' && (src[i+1] === '*' || src[i+1] === '_')){ out.push(src[i+1]); flags.push(cur()); i += 2; continue; }
+    if(src.startsWith('***', i) && (open.b && open.i || closes('***', i + 3))){ open.b = open.i = !(open.b && open.i); i += 3; continue; }
+    if(src.startsWith('**', i) && (open.b || closes('**', i + 2))){ open.b = !open.b; i += 2; continue; }
+    if(c === '*' && (open.i || closes('*', i + 1))){ open.i = !open.i; i++; continue; }
+    if(c === '_' && (open.u || closes('_', i + 1))){ open.u = !open.u; i++; continue; }
+    out.push(c); flags.push(cur()); i++;
+  }
+  const pieces = []; let k = 0;
+  while(k < out.length){ let j = k; while(j < out.length && flags[j] === flags[k]) j++; pieces.push([out.slice(k, j).join(''), flags[k]]); k = j; }
+  return joinRuns(pieces);
+}
+function parseFountainRich(text, baseParse){
+  const parse = baseParse || (root.MW && root.MW.parseFountain);
+  if(!parse) throw new Error('Fountain parser unavailable');
+  const res = parse(text.replace(/^﻿/, ''));
+  const stats = {images: 0, notes: 0, runs: 0, bookmarks: 0};
+  const blocks = res.blocks.filter(b => b.x && b.x.trim()).map(b => {
+    const e = emphasis(b.x);
+    const nb = {t: b.t, x: e.x, r: e.r, m: b.m ? {...b.m} : {}};
+    if(nb.m.notes) stats.notes += nb.m.notes.length;
+    if(/^>\s*.*\s*<$/.test(b.x)) {}
+    stats.runs += nb.r.length;
+    return finish(nb);
+  });
+  const t = res.title || {};
+  const title = {title: unspace((t.title || '').trim()), credit: t.credit || '', author: t.author || t.authors || '', source: t.source || '',
+                 date: t['draft date'] || t.date || '', contact: t.contact || ''};
+  return {title, blocks, stats, warnings: [], format: 'Fountain'};
+}
+async function parseHighland(bytes, baseParse){
+  const z = await unzip(bytes);
+  const name = z.names.find(n => /\.(fountain|md|markdown|txt)$/i.test(n) && !/__MACOSX/.test(n));
+  if(!name) throw new Error('no script text inside this .highland file');
+  const res = parseFountainRich(await z.text(name), baseParse); res.format = 'Highland'; return res;
+}
+
+/* ================= detection + stats ================= */
+function detect(name, head){
+  const ext = (name.match(/\.([^.\/]+)$/) || [,''])[1].toLowerCase();
+  if(/<document[^>]+Open Screenplay Format|<document[\s>][\s\S]*<paragraphs/i.test(head)) return 'osf';
+  if(/^\s*<\?xml[\s\S]*<FinalDraft/i.test(head)) return 'fdx';
+  if(ext === 'fadein') return head.startsWith('PK') ? 'fadein' : (/^\s*</.test(head) ? 'osf' : 'fadein');
+  if(ext === 'fdx' || /<FinalDraft/i.test(head)) return 'fdx';
+  if(ext === 'highland') return 'highland';
+  if(/<document[^>]+Open Screenplay Format/i.test(head)) return 'osf';
+  if(head.startsWith('PK')) return 'fadein';
+  if(['fountain','txt','md','markdown','spmd','text'].includes(ext) || !ext) return 'fountain';
+  return 'unknown';
+}
+const WIDTH = {action: 61, scene: 61, shot: 61, transition: 61, character: 38, parenthetical: 25, dialogue: 35};
+function estimatePages(blocks){
+  let lines = 0;
+  blocks.forEach((b, i) => {
+    const w = WIDTH[b.t] || 61;
+    const n = b.x.split('\n').reduce((s, l) => s + Math.max(1, Math.ceil(l.length / w)), 0);
+    const tight = (b.t === 'dialogue' || b.t === 'parenthetical');
+    lines += n + (tight ? 0 : (b.t === 'scene' ? 2 : 1));
+  });
+  return Math.max(1, Math.round(lines / 54));
+}
+function summarize(res){
+  const chars = new Set(), b = res.blocks;
+  b.forEach(x => { if(x.t === 'character') chars.add(x.x.replace(/\s*\(.*$/, '').replace(/\^$/, '').trim()); });
+  return {pages: estimatePages(b), scenes: b.filter(x => x.t === 'scene').length, characters: chars.size, ...res.stats};
+}
+function hashBlocks(blocks){ let h = 2166136261; const s = blocks.map(b => b.t[0] + b.x).join('\n'); for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+// "Foo-20240405222946" / "Foo-20230712172423-20230716154900" -> base "Foo", backup true
+function baseName(name){
+  const n = name.replace(/^.*\//, '').replace(/\.[^.]+$/, '');
+  const m = n.match(/^(.*?)((?:-\d{14})+)$/);
+  return m ? {base: m[1].trim(), backup: true, stamp: m[2].slice(-14)} : {base: n.trim(), backup: false, stamp: ''};
+}
+function stampDate(s){ if(!s) return ''; return s.slice(0,4) + '-' + s.slice(4,6) + '-' + s.slice(6,8); }
+
+async function parseAny(name, bytes, baseParse){
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const head = new TextDecoder().decode(u8.subarray(0, 600));
+  const kind = detect(name, head);
+  let res;
+  if(kind === 'fadein') res = await parseFadeIn(u8);
+  else if(kind === 'highland') res = await parseHighland(u8, baseParse);
+  else {
+    const text = new TextDecoder().decode(u8);
+    if(kind === 'fdx') res = parseFdx(text);
+    else if(kind === 'osf'){ res = parseOsfXml(text); res.format = /\.fadein$/i.test(name) ? 'Fade In' : 'Open Screenplay'; }
+    else if(kind === 'fountain') res = parseFountainRich(text, baseParse);
+    else throw new Error('unsupported file type');
+  }
+  if(!res.blocks.length) throw new Error('no script content found');
+  res.summary = summarize(res);
+  res.hash = hashBlocks(res.blocks);
+  return res;
+}
+
+const API = {parseXml, unzip, parseOsfXml, parseFadeIn, parseFdx, parseFountainRich, parseHighland, emphasis, mapTitlePage, detect, parseAny, summarize, baseName, hashBlocks, estimatePages};
+if(typeof module !== 'undefined' && module.exports){ module.exports = API; return; }
+
+/* ================= UI ================= */
+const MW = root.MW;
+MW.importer = API;
+const $ = s => document.querySelector(s);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if(cls) e.className = cls; if(txt !== undefined) e.textContent = txt; return e; };
+const b64 = s => { const bin = atob(s); const u = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+
+async function readItem(it){
+  if(typeof File !== 'undefined' && it instanceof File) return {name: it.name, path: it.webkitRelativePath || it.name, bytes: new Uint8Array(await it.arrayBuffer())};
+  const name = it.name || (it.path || 'Untitled').split('/').pop();
+  if(it.data) return {name, path: it.path || name, bytes: it.data instanceof Uint8Array ? it.data : new Uint8Array(it.data)};
+  if(it.base64) return {name, path: it.path || name, bytes: b64(it.base64)};
+  if(typeof it.text === 'string') return {name, path: it.path || name, bytes: new TextEncoder().encode(it.text)};
+  throw new Error('nothing to read');
+}
+
+let modal;
+function ensureModal(){
+  if(modal) return modal;
+  modal = el('div', 'modal-bg imp-bg'); modal.id = 'impModal';
+  modal.innerHTML = `<div class="modal glass wide imp">
+    <div class="m-head"><label>Import</label><h2 class="imp-h">Bringing your scripts in</h2></div>
+    <div class="imp-sub"></div>
+    <div class="imp-list"></div>
+    <div class="row imp-foot"><label class="imp-skip"><input type="checkbox" checked> <span>Skip backups and duplicates</span></label><span class="spacer"></span>
+      <button class="btn" data-close>Cancel</button><button class="btn primary imp-go">Import</button></div>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e => { if(e.target === modal || e.target.closest('[data-close]')) MW.closeModals(); });
+  return modal;
+}
+
+function fmtDate(ms){ try { return new Date(ms).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'}); } catch { return ''; } }
+
+async function importFiles(list){
+  const items = [...(list || [])];
+  if(!items.length) return;
+  const results = [];
+  for(const it of items){
+    let r;
+    try {
+      const f = await readItem(it);
+      const t0 = performance.now();
+      const res = await parseAny(f.name, f.bytes, MW.parseFountain);
+      const folderParts = (f.path || '').split('/').slice(0, -1).filter(Boolean);
+      const bn = baseName(f.name);
+      r = {ok: true, name: f.name, path: f.path, folder: folderParts.length ? folderParts[folderParts.length - 1] : '', res, base: bn.base, backup: bn.backup, stamp: bn.stamp, ms: performance.now() - t0,
+           modified: it.lastModified || it.modified || 0};
+    } catch(err){
+      const msg = err.message || String(err);
+      r = {ok: false, name: it.name || '?', error: /zip|xml|screenplay inside/i.test(msg) ? "Can't read this file. It may be damaged or from another app." : msg};
+    }
+    results.push(r);
+  }
+  // duplicates (identical content) and backups
+  const seen = new Map();
+  // the copy to keep: not a timestamp backup, not named "... copy", then the shortest name
+  const rank = r => (r.backup ? 4 : 0) + (/\bcopy( \d+)?$|\(\d+\)$/i.test(r.base) ? 2 : 0);
+  results.filter(r => r.ok).sort((a, b) => rank(a) - rank(b) || a.name.length - b.name.length || a.name.localeCompare(b.name))
+    .forEach(r => { const d = seen.get(r.res.hash); if(d){ r.dupOf = d.name; } else seen.set(r.res.hash, r); });
+  const bases = new Set(results.filter(r => r.ok && !r.backup).map(r => (r.folder + '/' + r.base).toLowerCase()));
+  results.forEach(r => { if(r.ok && r.backup && bases.has((r.folder + '/' + r.base).toLowerCase())) r.hasMaster = true; });
+  // also detect scripts already in the library
+  const libHashes = new Map();
+  try { Object.entries(MW.lib()).forEach(([id, d]) => libHashes.set(hashBlocks((d.blocks || []).map(b => ({t: b.t || 'action', x: b.x || ''}))), d.name)); } catch {}
+  results.forEach(r => { if(r.ok && libHashes.has(r.res.hash)) r.inLibrary = libHashes.get(r.res.hash); });
+
+  const ok = results.filter(r => r.ok);
+  if(results.length === 1 && ok.length === 1 && !ok[0].inLibrary) return commit(ok, {single: true});
+  if(!ok.length){ MW.toast('Could not read ' + results.map(r => r.name + ' (' + r.error + ')').join(', '), 5000); return; }
+  showSheet(results);
+}
+
+function nameFor(r){
+  const t = r.res.title && r.res.title.title ? r.res.title.title.split('\n')[0] : '';
+  return r.base || t || 'Untitled';
+}
+
+function showSheet(results){
+  const m = ensureModal(), list = m.querySelector('.imp-list'), skip = m.querySelector('.imp-skip input'), go = m.querySelector('.imp-go');
+  list.innerHTML = '';
+  const ok = results.filter(r => r.ok);
+  const pages = ok.reduce((s, r) => s + r.res.summary.pages, 0);
+  const groups = new Map();
+  results.forEach(r => { const g = r.folder || ''; if(!groups.has(g)) groups.set(g, []); groups.get(g).push(r); });
+  const skippable = r => r.ok && (r.dupOf || r.inLibrary || (r.backup && r.hasMaster));
+  [...groups.entries()].sort((a, b) => (a[0] ? 1 : 0) - (b[0] ? 1 : 0) || a[0].localeCompare(b[0])).forEach(([g, rs]) => {
+    if(g){ const h = el('div', 'imp-group'); h.append(el('span', 'imp-gname', g), el('span', 'imp-gcount', rs.length + (rs.length > 1 ? ' files' : ' file'))); list.appendChild(h); }
+    rs.sort((a, b) => (a.base || a.name).localeCompare(b.base || b.name) || (a.backup ? 1 : 0) - (b.backup ? 1 : 0) || (b.stamp || '').localeCompare(a.stamp || ''));
+    rs.forEach(r => {
+      const row = el('label', 'imp-row' + (r.ok ? '' : ' bad'));
+      const cb = el('input'); cb.type = 'checkbox'; cb.disabled = !r.ok; cb.checked = r.ok && !skippable(r); r.cb = cb;
+      const main = el('div', 'imp-main');
+      main.append(el('div', 'imp-name', r.ok ? nameFor(r) : r.name));
+      const meta = el('div', 'imp-meta');
+      if(r.ok){
+        const s = r.res.summary;
+        meta.append(el('span', 'imp-fmt', r.res.format));
+        const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+        meta.append(el('span', '', pl(s.pages, 'page')), el('span', '', pl(s.scenes, 'scene')));
+        if(s.characters) meta.append(el('span', '', s.characters + ' speaking'));
+        if(s.runs) meta.append(el('span', '', s.runs + ' styled'));
+        if(s.notes) meta.append(el('span', '', s.notes + (s.notes === 1 ? ' note' : ' notes')));
+      } else meta.append(el('span', 'imp-err', r.error));
+      main.append(meta);
+      const tag = el('span', 'imp-tag');
+      if(r.ok){
+        if(r.inLibrary){ tag.textContent = 'Already in library'; tag.classList.add('dim'); }
+        else if(r.dupOf){ tag.textContent = 'Same as ' + baseName(r.dupOf).base; tag.classList.add('dim'); }
+        else if(r.backup){ tag.textContent = 'Backup · ' + stampDate(r.stamp); tag.classList.add('dim'); }
+        else if(r.res.warnings.length){ tag.textContent = r.res.warnings[0]; }
+      }
+      row.append(cb, main, tag);
+      list.appendChild(row);
+    });
+  });
+  const update = () => {
+    const n = results.filter(r => r.cb && r.cb.checked).length;
+    go.textContent = n ? 'Import ' + n + (n === 1 ? ' script' : ' scripts') : 'Nothing selected';
+    go.disabled = !n;
+  };
+  m.querySelector('.imp-sub').textContent = ok.length + ' of ' + results.length + ' files read · about ' + pages + ' pages' +
+    (results.some(skippable) ? ' · backups and duplicates are unticked' : '');
+  skip.checked = true;
+  skip.onchange = () => { results.forEach(r => { if(r.cb && skippable(r)) r.cb.checked = !skip.checked; }); update(); };
+  list.onchange = update; update();
+  m.querySelector('.imp-h').textContent = results.length === 1 ? 'Import ' + nameFor(results[0]) : 'Bringing in ' + results.length + ' files';
+  go.onclick = () => commit(results.filter(r => r.cb && r.cb.checked));
+  MW.openModal('#impModal');
+}
+
+function toTitle(t){ return {title: t.title || '', credit: t.credit || '', author: t.author || '', source: t.source || '', date: t.date || '', contact: t.contact || ''}; }
+
+function commit(chosen, opts = {}){
+  if(!chosen.length) return;
+  const entries = chosen.map(r => ({name: r.backup ? r.base + ' · ' + stampDate(r.stamp) : nameFor(r), title: toTitle(r.res.title), blocks: r.res.blocks,
+                                    extra: {}, folder: r.folder || '', source: r.res.format}));
+  let ids;
+  try { ids = MW.addToLibrary(entries); }
+  catch(err){ MW.toast(/quota|storage/i.test(String(err && (err.name + err.message))) ? 'Storage full: could not save the imported scripts' : 'Import failed: ' + err.message, 5000); return; }
+  MW.closeModals();
+  const first = ids[0];
+  if(first) MW.openScript(first);
+  if(chosen.length === 1){
+    const s = chosen[0].res.summary;
+    MW.toast('Imported ' + entries[0].name + ' · ' + s.pages + (s.pages === 1 ? ' page, ' : ' pages, ') + s.scenes + (s.scenes === 1 ? ' scene' : ' scenes') + (s.notes ? ', ' + s.notes + ' notes' : ''), 3200);
+  } else MW.toast('Imported ' + chosen.length + ' scripts', 3000);
+  if(MW.renderLib) try { MW.renderLib(); } catch {}
+}
+
+MW.importFiles = importFiles;
+
+// drop files anywhere (the Mac app handles drops natively and only toggles the overlay)
+const isFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+let dragDepth = 0;
+document.addEventListener('dragenter', e => { if(!isFiles(e) || MW.NATIVE) return; dragDepth++; document.body.classList.add('dropping'); });
+document.addEventListener('dragleave', e => { if(!isFiles(e) || MW.NATIVE) return; if(--dragDepth <= 0){ dragDepth = 0; document.body.classList.remove('dropping'); } });
+document.addEventListener('dragover', e => { if(isFiles(e)){ e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+document.addEventListener('drop', e => {
+  if(!isFiles(e)) return;
+  e.preventDefault(); dragDepth = 0; document.body.classList.remove('dropping');
+  if(!MW.NATIVE && e.dataTransfer.files.length) importFiles([...e.dataTransfer.files]);
+});
+const veil = el('div', 'imp-drop'); veil.innerHTML = '<div><label>Drop to import</label><h3>Fade In, Final Draft, Fountain</h3></div>';
+document.body.appendChild(veil);
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,506 @@
+// MOVIE WRITER — native macOS shell
+// A full-bleed WKWebView window whose web UI draws its own glass titlebar.
+import Cocoa
+import WebKit
+import ScreenCaptureKit
+import UniformTypeIdentifiers
+
+let TITLEBAR_H: CGFloat = 52
+
+// MARK: - Web view that lets the glass top bar drag the window
+final class MWWebView: WKWebView {
+    /// Interactive rects inside the top bar (CSS px, top-left origin), reported by the page.
+    var noDragRects: [CGRect] = []
+
+    override func mouseDown(with event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        let y = isFlipped ? p.y : bounds.height - p.y
+        let pt = CGPoint(x: p.x, y: y)
+        if y < TITLEBAR_H && !noDragRects.contains(where: { $0.contains(pt) }) {
+            if event.clickCount == 2 { window?.performZoom(nil); return }
+            window?.performDrag(with: event)
+            return
+        }
+        super.mouseDown(with: event)
+    }
+
+    // Screenplay files dropped anywhere on the window are imported instead of opened as a page.
+    var onDropFiles: (([URL]) -> Void)?
+    private func screenplayURLs(_ info: NSDraggingInfo) -> [URL] {
+        let urls = info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        return urls.filter { u in
+            var dir: ObjCBool = false
+            FileManager.default.fileExists(atPath: u.path, isDirectory: &dir)
+            return dir.boolValue || AppDelegate.importExts.contains(u.pathExtension.lowercased())
+        }
+    }
+    override func draggingEntered(_ info: NSDraggingInfo) -> NSDragOperation {
+        if !screenplayURLs(info).isEmpty { evaluateJavaScript("document.body.classList.add('dropping')"); return .copy }
+        return super.draggingEntered(info)
+    }
+    override func draggingUpdated(_ info: NSDraggingInfo) -> NSDragOperation {
+        if !screenplayURLs(info).isEmpty { return .copy }
+        return super.draggingUpdated(info)
+    }
+    override func draggingExited(_ info: NSDraggingInfo?) {
+        evaluateJavaScript("document.body.classList.remove('dropping')")
+        super.draggingExited(info)
+    }
+    override func performDragOperation(_ info: NSDraggingInfo) -> Bool {
+        let urls = screenplayURLs(info)
+        evaluateJavaScript("document.body.classList.remove('dropping')")
+        if urls.isEmpty { return super.performDragOperation(info) }
+        onDropFiles?(urls)
+        return true
+    }
+}
+
+// MARK: - App
+final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKUIDelegate, WKNavigationDelegate, NSWindowDelegate {
+    let floatingMenu = NSMenu(title: "Floating Tools")
+    var floatingItems: [String:NSMenuItem] = [:]
+    var updateTask: URLSessionDataTask?
+    var window: NSWindow!
+    var web: MWWebView!
+    let support: URL = {
+        let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Movie Writer Studio", isDirectory: true)
+        try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        return u
+    }()
+    var libraryFile: URL { support.appendingPathComponent("library.json") }
+    var savedURLs: [String: String] {
+        get { UserDefaults.standard.dictionary(forKey: "savedURLs") as? [String: String] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "savedURLs") }
+    }
+
+    func applicationDidFinishLaunching(_ n: Notification) {
+        buildMenu()
+
+        let cfg = WKWebViewConfiguration()
+        cfg.websiteDataStore = .default()
+        cfg.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")
+        cfg.preferences.setValue(true, forKey: "developerExtrasEnabled")
+        cfg.preferences.isElementFullscreenEnabled = true
+        let ucc = WKUserContentController()
+        ucc.add(self, name: "mw")
+        // Hand the native library mirror to the page before any script runs.
+        var lib = "null"
+        if let d = try? Data(contentsOf: libraryFile), let s = String(data: d, encoding: .utf8), !s.isEmpty { lib = s }
+        let boot = """
+        window.__MW_NATIVE = true;
+        window.__MW_NATIVE_LIBRARY = \(lib);
+        window.print = function(){ window.webkit.messageHandlers.mw.postMessage({type:'print'}); };
+        """
+        ucc.addUserScript(WKUserScript(source: boot, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        cfg.userContentController = ucc
+
+        let frame = NSRect(x: 0, y: 0, width: 1440, height: 920)
+        window = NSWindow(contentRect: frame,
+                          styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                          backing: .buffered, defer: false)
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.title = "MOVIE WRITER"
+        let tb = NSToolbar(identifier: "mw")
+        tb.showsBaselineSeparator = false
+        window.toolbar = tb
+        window.toolbarStyle = .unified
+        window.backgroundColor = NSColor(srgbRed: 0.02, green: 0.024, blue: 0.031, alpha: 1)
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.minSize = NSSize(width: 820, height: 560)
+        window.isReleasedWhenClosed = false
+        window.delegate = self
+        window.setFrameAutosaveName("MovieWriterMain")
+        if !window.setFrameUsingName("MovieWriterMain") { window.center() }
+
+        web = MWWebView(frame: window.contentView!.bounds, configuration: cfg)
+        web.autoresizingMask = [.width, .height]
+        web.uiDelegate = self
+        web.navigationDelegate = self
+        web.onDropFiles = { [weak self] urls in self?.importURLs(urls) }
+        web.setValue(false, forKey: "drawsBackground")
+        if #available(macOS 13.3, *) { web.isInspectable = true }
+        window.contentView!.addSubview(web)
+
+        let webDir = Bundle.main.resourceURL!.appendingPathComponent("web", isDirectory: true)
+        web.loadFileURL(webDir.appendingPathComponent("index.html"), allowingReadAccessTo: webDir)
+
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
+    func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows f: Bool) -> Bool { window.makeKeyAndOrderFront(nil); return true }
+    func applicationShouldTerminate(_ s: NSApplication) -> NSApplication.TerminateReply {
+        // Flush the current script before quitting.
+        web.evaluateJavaScript("(function(){ if(!window.MW) return null; MW.saveNow && MW.saveNow(); return JSON.stringify(MW.lib()); })()") { res, _ in
+            // Write the library exactly as the page holds it, synchronously, before exiting.
+            if let json = res as? String, json.count > 2, let d = json.data(using: .utf8) {
+                self.pendingLibrary = nil
+                try? d.write(to: self.libraryFile, options: .atomic)
+            } else { self.flushLibrarySync() }
+            NSApp.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
+    // MARK: JS → native
+    func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
+        guard let body = m.body as? [String: Any], let type = body["type"] as? String else { return }
+        switch type {
+        case "floatingState":
+            if let choices = body["choices"] as? [String:Bool] {
+                for (id, entry) in floatingItems { entry.state = choices[id] == true ? .on : .off }
+            }
+        case "floatingMenu":
+            floatingMenu.popUp(positioning:nil, at:NSEvent.mouseLocation, in:nil)
+        case "rects":
+            if let arr = body["rects"] as? [[Double]] {
+                web.noDragRects = arr.compactMap { $0.count == 4 ? CGRect(x: $0[0], y: $0[1], width: $0[2], height: $0[3]) : nil }
+            }
+        case "persist":
+            if let s = body["data"] as? String { persist(s) }
+        case "backupLegacy":
+            if let s = body["data"] as? String {
+                let u = support.appendingPathComponent("library.pre-v2.json")
+                if !FileManager.default.fileExists(atPath: u.path) { try? s.data(using: .utf8)?.write(to: u, options: .atomic) }
+            }
+        case "save":
+            save(name: body["name"] as? String ?? "Untitled", text: body["text"] as? String ?? "",
+                 key: body["key"] as? String, forceDialog: body["saveAs"] as? Bool ?? false)
+        case "print":
+            printPage()
+        case "theme":
+            let paper = body["paper"] as? Bool ?? false
+            window.appearance = NSAppearance(named: paper ? .aqua : .darkAqua)
+            window.backgroundColor = paper ? NSColor(srgbRed: 0.81, green: 0.83, blue: 0.85, alpha: 1) : NSColor(srgbRed: 0.02, green: 0.024, blue: 0.031, alpha: 1)
+        case "glass":
+            let style = (body["style"] as? String) == "frosted" ? "frosted" : "liquid"
+            UserDefaults.standard.set(style, forKey: "glassStyle")
+        case "title":
+            if let t = body["title"] as? String { window.title = t; window.representedURL = nil }
+        default: break
+        }
+    }
+
+    // MARK: Library on disk
+    let ioQueue = DispatchQueue(label: "app.moviewriter.io", qos: .utility)
+    var pendingLibrary: String?
+    func persist(_ json: String) {
+        // Coalesce rapid saves; write atomically off the main thread.
+        let first = pendingLibrary == nil
+        pendingLibrary = json
+        guard first else { return }
+        ioQueue.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            guard let self = self else { return }
+            var data: String?
+            DispatchQueue.main.sync { data = self.pendingLibrary; self.pendingLibrary = nil }
+            guard let d = data?.data(using: .utf8) else { return }
+            do { try d.write(to: self.libraryFile, options: .atomic) }
+            catch { DispatchQueue.main.async { self.js("MW.toast && MW.toast('Could not save to disk: \(error.localizedDescription.replacingOccurrences(of: "'", with: "’"))', 5000)") } }
+            self.dailyBackup(d)
+        }
+    }
+    func dailyBackup(_ d: Data) {
+        let dir = support.appendingPathComponent("Backups", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
+        let today = dir.appendingPathComponent("library-\(f.string(from: Date())).json")
+        try? d.write(to: today, options: .atomic)   // newest state of the day
+        // keep the last 30 days
+        if let all = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) {
+            let backups = all.filter { $0.lastPathComponent.hasPrefix("library-") }.sorted { $0.lastPathComponent > $1.lastPathComponent }
+            backups.dropFirst(30).forEach { try? FileManager.default.removeItem(at: $0) }
+        }
+    }
+    func flushLibrarySync() {
+        guard let json = pendingLibrary, let d = json.data(using: .utf8) else { return }
+        pendingLibrary = nil
+        try? d.write(to: libraryFile, options: .atomic)
+    }
+
+    // MARK: Importing files (double-click, Dock, drag and drop, menus)
+    static let importExts: Set<String> = ["fadein", "fdx", "fountain", "spmd", "highland", "txt", "md", "markdown"]
+    var pageReady = false
+    var pendingImports: [URL] = []
+    var pendingImportRoots: [URL: URL] = [:]
+    func application(_ app: NSApplication, open urls: [URL]) { importURLs(urls) }
+    func importURLs(_ urls: [URL], root: URL? = nil) {
+        // Folders are searched for screenplay files; subfolder names become project folders.
+        var files: [(URL, String)] = []
+        for u in urls {
+            var dir: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: u.path, isDirectory: &dir) else { continue }
+            if dir.boolValue {
+                let base = u.deletingLastPathComponent().path
+                if let e = FileManager.default.enumerator(at: u, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles, .skipsPackageDescendants]) {
+                    for case let f as URL in e where AppDelegate.importExts.contains(f.pathExtension.lowercased()) {
+                        files.append((f, String(f.path.dropFirst(base.count + 1))))
+                    }
+                }
+            } else if AppDelegate.importExts.contains(u.pathExtension.lowercased()) {
+                files.append((u, u.lastPathComponent))
+            }
+        }
+        if files.isEmpty { return }
+        if !pageReady { pendingImports.append(contentsOf: urls); return }
+        var items: [[String: Any]] = []
+        for (f, rel) in files {
+            guard let d = try? Data(contentsOf: f) else { continue }
+            var it: [String: Any] = ["name": f.lastPathComponent, "base64": d.base64EncodedString(), "path": rel]
+            if let attrs = try? FileManager.default.attributesOfItem(atPath: f.path), let m = attrs[.modificationDate] as? Date { it["modified"] = m.timeIntervalSince1970 * 1000 }
+            items.append(it)
+        }
+        guard let json = try? JSONSerialization.data(withJSONObject: items), let s = String(data: json, encoding: .utf8) else { return }
+        window.makeKeyAndOrderFront(nil)
+        js("window.MW && MW.importFiles && MW.importFiles(\(s))")
+    }
+    @objc func importFolder(_ sender: Any?) {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = true
+        panel.prompt = "Import"
+        panel.message = "Choose a folder of scripts. Fade In, Final Draft and Fountain files inside it, and in its subfolders, are imported."
+        panel.beginSheetModal(for: window) { r in if r == .OK { self.importURLs(panel.urls) } }
+    }
+
+    func js(_ s: String) { web.evaluateJavaScript(s, completionHandler: nil) }
+    func toast(_ s: String) {
+        let esc = s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "'", with: "\\'")
+        js("window.MW && MW.toast('\(esc)')")
+    }
+
+    func save(name: String, text: String, key: String?, forceDialog: Bool) {
+        if !forceDialog, let k = key, let path = savedURLs[k] {
+            let url = URL(fileURLWithPath: path)
+            if FileManager.default.fileExists(atPath: url.deletingLastPathComponent().path),
+               (try? text.write(to: url, atomically: true, encoding: .utf8)) != nil {
+                toast("Saved " + url.lastPathComponent); return
+            }
+        }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = name
+        panel.canCreateDirectories = true
+        panel.isExtensionHidden = false
+        let ext = (name as NSString).pathExtension
+        if !ext.isEmpty, let t = UTType(filenameExtension: ext) { panel.allowedContentTypes = [t] }
+        panel.beginSheetModal(for: window) { r in
+            guard r == .OK, let url = panel.url else { return }
+            do {
+                try text.write(to: url, atomically: true, encoding: .utf8)
+                if let k = key { var d = self.savedURLs; d[k] = url.path; self.savedURLs = d }
+                self.toast("Saved " + url.lastPathComponent)
+            } catch { self.toast("Could not save: " + error.localizedDescription) }
+        }
+    }
+
+    func printPage() {
+        let info = NSPrintInfo.shared.copy() as! NSPrintInfo
+        info.paperSize = NSSize(width: 612, height: 792)
+        info.topMargin = 0; info.bottomMargin = 0; info.leftMargin = 0; info.rightMargin = 0
+        info.horizontalPagination = .fit
+        info.verticalPagination = .automatic
+        info.isHorizontallyCentered = false
+        info.isVerticallyCentered = false
+        let op = web.printOperation(with: info)
+        op.showsPrintPanel = true
+        op.showsProgressPanel = true
+        op.view?.frame = web.bounds
+        op.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
+    }
+
+    // MARK: WKUIDelegate — file input, alerts, confirms
+    func webView(_ w: WKWebView, runOpenPanelWith p: WKOpenPanelParameters, initiatedByFrame f: WKFrameInfo, completionHandler done: @escaping ([URL]?) -> Void) {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        panel.message = "Import Fade In, Final Draft or Fountain scripts. Select as many as you like."
+        panel.beginSheetModal(for: window) { r in done(r == .OK ? panel.urls : nil) }
+    }
+    func webView(_ w: WKWebView, runJavaScriptAlertPanelWithMessage msg: String, initiatedByFrame f: WKFrameInfo, completionHandler done: @escaping () -> Void) {
+        let a = NSAlert(); a.messageText = msg; a.addButton(withTitle: "OK")
+        a.beginSheetModal(for: window) { _ in done() }
+    }
+    func webView(_ w: WKWebView, runJavaScriptConfirmPanelWithMessage msg: String, initiatedByFrame f: WKFrameInfo, completionHandler done: @escaping (Bool) -> Void) {
+        let a = NSAlert(); a.messageText = msg
+        a.addButton(withTitle: "OK"); a.addButton(withTitle: "Cancel")
+        if msg.lowercased().contains("delete") { a.alertStyle = .critical; a.buttons[0].hasDestructiveAction = true; a.buttons[0].title = "Delete" }
+        a.beginSheetModal(for: window) { r in done(r == .alertFirstButtonReturn) }
+    }
+    func webView(_ w: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame f: WKFrameInfo, completionHandler done: @escaping (String?) -> Void) {
+        let a = NSAlert(); a.messageText = prompt
+        let tf = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24)); tf.stringValue = defaultText ?? ""
+        a.accessoryView = tf; a.addButton(withTitle: "OK"); a.addButton(withTitle: "Cancel")
+        a.window.initialFirstResponder = tf
+        a.beginSheetModal(for: window) { r in done(r == .alertFirstButtonReturn ? tf.stringValue : nil) }
+    }
+    // Open external links in the default browser, never inside the app.
+    func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler d: @escaping (WKNavigationActionPolicy) -> Void) {
+        if let u = a.request.url, a.navigationType == .linkActivated, u.scheme == "http" || u.scheme == "https" {
+            NSWorkspace.shared.open(u); d(.cancel); return
+        }
+        d(.allow)
+    }
+    func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures f: WKWindowFeatures) -> WKWebView? {
+        if let u = a.request.url { NSWorkspace.shared.open(u) }
+        return nil
+    }
+
+    // MARK: Full screen: hide the traffic-light inset
+    func windowWillEnterFullScreen(_ n: Notification) { js("document.body.classList.add('fullscreen')") }
+    func windowWillExitFullScreen(_ n: Notification) { js("document.body.classList.remove('fullscreen')") }
+
+    // MARK: Menu
+    @objc func runJS(_ sender: NSMenuItem) { if let s = sender.representedObject as? String { js(s); window.makeFirstResponder(web) } }
+
+    func item(_ title: String, _ script: String, _ key: String = "", _ mods: NSEvent.ModifierFlags = [.command]) -> NSMenuItem {
+        let i = NSMenuItem(title: title, action: #selector(runJS(_:)), keyEquivalent: key)
+        i.keyEquivalentModifierMask = mods
+        i.representedObject = script
+        i.target = self
+        return i
+    }
+    /// Runs a command-bar command by label; silently ignored if that feature isn't present.
+    func cmd(_ title: String, _ label: String, _ key: String = "", _ mods: NSEvent.ModifierFlags = [.command]) -> NSMenuItem {
+        let esc = label.replacingOccurrences(of: "'", with: "\\'")
+        return item(title, "window.MW && MW.runCommand && MW.runCommand('\(esc)')", key, mods)
+    }
+
+    func buildMenu() {
+        let main = NSMenu()
+        func top(_ title: String, _ items: [NSMenuItem]) -> NSMenu {
+            let mi = NSMenuItem(); let m = NSMenu(title: title); items.forEach { m.addItem($0) }
+            mi.submenu = m; main.addItem(mi); return m
+        }
+        let app = top("MOVIE WRITER", [
+            NSMenuItem(title: "About MOVIE WRITER", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: ""),
+            .separator(),
+            { let i = NSMenuItem(title:"Check for Updates…", action:#selector(checkForUpdates(_:)), keyEquivalent:""); i.target=self; return i }(),
+            item("Keyboard Reference", "MW.ACTIONS.keys()", "/"),
+            .separator(),
+            NSMenuItem(title: "Hide MOVIE WRITER", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"),
+            NSMenuItem(title: "Quit MOVIE WRITER", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"),
+        ])
+        _ = app
+        _ = top("File", [
+            item("New Script", "MW.ACTIONS.new()", "n"),
+            item("Library…", "MW.ACTIONS.library()", "o"),
+            item("Import Scripts…", "MW.ACTIONS.import()", "o", [.command, .shift]),
+            { let i = NSMenuItem(title: "Import Folder…", action: #selector(importFolder(_:)), keyEquivalent: "o"); i.keyEquivalentModifierMask = [.command, .option, .shift]; i.target = self; return i }(),
+            .separator(),
+            item("Save", "MW.ACTIONS.save()", "s"),
+            item("Save As…", "MW.ACTIONS.save(true)", "s", [.command, .option]),
+            item("Export Final Draft (.fdx)…", "MW.ACTIONS.exportFdx()", "e", [.command, .shift]),
+            .separator(),
+            item("Title Page…", "MW.ACTIONS.titlepage()"),
+            item("Print / Export PDF…", "MW.ACTIONS.print()", "p"),
+        ])
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(item("Undo", "MW.doUndo()", "z"))
+        edit.addItem(item("Redo", "MW.doRedo()", "z", [.command, .shift]))
+        edit.addItem(.separator())
+        edit.addItem(NSMenuItem(title: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x"))
+        edit.addItem(NSMenuItem(title: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c"))
+        edit.addItem(NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v"))
+        let pp = NSMenuItem(title: "Paste and Match Style", action: #selector(NSTextView.pasteAsPlainText(_:)), keyEquivalent: "v"); pp.keyEquivalentModifierMask = [.command, .option, .shift]
+        edit.addItem(pp)
+        edit.addItem(NSMenuItem(title: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
+        edit.addItem(.separator())
+        edit.addItem(cmd("Find & Replace…", "Find & replace"))
+        let emi = NSMenuItem(); emi.submenu = edit; main.addItem(emi)
+
+        _ = top("Format", [
+            item("Bold", "MW.ACTIONS.bold && MW.ACTIONS.bold()", "b"),
+            item("Italic", "MW.ACTIONS.italic && MW.ACTIONS.italic()", "i"),
+            item("Underline", "MW.ACTIONS.underline && MW.ACTIONS.underline()", "u"),
+            item("Strikethrough", "MW.ACTIONS.strike && MW.ACTIONS.strike()", "x", [.command, .shift]),
+        ])
+        _ = top("Script", [
+            item("Scene Heading", "MW.runCommand('Element: Scene Heading')", "1"),
+            item("Action", "MW.runCommand('Element: Action')", "2"),
+            item("Character", "MW.runCommand('Element: Character')", "3"),
+            item("Parenthetical", "MW.runCommand('Element: Parenthetical')", "4"),
+            item("Dialogue", "MW.runCommand('Element: Dialogue')", "5"),
+            item("Transition", "MW.runCommand('Element: Transition')", "6"),
+            item("Shot", "MW.runCommand('Element: Shot')", "7"),
+        ])
+        let view = top("View", [
+            item("Command Bar", "MW.ACTIONS.palette()", "k"),
+            .separator(),
+            item("Focus Mode", "MW.ACTIONS.focus()", "f", [.command, .shift]),
+            item("Paper / Night", "MW.ACTIONS.theme()", "d", [.command, .shift]),
+            item("Liquid Glass / Frosted", "MW.ACTIONS.glass()", "g", [.command, .shift]),
+            item("Spotlight Current Line", "MW.ACTIONS.dim()"),
+            item("Typewriter Scrolling", "MW.ACTIONS.typewriter()"),
+            item("Scene Numbers", "MW.ACTIONS.numbers()"),
+            .separator(),
+        ])
+        for (id, title) in [("visible","Show Floating Tools"), ("goal","Daily Progress"), ("note","Margin Note"), ("proof","Page Proof"), ("read","Table Read")] {
+            let entry = item(title, "MW.floatingTools.toggle('\(id)')")
+            floatingMenu.addItem(entry)
+            floatingItems[id] = entry
+            if id == "visible" { floatingMenu.addItem(.separator()) }
+        }
+        let floatingEntry = NSMenuItem(title:"Floating Tools", action:nil, keyEquivalent:"")
+        floatingEntry.submenu = floatingMenu
+        view.addItem(floatingEntry)
+        view.addItem(.separator())
+        view.addItem(NSMenuItem(title: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f"))
+        view.items.last!.keyEquivalentModifierMask = [.command, .control]
+        // Feature commands appended at launch once the page reports them.
+        let tools = top("Tools", [])
+        toolsMenu = tools
+
+        let win = top("Window", [
+            NSMenuItem(title: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m"),
+            NSMenuItem(title: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: ""),
+        ])
+        NSApp.windowsMenu = win
+        NSApp.mainMenu = main
+    }
+    var toolsMenu: NSMenu!
+
+    func webView(_ w: WKWebView, didFinish nav: WKNavigation!) {
+        pageReady = true
+        let args=CommandLine.arguments
+        if let index=args.firstIndex(of:"--open-script"),args.indices.contains(index+1) {
+            w.callAsyncJavaScript("const hit=Object.entries(MW.lib()).find(([,d]) => d.name===name); if(hit){ MW.openScript(hit[0]); if(first) requestAnimationFrame(() => {const b=MW.blocks().find(MW.isSceneHeading); if(b) MW.jumpTo(b);}); }",arguments:["name":args[index+1],"first":args.contains("--first-scene")],in:nil,in:.page,completionHandler:nil)
+        }
+        if #available(macOS 14.4,*),let i=args.firstIndex(of:"--capture-window"),args.indices.contains(i+1) {
+            Task { @MainActor in
+                do {
+                    try await Task.sleep(nanoseconds:2_500_000_000)
+                    let own=try await SCShareableContent.currentProcess
+                    guard let win=own.windows.first(where:{Int($0.windowID)==self.window.windowNumber}) else{return}
+                    let cfg=SCStreamConfiguration()
+                    cfg.width=Int(win.frame.width*self.window.backingScaleFactor)
+                    cfg.height=Int(win.frame.height*self.window.backingScaleFactor)
+                    cfg.showsCursor=false;cfg.ignoreShadowsSingleWindow=true
+                    let image=try await SCScreenshotManager.captureImage(contentFilter:SCContentFilter(desktopIndependentWindow:win),configuration:cfg)
+                    try NSBitmapImageRep(cgImage:image).representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:args[i+1]))
+                } catch { NSLog("Window capture failed %@",error.localizedDescription) }
+            }
+        }
+        if !pendingImports.isEmpty { let p = pendingImports; pendingImports = []; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.importURLs(p) } }
+        // Mirror the page's feature commands into the native Tools menu.
+        w.evaluateJavaScript("window.MW && MW.commandList ? JSON.stringify(MW.commandList()) : '[]'") { res, _ in
+            guard let s = res as? String, let d = s.data(using: .utf8),
+                  let arr = try? JSONSerialization.jsonObject(with: d) as? [[String: String]] else { return }
+            self.toolsMenu.removeAllItems()
+            var lastGroup = ""
+            for c in arr {
+                let g = c["group"] ?? "", label = c["label"] ?? ""
+                if ["File", "View", "Elements", "Commands", "Format"].contains(g) { continue }
+                if !lastGroup.isEmpty && g != lastGroup { self.toolsMenu.addItem(.separator()) }
+                lastGroup = g
+                self.toolsMenu.addItem(self.cmd(label, label)) // shortcuts stay handled by the page
+            }
+            if self.toolsMenu.items.isEmpty { self.toolsMenu.addItem(NSMenuItem(title: "No tools installed", action: nil, keyEquivalent: "")) }
+        }
+    }
+}
+
+let app = NSApplication.shared
+let delegate = AppDelegate()
+app.delegate = delegate
+app.setActivationPolicy(.regular)
+app.run()

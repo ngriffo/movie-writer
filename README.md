@@ -1,18 +1,22 @@
 # Movie Writer
 
-Movie Writer is a native macOS screenplay editor for Apple Silicon. Open a recent script, jump between rooms in the scene navigator, edit dialogue and title pages, and review the printed pages before exporting a PDF.
+Movie Writer is a screenwriting app for Apple Silicon Macs running macOS 13 or later. It uses AppKit and WebKit. Write and paginate a screenplay, navigate by room, organize scenes on the board, annotate lines, run a table read, and export Fountain, FDX, or PDF.
 
 ## Install
 
-Download the Movie Writer disk image from the repository’s Releases tab. Open the image and drag Movie Writer into Applications. Version 1.1, build 33 is ad-hoc signed and has not been notarized by Apple.
+[Download the latest release](https://github.com/ngriffo/movie-writer/releases/latest). Open the disk image and drag Movie Writer to Applications. This build is ad-hoc signed and has not been notarized by Apple.
+
+From version 1.2 onward, choose **Movie Writer → Check for Updates…** to check GitHub for a newer stable version and download its installer.
+
+## Upgrading from 1.1
+
+Version 1.2 uses its own library in Application Support. Keep your 1.1 app under a different name if you need to open older .moviewriter documents. Import your original Fade In, Final Draft, or Fountain files into 1.2. The Classic source is available in the Classic directory.
 
 ## Build
 
-On an Apple Silicon Mac with the Xcode Command Line Tools and a macOS SDK supporting ScreenCaptureKit's macOS 14.4 APIs, run:
+On an Apple Silicon Mac with Xcode Command Line Tools and a macOS SDK supporting ScreenCaptureKit’s 14.4 APIs, run the following commands.
 
 ```sh
-./build.sh
-open "build/Movie Writer.app"
+./mac/build.sh
+open "dist/MOVIE WRITER.app"
 ```
-
-The app stores working copies and revision-specific page layouts under the current user’s Application Support folder. The bundled starter screenplay is *The Quiet Hours*. Font license notices are in the Notices directory.

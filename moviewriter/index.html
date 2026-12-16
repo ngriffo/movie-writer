@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOVIE WRITER</title>
+<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="features/pagination.css">
+<link rel="stylesheet" href="features/board.css">
+<link rel="stylesheet" href="features/production.css">
+<link rel="stylesheet" href="features/writersroom.css">
+<link rel="stylesheet" href="features/insights.css">
+<link rel="stylesheet" href="features/polish.css">
+<link rel="stylesheet" href="features/importer.css">
+</head>
+<body>
+<div class="atmos" aria-hidden="true"></div>
+
+<!-- ============ TOP HUD ============ -->
+<header class="hud top glass">
+  <div class="brand">
+    <span class="wm"><span class="wm-a">MOVIE</span><span class="wm-b">Writer</span></span>
+  </div>
+  <span class="sep"></span>
+  <input class="doc-name" id="docName" spellcheck="false" title="Script name" aria-label="Script name">
+  <span class="status" id="saved"><i></i><em>Saved</em></span>
+  <div class="spacer"></div>
+  <nav class="tools">
+    <button class="ico" data-act="library" title="Scripts  ⌘O"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="12" height="16" rx="1.5"/><path d="M8 20.5h10.5a1.5 1.5 0 0 0 1.5-1.5V7"/><path d="M7 8h6M7 11h6M7 14h4"/></svg></button>
+    <button class="ico" data-act="import" title="Import Fountain, FDX or FadeIn"><svg viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4 15.5v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></button>
+    <button class="ico" data-act="save" title="Save .fountain  ⌘S"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15.5v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></button>
+    <button class="ico" data-act="print" title="Print / PDF  ⌘P"><svg viewBox="0 0 24 24"><path d="M7 8V3.5h10V8"/><rect x="3.5" y="8" width="17" height="8.5" rx="2"/><path d="M7 13.5h10v7H7z"/></svg></button>
+    <span class="sep"></span>
+    <button class="ico" data-act="focus" data-opt="focus" title="Focus  ⌘⇧F"><svg viewBox="0 0 24 24"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></svg></button>
+    <button class="ico" data-act="theme" data-opt="paper" title="Paper / Night  ⌘⇧D"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" class="fill"/></svg></button>
+    <button class="cmdk" data-act="palette" title="Command bar"><span>Command</span><kbd>⌘K</kbd></button>
+  </nav>
+</header>
+
+<!-- ============ LEFT RAIL ============ -->
+<aside class="hud rail glass">
+  <div class="seg tabs">
+    <button class="on" data-tab="scenes">Scenes</button>
+    <button data-tab="chars">Cast</button>
+    <i class="seg-glider"></i>
+  </div>
+  <div class="panel" id="scenesPanel"></div>
+  <div class="panel" id="charsPanel" hidden></div>
+  <div class="stats">
+    <div><label>Pages</label><b id="stPages">0</b></div>
+    <div><label>Runtime</label><b id="stRun">0m</b></div>
+    <div><label>Scenes</label><b id="stScenes">0</b></div>
+    <div><label>Words</label><b id="stWords">0</b></div>
+  </div>
+</aside>
+
+<!-- ============ CANVAS ============ -->
+<main id="main">
+  <div class="desk" id="desk">
+    <div class="sheet titlepage" id="titlePage" title="Edit title page"></div>
+    <div class="sheet script" id="scriptSheet">
+      <div id="pageLayer"></div>
+      <div id="editor" contenteditable="true" spellcheck="true"></div>
+    </div>
+  </div>
+</main>
+
+<!-- ============ ELEMENT DOCK ============ -->
+<footer class="hud dock glass" id="dock">
+  <div class="chips" id="chips"></div>
+  <span class="sep"></span>
+  <div class="readout">
+    <span><label>PG</label><b id="ftPage">1</b><s>/</s><b id="ftPages">1</b></span>
+    <span><label>SC</label><b id="ftScene">–</b></span>
+  </div>
+  <span id="ftType" hidden></span>
+</footer>
+
+<div id="sugg"></div>
+<div id="toast"></div>
+<input type="file" id="fileIn" accept=".fountain,.txt,.fdx,.fadein,.spmd,.md" hidden multiple>
+
+<!-- ============ COMMAND BAR ============ -->
+<div class="modal-bg" id="palModal"><div class="palette glass">
+  <div class="pal-in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="palIn" placeholder="Type a command or jump to a scene…" autocomplete="off" spellcheck="false"></div>
+  <div class="pal-list" id="palList"></div>
+  <div class="pal-foot"><span><kbd>↑↓</kbd> navigate</span><span><kbd>↵</kbd> run</span><span><kbd>esc</kbd> close</span></div>
+</div></div>
+
+<!-- ============ TITLE PAGE ============ -->
+<div class="modal-bg" id="tpModal"><div class="modal glass">
+  <div class="m-head"><label>Title page</label><h2>Front matter</h2></div>
+  <div class="field"><label>Title</label><input id="tpTitle"></div>
+  <div class="grid2">
+    <div class="field"><label>Credit</label><input id="tpCredit" placeholder="Written by"></div>
+    <div class="field"><label>Author(s)</label><input id="tpAuthor"></div>
+  </div>
+  <div class="field"><label>Source</label><input id="tpSource" placeholder="Based on…"></div>
+  <div class="grid2">
+    <div class="field"><label>Draft / date</label><textarea id="tpDate" placeholder="First Draft&#10;December 15, 2026"></textarea></div>
+    <div class="field"><label>Contact</label><textarea id="tpContact"></textarea></div>
+  </div>
+  <div class="row"><button class="btn" data-close>Cancel</button><button class="btn primary" id="tpSave">Save</button></div>
+</div></div>
+
+<!-- ============ LIBRARY ============ -->
+<div class="modal-bg" id="libModal"><div class="modal glass wide">
+  <div class="m-head"><label>Library</label><h2>Your scripts</h2></div>
+  <div id="libList"></div>
+  <div class="row"><button class="btn" data-act="import">Import file…</button><span class="spacer"></span><button class="btn" data-close>Close</button><button class="btn primary" data-act="new">New script</button></div>
+</div></div>
+
+<!-- ============ KEYS ============ -->
+<div class="modal-bg" id="keysModal"><div class="modal glass wide">
+  <div class="m-head"><label>Reference</label><h2>Keyboard</h2></div>
+  <div class="keys">
+    <kbd>Enter</kbd><span>Next logical element. Character → Dialogue → Action</span>
+    <kbd>Enter on empty</kbd><span>Action ↔ Scene Heading. Anything else → Action</span>
+    <kbd>Tab / ⇧Tab</kbd><span>Cycle: Action → Character → Transition → Scene. Dialogue ↔ Parenthetical</span>
+    <kbd>(</kbd><span>On an empty dialogue line, starts a parenthetical</span>
+    <kbd>⌘1 – ⌘7</kbd><span>Scene, Action, Character, Parenthetical, Dialogue, Transition, Shot</span>
+    <kbd>int. / ext.</kbd><span>Typing a slugline on an action line makes it a Scene Heading</span>
+    <kbd>↑ ↓ Tab ↵</kbd><span>Autocomplete characters, locations, times, transitions</span>
+    <kbd>⌘K</kbd><span>Command bar. Every action, every scene</span>
+    <kbd>⌘Z / ⌘⇧Z</kbd><span>Undo / redo</span>
+    <kbd>⌘S</kbd><span>Save .fountain to disk. Autosave is always on</span>
+    <kbd>⌘O</kbd><span>Library</span>
+    <kbd>⌘P</kbd><span>Print or PDF</span>
+    <kbd>⌘⇧F</kbd><span>Focus mode</span>
+    <kbd>⌘⇧D</kbd><span>Paper / Night</span>
+  </div>
+  <div class="row"><span class="spacer"></span><button class="btn primary" data-close>Done</button></div>
+</div></div>
+
+<script src="core.js"></script>
+<script src="features/pagination.js"></script>
+<script src="features/board.js"></script>
+<script src="features/production.js"></script>
+<script src="features/writersroom.js"></script>
+<script src="features/insights.js"></script>
+<script src="features/polish.js"></script>
+<script src="features/importer.js"></script>
+<script src="features/floating.js"></script>
+<script>MW.boot();</script>
+</body>
+</html>
