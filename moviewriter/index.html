@@ -111,7 +111,7 @@
 
 <div id="sugg"></div>
 <div id="toast"></div>
-<input type="file" id="fileIn" accept=".moviewriter,.fountain,.txt,.fdx,.fadein,.spmd,.md" hidden multiple>
+<input type="file" id="fileIn" accept=".fdx,.fadein,.fountain,.highland,.moviewriter,.txt,.spmd,.md" hidden multiple>
 
 <!-- ============ COMMAND BAR ============ -->
 <div class="modal-bg" id="palModal"><div class="palette glass">
@@ -131,18 +131,19 @@
 <div class="modal-bg" id="keysModal"><div class="modal glass wide">
   <div class="m-head"><label>Reference</label><h2>Keyboard</h2></div>
   <div class="keys">
-    <kbd>Enter</kbd><span>Next logical element. Character → Dialogue → Action</span>
-    <kbd>Enter on empty</kbd><span>Action ↔ Scene Heading. Anything else → Action</span>
-    <kbd>Tab / ⇧Tab</kbd><span>Cycle: Action → Character → Transition → Scene. Dialogue ↔ Parenthetical</span>
+    <kbd>Enter</kbd><span>Next element, as in Final Draft: Scene Heading → Action, Character → Dialogue → Character, Parenthetical → Dialogue</span>
+    <kbd>Enter on empty</kbd><span>Empty Character → Action. Empty Action → Scene Heading</span>
+    <kbd>Tab</kbd><span>Action → Character. After a character name → Parenthetical. Empty Character → Transition. Dialogue ↔ Parenthetical</span>
     <kbd>(</kbd><span>On an empty dialogue line, starts a parenthetical</span>
     <kbd>⌘1 – ⌘7</kbd><span>Scene, Action, Character, Parenthetical, Dialogue, Transition, Shot</span>
     <kbd>int. / ext.</kbd><span>Typing a slugline on an action line makes it a Scene Heading</span>
     <kbd>↑ ↓ Tab ↵</kbd><span>Autocomplete characters, locations, times, transitions</span>
     <kbd>⌘K</kbd><span>Command bar. Every action, every scene</span>
     <kbd>⌘Z / ⌘⇧Z</kbd><span>Undo / redo</span>
-    <kbd>⌘S</kbd><span>Save .fountain to disk. Autosave is always on</span>
-    <kbd>⌘O</kbd><span>Library</span>
-    <kbd>⌘P</kbd><span>Print or PDF</span>
+    <kbd>⌘S</kbd><span>Save. Scripts also save automatically in this browser</span>
+    <kbd>⌘O</kbd><span>Open a Final Draft, Fade In or Fountain file</span>
+    <kbd>⌘P</kbd><span>Print. For a PDF choose File → Export PDF…</span>
+    <kbd>⌘F</kbd><span>Find and replace</span>
     <kbd>⌘⇧F</kbd><span>Focus mode</span>
     <kbd>⌘⇧D</kbd><span>Paper / Night</span>
   </div>
@@ -154,7 +155,7 @@
   <h1 id="welcome-name"><span class="welcome-wordmark" role="img" aria-label="Movie Writer"></span></h1>
   <p>screenplay software. write the movie.</p>
   <ul><li><strong>type</strong>: auto-formatting</li><li><strong>Insights</strong>: see your pacing, who's on screen and when</li><li><strong>Board</strong>: move scenes like cards</li></ul>
-  <footer><button class="btn primary" value="sample" autofocus>see sample</button><button class="btn" value="blank">start writing</button></footer>
+  <footer><button class="btn primary" value="sample" autofocus>see sample</button><button class="btn" value="blank">start writing</button><button class="btn" value="open" title="Final Draft (.fdx), Fade In (.fadein) or Fountain (.fountain). You can also drop a file anywhere.">open a Final Draft file</button></footer>
 </dialog>
 <script src="core.js"></script>
 <script src="features/pagination.js"></script>

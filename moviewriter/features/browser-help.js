@@ -25,7 +25,7 @@
     <h3>Explore the draft</h3><div class="actions" data-group="views"></div>
     <p>Insights measures scenes and dialogue. Double-click a scene heading on the Board to open it. Table Read uses your browser’s voices or follows the text silently.</p>
     <h3>Save and export</h3><div class="actions" data-group="exports"></div>
-    <p>Press ⌘S on Mac or Ctrl+S on Windows to save a Movie Writer project. Use Final Draft or Fountain to share with another writing app.</p>
+    <p>Scripts save automatically; ⌘S on Mac or Ctrl+S on Windows confirms it. To send a script, choose File → Save as Final Draft (.fdx) or File → Export PDF.</p>
     <section data-cowrite><h3>Write together</h3><div class="actions" data-group="pair"></div>
     <p>On the same Wi-Fi, choose Invite a writer and send the invitation privately. Your partner chooses Join a writer and sends an answer back. Both of you will have a copy of the project.</p></section>
     <h3>More tools</h3><div class="actions" data-group="tools"></div>
@@ -33,9 +33,9 @@
   document.body.append(dialog);
   const actions = new Map([['close', () => {}]]);
   const groups = {
-    scripts: [['Library', mw.ACTIONS.library], ['New script', mw.ACTIONS.new], ['Import file…', mw.ACTIONS.import],
+    scripts: [['Library', mw.ACTIONS.library], ['New script', mw.ACTIONS.new], ['Open a file…', mw.ACTIONS.import],
       ['Open PENETRATION', () => {
-        mw.showSample(true);
+        mw.showSample();
       }]],
     views: [['Insights', mw.ACTIONS.insights], ['Scene Board', () => mw.board.open('cards')], ['Table Read', () => mw.insights.read()]],
     exports: [['Save project', () => mw.saveProject(true)], ['Fountain', mw.ACTIONS.exportFountain], ['Final Draft', mw.ACTIONS.exportFdx], ['Print / PDF', mw.ACTIONS.print]],
