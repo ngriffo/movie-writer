@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "insights-export-20261216c";
+const revision = "pdf-backup-20261216d";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
@@ -15,6 +15,7 @@ const assets = [
   "/features/browser-menus.js",
   "/features/browser-pdf.css",
   "/features/browser-pdf.js",
+  "/features/pdf-export.js",
   "/features/cowrite.js",
   "/features/demo-script.js",
   "/features/document-views.css",
