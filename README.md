@@ -2,6 +2,10 @@
 
 Movie Writer is a screenwriting app for Apple Silicon Macs running macOS 13 or later. It uses AppKit and WebKit. Write and paginate a screenplay, navigate by room, organize scenes on the board, annotate lines, run a table read, and export Fountain, FDX, or PDF.
 
+![The Insights dashboard with the scene-length timeline, dialogue share and character presence across the full draft](docs/images/insights.png)
+
+**Insights.** The upper chart shows how long each scene runs on the page. The rows below show where Luke, Han, Threepio and the other characters appear throughout the draft.
+
 ![Movie Writer’s scene board showing the opening scenes of Star Wars as cards with locations, characters and page numbers](docs/images/board.png)
 
 **Scene Board.** Scan the full draft by location and cast. Double-click a card to jump straight into that scene.
@@ -9,10 +13,6 @@ Movie Writer is a screenwriting app for Apple Silicon Macs running macOS 13 or l
 ![Detail of the writing window with scene 94 selected in the navigator and Ben and Han’s dialogue on the screenplay page](docs/images/dialogue-detail.png)
 
 **Writing view.** Scene 94 is selected in the navigator. The surrounding entries show where the Millennium Falcon cockpit scene sits in the sequence.
-
-![The Insights dashboard with the scene-length timeline, dialogue share and character presence across the full draft](docs/images/insights.png)
-
-**Insights.** The upper chart shows how long each scene runs on the page. The rows below show where Luke, Han, Threepio and the other characters appear throughout the draft.
 
 All three views use the same import of George Lucas’s *Star Wars: A New Hope* (1977). Movie Writer indexed 478 scene headings in this transcription. [Full-window title page and navigator](docs/images/movie-writer-editor.png) · [Screenplay source](https://thechristianjedi.com/a-new-hope-script/)
 
