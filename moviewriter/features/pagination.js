@@ -24,11 +24,12 @@ const CONTD_RE = /\(\s*CONT['’]?D\s*\)|\(\s*CONTINUING\s*\)/i;
      sentences  break dialogue and action only at sentence ends
      hang       (MORE) sits below the last body row and the continued cue above the first,
                 so neither costs a body row (Fade In); otherwise both take a row (Final Draft)
-     parens     'outside': a parenthetical's brackets sit outside its margins (Fade In) */
+     parens     'outside': a parenthetical's brackets sit outside its margins (Fade In)
+     more/contd text at a dialogue break ('' = none; Final Draft's More and Continueds) */
 const FD13 = {app:'Final Draft', lines:54,
   width:{scene:60, action:60, shot:60, transition:16, character:37, parenthetical:25, dialogue:35},
   space:{scene:2, action:1, shot:1, transition:1, character:1, parenthetical:0, dialogue:0},
-  sentences:true, hang:false, parens:'inside'};
+  sentences:true, hang:false, parens:'inside', more:'(MORE)', contd:"(CONT'D)"};
 function pageLayout(){
   const L = MW.state && MW.state.extra && MW.state.extra.layout;
   if(!L || typeof L !== 'object') return FD13;
@@ -38,7 +39,8 @@ function pageLayout(){
     width[t] = n(L.width && L.width[t], FD13.width[t], 8, 120);
     space[t] = n(L.space && L.space[t], FD13.space[t], 0, 6);
   }
-  return {app: L.app || 'Final Draft', lines: n(L.lines, FD13.lines, 20, 120), width, space, sentences: L.sentences !== false, hang: !!L.hang, parens: L.parens === 'outside' ? 'outside' : 'inside'};
+  return {app: L.app || 'Final Draft', lines: n(L.lines, FD13.lines, 20, 120), width, space, sentences: L.sentences !== false, hang: !!L.hang, parens: L.parens === 'outside' ? 'outside' : 'inside',
+    more: typeof L.more === 'string' ? L.more.slice(0, 40) : FD13.more, contd: typeof L.contd === 'string' ? L.contd.slice(0, 40) : FD13.contd};
 }
 let P = FD13;
 const widthOf = t => P.width[t] || P.width.action;
@@ -170,7 +172,7 @@ function flowLayout(bl,opts = {}){
   const putLines = it => it.lines.forEach((ln, k) => put(it.t, ln, it.b, it.total ? (it.off + k) / it.total : 0));
   const nonEmpty = k => { while(k < els.length && !els[k].x.trim()) k++; return k; };
   // rows a dialogue break costs: the (MORE) line and the repeated cue, unless they hang in the margins
-  const breakCost = P.hang ? 0 : 1;
+  const breakCost = P.hang || !P.more ? 0 : 1;
 
   function groupItems(i){
     const items = []; let j = i + 1, blank = 0;
@@ -261,10 +263,10 @@ function flowLayout(bl,opts = {}){
       if(plan){
         y += s; put('character', cueText, cueB, 0);
         plan.now.forEach(putLines);
-        put('more', '(MORE)', null);
+        if(P.more) put('more', P.more, null);
         const nx = plan.later[0];
         newPage({b: nx.b, frac: nx.total ? nx.off / nx.total : 0});
-        items = plan.later; cueText = CONTD_RE.test(cueText) ? cueText : cueText + " (CONT'D)"; cueB = null; sp = 0;
+        items = plan.later; cueText = !P.contd || CONTD_RE.test(cueText) || cueText.includes(P.contd) ? cueText : cueText + ' ' + P.contd; cueB = null; sp = 0;
         if(P.hang) y = -1; // the continued cue sits above the first body row
         continue;
       }
