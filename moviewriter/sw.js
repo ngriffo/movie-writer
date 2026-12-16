@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "table-read-practice-20261216a";
+const revision = "welcome-one-line-20261216b";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
