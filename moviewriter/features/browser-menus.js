@@ -40,7 +40,7 @@
       ['Workspace Settings…',()=>mw.workspaceSettings.open()],act('Search Commands…','palette'),
       ['Separate Writing Pages',()=>mw.writingPages.choose(!mw.state.opts.writingPages)],...group('view')],
     Tools: () => mw.commandList().map(c=>command(c.label)),
-    Help: () => [['Movie Writer Help',()=>document.getElementById('browser-help').click()],act('Keyboard Shortcuts','keys'),
+    Help: () => [['Movie Writer Help',()=>document.getElementById('browser-help').click()],['Send Feedback…',()=>{const ua=navigator.userAgent,br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'Browser',os=/Mac/.test(ua)?'Mac':/Win/.test(ua)?'Windows':/iPhone|iPad/.test(ua)?'iOS':/Android/.test(ua)?'Android':'Other';const body='What happened, or what would make Movie Writer better?\n\n\n\n---\n'+br+' on '+os+' · '+(mw.pages||'?')+' pages · Movie Writer web';location.href='mailto:nicholasgriffo@icloud.com?subject='+encodeURIComponent('Movie Writer feedback')+'&body='+encodeURIComponent(body);}],act('Keyboard Shortcuts','keys'),
       ['Watch the walkthrough',()=>window.open('/watch','_blank','noopener')]]
   };
   function close(restore=false){
