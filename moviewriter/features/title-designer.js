@@ -76,7 +76,10 @@
       if(!key && /^(?:first|second|third|final|revised|shooting) draft\b/i.test(text))key='draft';
       if(!key && /@/.test(text))key='contact';
       if(['contact','date','draft','wga','copyright'].includes(key))footer=true;
-      const side=footer?(b.column==='right'||b.align==='right'?'right':'left'):'paragraphs';
+      // contact (and WGA number) bottom left, draft and date bottom right, as on a Final Draft title page
+      const fixed=({contact:'left',wga:'left',date:'right',draft:'right'})[key];
+      const side=footer?(fixed||(b.column==='right'||b.align==='right'?'right':'left')):'paragraphs';
+      if(fixed)b.align=fixed;
       b.field=key||(footer?'contact':undefined);
       if(!result[side].length || footer&&b.before>48)b.before=0;
       result[side].push(b);
