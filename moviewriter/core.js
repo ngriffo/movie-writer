@@ -834,9 +834,87 @@ function fdxImagePlacements(){
   }
   return placements;
 }
-function toFdx(arr, title = {}, locks = [], placements = new Map(), revisionSets = null){
+/* Final Draft 13's own settings, as in a file it wrote (element formatting, page, header, (MORE)/(CONT'D), scene numbers,
+   SmartType lists, revision colors). Two changes so Final Draft lays the script out the way Movie Writer prints it:
+   bold scene headings and two blank lines before a shot. A script that came from Final Draft keeps its own settings. */
+const FD_FONT = (style='', font='Courier Final Draft', size='12', color='#000000000000') => '<FontSpec AdornmentStyle="0" Background="#FFFFFFFFFFFF" Color="'+color+'" Font="'+font+'" RevisionID="0" Size="'+size+'" Style="'+style+'"/>';
+// type, style, font, size, color, alignment, first indent, left, right, space before, new page, paginate as, return key, shortcut, Windows shortcut, outline can hide, outline level
+const FD_ELEMENTS = [
+  ['General','','Courier Final Draft','12','#000000000000','Left','0.00','1.50','7.50','0','No','General','General','0','0','No','1'],
+  ['Scene Heading','Bold+AllCaps','Courier Final Draft','12','#000000000000','Left','0.00','1.50','7.50','24','No','Scene Heading','Action','1','1','No','2'],
+  ['Action','','Courier Final Draft','12','#000000000000','Left','0.00','1.50','7.50','12','No','Action','Action','2','2','No','1'],
+  ['Character','AllCaps','Courier Final Draft','12','#000000000000','Left','0.00','3.50','7.25','12','No','Character','Dialogue','3','3','No','1'],
+  ['Parenthetical','','Courier Final Draft','12','#000000000000','Left','-0.10','3.00','5.50','0','No','Parenthetical','Dialogue','4','4','No','1'],
+  ['Dialogue','','Courier Final Draft','12','#000000000000','Left','0.00','2.50','6.00','0','No','Dialogue','Action','5','5','No','1'],
+  ['Transition','AllCaps','Courier Final Draft','12','#000000000000','Right','0.00','5.50','7.10','12','No','Transition','Scene Heading','6','6','No','1'],
+  ['Shot','AllCaps','Courier Final Draft','12','#000000000000','Left','0.00','1.50','7.50','24','No','Scene Heading','Action','7','7','No','1'],
+  ['Cast List','AllCaps','Courier Final Draft','12','#000000000000','Left','0.00','1.50','7.50','0','No','Action','Action','8','8','No','1'],
+  ['New Act','Bold+Underline+AllCaps','Courier Final Draft','12','#000000000000','Center','0.00','1.00','7.50','12','Yes','Scene Heading','Scene Heading','9','9','No','6'],
+  ['Sequence','Bold+Underline+AllCaps','Courier Final Draft','12','#000000000000','Left','0.00','1.25','7.50','24','No','Scene Heading','Scene Heading','Ctrl+8','Shift+8','No','4'],
+  ['End of Act','Bold+Underline+AllCaps','Courier Final Draft','12','#000000000000','Center','0.00','1.00','7.50','24','No','Character','New Act','Ctrl+9','Shift+9','No','6'],
+  ['Summary','HiddenText','Arial','12','#87878F8FE0E0','Left','0.00','0.88','7.50','12','No','Outline Body','Summary','Ctrl+0','Shift+0','Yes','0'],
+  ['Outline 1','Bold+HiddenText','Arial','16','#87878F8FE0E0','Left','0.00','0.88','7.50','16','No','Outline','Summary','Ctrl+1','Shift+1','Yes','7'],
+  ['Outline 2','Bold+HiddenText','Arial','14','#87878F8FE0E0','Left','0.00','1.12','7.50','14','No','Outline','Summary','Ctrl+2','Shift+2','Yes','5'],
+  ['Outline 3','Bold+HiddenText','Arial','12','#87878F8FE0E0','Left','0.00','1.38','7.50','12','No','Outline','Summary','Ctrl+3','Shift+3','Yes','3'],
+  ['Note','Italic+HiddenText','Arial','12','#87878F8FE0E0','Left','0.00','1.62','7.50','12','No','Outline','Summary','Ctrl+4','Shift+4','Yes','1'],
+];
+const FD_PARA = (al, left, right, extra='') => '<Paragraph Alignment="'+al+'" FirstIndent="0.00" Leading="Regular" LeftIndent="'+left+'" OutlineLevel="1" RightIndent="'+right+'" SpaceBefore="0" Spacing="1" StartsNewPage="No"'+extra;
+const FD_TEXT = '<Text AdornmentStyle="0" Background="#FFFFFFFFFFFF" Color="#000000000000" Font="Courier Final Draft" RevisionID="0" Size="12" Style="">';
+const FD_LABEL = type => '<DynamicLabel AdornmentStyle="0" Background="#RRRRGGGGBBBB" Color="#000000000000" Font="Courier Final Draft" RevisionID="0" Size="12" Style="" Type="'+type+'"/>';
+const FD_HEADER = '<HeaderAndFooter FooterFirstPage="Yes" FooterVisible="No" HeaderFirstPage="No" HeaderVisible="Yes" StartingPage="1"><Header>'+FD_PARA('Left','1.25','-1.00','>')+
+  FD_TEXT+'\t</Text>'+FD_LABEL('Collated Revisions')+FD_TEXT+'\t</Text>'+FD_LABEL('Page #')+FD_TEXT+'.</Text><Tabstops><Tabstop Position="4.50" Type="Center"/><Tabstop Position="7.25" Type="Right"/></Tabstops></Paragraph></Header>'+
+  '<Footer>'+FD_PARA('Right','1.25','-1.25','>')+FD_TEXT+' </Text></Paragraph></Footer></HeaderAndFooter>';
+const FD_TITLE_HEADER = '<HeaderAndFooter FooterFirstPage="Yes" FooterVisible="No" HeaderFirstPage="No" HeaderVisible="Yes" StartingPage="1"><Header>'+FD_PARA('Right','1.25','-1.25','>')+
+  FD_LABEL('Page #')+FD_TEXT+'.</Text></Paragraph></Header><Footer>'+FD_PARA('Right','1.25','-1.25','/>')+'</Footer></HeaderAndFooter>';
+const FD_PAGE = '<PageLayout BackgroundColor="#FFFFFFFFFFFF" BottomMargin="72" BreakDialogueAndActionAtSentences="Yes" DocumentLeading="Normal" FooterMargin="36" ForegroundColor="#000000000000" HeaderMargin="36" InvisiblesColor="#808080808080" TopMargin="72" UsesSmartQuotes="Yes"><PageSize Height="11.00" Width="8.50"/><AutoCastList AddParentheses="Yes" AutomaticallyGenerate="Yes" CastListElement="Cast List"/></PageLayout>';
+const FD_MORES = contd => '<MoresAndContinueds>'+FD_FONT()+'<DialogueBreaks AutomaticCharacterContinueds="'+(contd?'Yes':'No')+'" BottomOfPage="Yes" DialogueBottom="(MORE)" DialogueTop="(CONT\'D)" TopOfNext="Yes"/><SceneBreaks ContinuedNumber="No" SceneBottom="(CONTINUED)" SceneBottomOfPage="No" SceneTop="CONTINUED:" SceneTopOfNext="No"/></MoresAndContinueds>';
+const FD_SCENE_NUMBERS = '<SceneNumberOptions LeftLocation="0.75" NumberScheme="1A" RightLocation="7.38" ShowNumbersOnLeft="Yes" ShowNumbersOnRight="Yes">'+FD_FONT()+'</SceneNumberOptions>';
+const FD_SMART = {Characters:[], Extensions:['(V.O.)','(O.S.)','(O.C.)',"(CONT'D)"], SceneIntros:['INT','EXT','I/E'], Locations:[],
+  TimesOfDay:['DAY','NIGHT','AFTERNOON','MORNING','EVENING','LATER','MOMENTS LATER','CONTINUOUS','THE NEXT DAY','MAGIC HOUR','DAWN','DUSK','SAME','SAME TIME'],
+  Transitions:['CUT TO:','FADE IN:','FADE OUT.','FADE TO:','DISSOLVE TO:','BACK TO:','MATCH CUT TO:','JUMP CUT TO:','FADE TO BLACK.','SMASH CUT TO:','CUT TO BLACK.','TIME CUT:'],
+  SceneIntrosSeparator:'. ', TimesOfDaySeparator:' - '};
+const FD_SMART_ITEM = {Characters:'Character', Extensions:'Extension', SceneIntros:'SceneIntro', Locations:'Location', TimesOfDay:'TimeOfDay', Transitions:'Transition'};
+const FD_REVISION_COLORS = ['Blue','Pink','Yellow','Green','Goldenrod','Buff','Salmon','Cherry','Tan','2nd White','2nd Blue','2nd Pink','2nd Yellow','2nd Green','2nd Goldenrod','2nd Buff','2nd Salmon','2nd Cherry','2nd Tan'];
+// board scene colors as Final Draft writes colors (16 bits per channel)
+const FD_SCENE_COLOR = {red:'#FFFF5F5F5757',amber:'#FFFFB3B33B3B',green:'#5252C8C87A7A',cyan:'#4A4AC4C4D9D9',blue:'#5A5A8E8EF2F2',violet:'#A0A07272F0F0',pink:'#F7F77C7CBDBD'};
+// where Final Draft puts each top-level part, for parts a file did not have
+const FD_ORDER = ['DocumentRef','Content','Watermarking','HeaderAndFooter','SpellCheckIgnoreLists','PageLayout','WindowState','TextState','UserDocumentData','ElementSettings','TitlePage','ScriptNoteDefinitions','UnanchoredScriptNotes','SmartType','MoresAndContinueds','LockedPages','Revisions','DeletedText','SplitState','Macros','Actors','Cast','SceneNumberOptions','CastList','CharacterHighlighting','ScriptNavigatorPreferences','CharacterNavigatorPreferences','TagsNavigatorPreferences','AltCollection','TargetScriptLength','ListItems','DisplayBoards','Writers','WriterMarkup','TagData','Characters','ScriptNotes','Navigator','Images','Outlines'];
+// SmartType: the file's own lists (or Final Draft's), plus every name, extension, location, time and transition in the script
+function fdxSmartType(arr, saved){
+  const lists = {}, seen = {};
+  const add = (k, v) => { v = String(v || '').replace(/\s+/g, ' ').trim(); const key = v.toUpperCase(); if(!v || (seen[k] ||= new Set()).has(key)) return; seen[k].add(key); (lists[k] ||= []).push(v); };
+  for(const k of Object.keys(FD_SMART_ITEM)) (saved?.[k] || FD_SMART[k]).forEach(v => add(k, v));
+  for(const b of arr){
+    const x = (b.x || '').trim(); if(!x) continue;
+    if(b.t === 'character'){ add('Characters', x.replace(/\s*\^$/, '').replace(/\s*\(.*$/, '')); (x.match(/\([^()]*\)/g) || []).forEach(e => add('Extensions', e.toUpperCase())); }
+    else if(b.t === 'transition') add('Transitions', x.toUpperCase());
+    else if(b.t === 'scene'){
+      const m = /^(INT\.?\s*\/\s*EXT|EXT\.?\s*\/\s*INT|I\/E|INT|EXT|EST)\.?\s+(.*)$/i.exec(x.toUpperCase().replace(/^\.(?=\S)/, ''));
+      if(!m) continue;
+      add('SceneIntros', m[1].replace(/\s+/g, ''));
+      const at = m[2].lastIndexOf(' - ');
+      if(at > 0){ add('Locations', m[2].slice(0, at)); add('TimesOfDay', m[2].slice(at + 3).replace(/\s*\(.*$/, '')); }
+      else add('Locations', m[2]);
+    }
+  }
+  return '<SmartType>'+Object.entries(FD_SMART_ITEM).map(([k, item]) => {
+    const sep = k + 'Separator', separator = saved ? saved[sep] : FD_SMART[sep];
+    const open = '<'+k+(separator != null ? ' Separator="'+esc(separator)+'"' : '');
+    return lists[k]?.length ? open+'>'+lists[k].map(v => '<'+item+'>'+esc(v)+'</'+item+'>').join('')+'</'+k+'>' : open+'/>';
+  }).join('')+'</SmartType>';
+}
+const fdStamp = ts => { const d = new Date(Number(ts) || Date.now()), p = n => String(n).padStart(2, '0'); return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'T'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds()); };
+// counted like Final Draft counts text positions: outline paragraphs kept as notes still take their place
+const fdxOutlineLength = (b, after) => (b.m?.notes || []).filter(n => n?.fdx?.type && !!n.fdx.after === after).reduce((s, n) => s + (n.text || '').length + 1, 0);
+function toFdx(arr, title = {}, locks = [], placements = new Map(), revisionSets = null, kept = null, options = {}){
+  const fdx = kept && typeof kept === 'object' && Array.isArray(kept.order) ? kept : null;
+  const version = fdx?.version || '6', withIds = Number(version) >= 6;
+  // Final Draft writes attributes in alphabetical order; ours (mw:) go last
+  const attrs = o => Object.keys(o).filter(k => o[k] != null).sort((a, z) => (a.startsWith('mw:') - z.startsWith('mw:')) || (a < z ? -1 : a > z ? 1 : 0)).map(k => ' '+k+'="'+esc(String(o[k]))+'"').join('');
   const attr = (name,value) => value == null || value === '' ? '' : ' '+name+'="'+esc(String(value))+'"';
   const styles = {b:'Bold',i:'Italic',u:'Underline',s:'Strikeout'};
+  const usedIds = new Set();
+  const paragraphId = id => { if(!withIds) return undefined; if(!id || usedIds.has(id)) id = crypto.randomUUID(); usedIds.add(id); return id; };
   // Revision marks are character ranges [start,end,set] (meta.rr); older documents
   // carry one set per paragraph (meta.rev) or the runs of an imported FDX.
   function revisionRunsOf(b){
@@ -870,28 +948,57 @@ function toFdx(arr, title = {}, locks = [], placements = new Map(), revisionSets
     images.push('<Image'+attr('Id',id)+attr('Length',raw.length)+' Path="">'+chunks.join('')+'</Image>');
     return '<Picture'+attr('Id',id)+attr('Width',Math.max(1,Math.round(display.width)))+attr('Height',Math.max(1,Math.round(display.height)))+attr('mw:Width',display.width)+attr('mw:Height',display.height)+attr('mw:Scale',p.scale)+attr('mw:Offset',offset)+'/>';
   }
+  // Final Draft keeps script notes inside the paragraph they belong to
+  function noteNode(n){
+    const a={Author:'',Color:'#000000000000',DateModified:fdStamp(n.ts),DateTime:fdStamp(n.ts),Name:'',Type:'',...(n.fdx?.a || {})};
+    return '<ScriptNote'+attrs(a)+'>'+String(n.text).split('\n').map(line=>'<Paragraph Alignment="Left" FirstIndent="0.00" Leading="Regular" LeftIndent="0.00" RightIndent="1.39" SpaceBefore="0" Spacing="1" StartsNewPage="No"><Text AdornmentStyle="0" Background="#FFFFFFFFFFFF" Color="#000000000000" Font="Arial" RevisionID="0" Size="12" Style="">'+esc(line)+'</Text></Paragraph>').join('')+'</ScriptNote>';
+  }
+  // Outline 1-3, Summary, Sequence and Note paragraphs came in as notes; they go back as their own paragraphs
+  const outlineParagraphs=(b,after)=>(b.m?.notes || []).filter(n=>n?.fdx?.type && n.text && !!n.fdx.after===after)
+    .map(n=>{const {id,...a}=n.fdx.a || {};return '<Paragraph'+attrs({...a,Type:n.fdx.type,id:paragraphId(id)})+'><Text'+attrs(n.fdx.t || {})+'>'+esc(n.text)+'</Text></Paragraph>';});
+  function sceneProperties(b){
+    const m=b.m || {}, scene=m.fdx?.scene, synopsis=m.synopsis || '', color=FD_SCENE_COLOR[m.color];
+    if(scene){
+      const a={...scene.a};let inner=scene.inner || '';
+      if(synopsis!==(scene.syn || '')){a.Title=synopsis;inner=inner.replace(/<Summary[\s>\/][\s\S]*?(?:<\/Summary>|\/>)/g,'');}
+      if(color) a.Color=color;
+      return '<SceneProperties'+attrs(a)+(inner ? '>'+inner+'</SceneProperties>' : '/>');
+    }
+    return synopsis || color ? '<SceneProperties'+attrs({Color:color,Title:synopsis || undefined})+'/>' : '';
+  }
   function paragraph(b,index){
-    const m=b.m || {}, x=b.x || '';
+    const m=b.m || {}, x=b.x || '', fx=m.fdx || {};
     const cuts=new Set([0,x.length]);
     const revisionRuns=revisionRunsOf(b);
-    for(const [a,z] of [...(b.r || []),...revisionRuns]){ cuts.add(Math.min(x.length,Math.max(0,a)));cuts.add(Math.min(x.length,Math.max(0,z))); }
+    // Final Draft text details (font, size, color, hidden text) by run while the words are unchanged, else the first run's
+    const saved=fx.runs && Array.isArray(fx.runs.r) ? fx.runs : null, same=saved && saved.x===x;
+    for(const [a,z] of [...(b.r || []),...revisionRuns,...(same ? saved.r : [])]){ cuts.add(Math.min(x.length,Math.max(0,a)));cuts.add(Math.min(x.length,Math.max(0,z))); }
     const points=[...cuts].sort((a,z)=>a-z);
     let body='';
     for(let i=1;i<points.length;i++){
       const a=points[i-1],z=points[i];
       const run=(b.r || []).find(r=>r[0]<=a && r[1]>=z);
-      const style=Array.from(run?.[2] || '').map(k=>styles[k]).filter(Boolean).join('+');
+      let extra=(same ? saved.r.find(r=>r[0]<=a && r[1]>=z)?.[2] : saved?.r[0]?.[2]) || {};
+      if(!same && extra.Style){ const {Style,...rest}=extra; extra=rest; }
+      const style=[...Array.from(run?.[2] || '').map(k=>styles[k]).filter(Boolean),...(extra.Style ? extra.Style.split('+') : [])].join('+');
       // overlapping sets: the latest one owns the text
       const id=revisionRuns.filter(r=>r[0]<=a && r[1]>=z).reduce((n,r)=>Math.max(n,revisionNames.indexOf(r[2])+1),0);
-      body+='<Text'+attr('Style',style)+attr('Font',m.fontOverride)+attr('RevisionID',revisionNames.length ? id : '')+'>'+esc(x.slice(a,z))+'</Text>';
+      const full=Object.keys(extra).some(k=>k!=='Style');
+      body+='<Text'+attrs({...extra,Font:same ? extra.Font : m.fontOverride || extra.Font,RevisionID:revisionNames.length ? id : full ? '0' : undefined,Style:style || (full ? '' : undefined)})+'>'+esc(x.slice(a,z))+'</Text>';
     }
     if(m.picture){
       const display=placements.get(index) || {width:m.picture.width*(m.picture.scale||1),height:m.picture.height*(m.picture.scale||1)};
       body+=pictureNode(m.picture,display);
     }
     const choice=m.picture ? (m.picture.justify || m.align || 'center') : m.align;
-    const alignment=choice ? choice[0].toUpperCase()+choice.slice(1) : '';
-    return '<Paragraph'+attr('Type',FDX_OUT[b.t] || 'Action')+attr('Alignment',alignment)+attr('Number',m.sn)+attr('StartsNewPage',m.pageBreak?'Yes':'')+'>'+(body || '<Text/>')+'</Paragraph>';
+    const p={...(fx.p || {})};
+    if(choice) p.Alignment=choice[0].toUpperCase()+choice.slice(1);
+    else if(/^(center|right)$/i.test(p.Alignment || '')) delete p.Alignment;
+    const type=fx.type && (FDX_IN[fx.type] || 'action')===b.t ? fx.type : FDX_OUT[b.t] || 'Action';
+    Object.assign(p,{Type:type,Number:m.sn || undefined,StartsNewPage:m.pageBreak?'Yes':undefined,id:paragraphId(p.id)});
+    const notes=(m.notes || []).filter(n=>n && n.text && !n.fdx?.type).map(noteNode).join('');
+    const head=b.t==='scene' ? sceneProperties(b) : '';
+    return [...outlineParagraphs(b,false),'<Paragraph'+attrs(p)+'>'+head+notes+(body || '<Text/>')+(fx.kids || '')+'</Paragraph>',...outlineParagraphs(b,true)].join('\n    ');
   }
   const body=[];
   for(let i=0;i<arr.length;){
@@ -901,7 +1008,7 @@ function toFdx(arr, title = {}, locks = [], placements = new Map(), revisionSets
       if(arr[j]?.t==='character' && arr[j].m?.dual){
         j++;
         while(j<arr.length && ['dialogue','parenthetical'].includes(arr[j].t)) j++;
-        body.push('<Paragraph><DualDialogue>'+arr.slice(i,j).map(paragraph).join('')+'</DualDialogue></Paragraph>');i=j;continue;
+        body.push('<Paragraph'+attrs({id:paragraphId()})+'><DualDialogue>'+arr.slice(i,j).map(paragraph).join('')+'</DualDialogue></Paragraph>');i=j;continue;
       }
     }
     const entry=placements.get(i);
@@ -913,7 +1020,7 @@ function toFdx(arr, title = {}, locks = [], placements = new Map(), revisionSets
         content+='<Text'+attr('Font','Courier Final Draft')+attr('Size',(gap/0.6).toFixed(3))+'> </Text>'+pictureNode(arr[j].m.picture,d,(d.x-entry.x)/scale);
         right=d.x+d.width;j++;
       }
-      body.push('<Paragraph Type="Action" LeftIndent="1.50" RightIndent="7.50"'+attr('Alignment',align[0].toUpperCase()+align.slice(1))+'>'+content+'</Paragraph>');i=j;continue;
+      body.push('<Paragraph'+attrs({Alignment:align[0].toUpperCase()+align.slice(1),LeftIndent:'1.50',RightIndent:'7.50',Type:'Action',id:paragraphId()})+'>'+content+'</Paragraph>');i=j;continue;
     }
     body.push(paragraph(arr[i],i));i++;
   }
@@ -921,15 +1028,25 @@ function toFdx(arr, title = {}, locks = [], placements = new Map(), revisionSets
   const tp=cover.map(line=>{
     const picture=line.picture, align=picture?.justify || line.alignment || 'left';
     const display=picture ? scaledCoverPicture(picture) : null;
-    const inner=picture ? pictureNode(picture,display) : '<Text'+attr('Font',line.fontName)+attr('Size',line.pointSize)+'>'+esc(line.text || '')+'</Text>';
-    return '<Paragraph Type="Action"'+attr('Alignment',align==='centre'?'Center':align.replace(/^./,c=>c.toUpperCase()))+attr('mw:Bookmark',line.bookmark)+'>'+inner+'</Paragraph>';
-  }).join('\n');
+    // the title page's own runs (font, size, bold, color) while its words are unchanged
+    const spans=Array.isArray(line.spans) && line.spans.length && line.spans.map(s=>s.text || '').join('').trim()===String(line.text || '').trim() ? line.spans : null;
+    const inner=picture ? pictureNode(picture,display) : spans ? spans.map(s=>'<Text'+attrs({Color:s.color || undefined,Font:s.font || line.fontName || undefined,Size:s.size || line.pointSize || undefined,Style:s.style ?? undefined})+'>'+esc(s.text || '')+'</Text>').join('')
+      : '<Text'+attr('Font',line.fontName)+attr('Size',line.pointSize)+'>'+esc(line.text || '')+'</Text>';
+    const num=(v,d)=>Number.isFinite(Number(v)) && v!=null && v!=='' ? Number(v).toFixed(2) : d;
+    return '<Paragraph'+attrs({Alignment:align==='centre'?'Center':align.replace(/^./,c=>c.toUpperCase()),FirstIndent:'0.00',Leading:'Regular',LeftIndent:num(line.leftIn,'1.00'),RightIndent:num(line.rightIn,'7.50'),
+      SpaceBefore:Number.isFinite(Number(line.before)) && line.before!=null ? String(line.before) : '0',Spacing:'1',StartsNewPage:line.newPage?'Yes':'No','mw:Bookmark':line.bookmark || undefined})+'>'+inner+'</Paragraph>';
+  }).join('\n    ');
   // Final Draft keeps the date in the set name ("Blue Rev. (12/15/26)") and the paper color in PageColor.
-  const revisions=setList.map((s,i)=>'<Revision Color="#000000000000" FullRevision="No"'+attr('ID',i+1)+' Mark="*"'+attr('Name',s.name+' Rev.'+(s.date?' ('+fdDate(s.date)+')':''))+attr('PageColor',paperOf(s.name))+' Style=""'+attr('mw:Set',s.name)+attr('mw:Date',s.date)+attr('mw:Issued',s.issued?'Yes':'')+attr('mw:Pages',(s.pages || []).join(','))+'/>').join('');
+  // After the script's own sets come the rest of the file's (or Final Draft's) revision colors, unused.
+  const setKey=name=>String(name || '').replace(/\s+Rev\..*$/i,'').trim().replace(/^2nd\s+/i,'Double ').replace(/^3rd\s+/i,'Triple ').replace(/^4th\s+/i,'Quadruple ').toLowerCase();
+  const template=(fdx?.revisions?.sets || FD_REVISION_COLORS.map(c=>({FullRevision:'No',Mark:'*',Name:c+' Rev. (mm/dd/yy)',PageColor:paperOf(c),Style:''})))
+    .filter(r=>!revisionNames.some(n=>setKey(n)===setKey(r.Name)));
+  const revisions=setList.map((s,i)=>'<Revision Color="#000000000000" FullRevision="No"'+attr('ID',i+1)+' Mark="*"'+attr('Name',s.name+' Rev.'+(s.date?' ('+fdDate(s.date)+')':''))+attr('PageColor',paperOf(s.name))+' Style=""'+attr('mw:Set',s.name)+attr('mw:Date',s.date)+attr('mw:Issued',s.issued?'Yes':'')+attr('mw:Pages',(s.pages || []).join(','))+'/>')
+    .concat(template.map((r,i)=>'<Revision'+attrs({...r,ID:setList.length+i+1})+'/>')).join('');
   const activeSet=Math.max(1,revisionNames.indexOf(revisionSets?.current)+1 || revisionNames.length);
-  const revisionsHead='<Revisions'+attr('ActiveSet',activeSet)+' Location="7.55"'+attr('RevisionMode',revisionSets?.on?'Yes':'No')+attr('RevisionsShown',revisionSets?.show==='all'?'All':'Active')+attr('ShowAllMarks',revisionSets?.show==='all'?'Yes':'No')+attr('ShowAllSets',revisionSets?.show==='all'?'Yes':'No')+attr('ShowPageColor',revisionSets?.paper?'Yes':'No')+'>';
+  const revisionsHead='<Revisions'+attr('ActiveSet',activeSet)+attr('Location',setList.length ? '7.55' : fdx?.revisions?.a?.Location || '7.75')+attr('RevisionMode',revisionSets?.on?'Yes':'No')+attr('RevisionsShown',revisionSets?.show==='all'?'All':'Active')+attr('ShowAllMarks',revisionSets?.show==='all'?'Yes':'No')+attr('ShowAllSets',revisionSets?.show==='all'?'Yes':'No')+attr('ShowPageColor',revisionSets?.paper?'Yes':'No')+'>';
   const starts=[0];
-  for(const b of arr) starts.push(starts.at(-1)+(b.m?.picture ? 1 : b.x.length)+1);
+  for(const b of arr){ starts[starts.length-1]+=fdxOutlineLength(b,false); starts.push(starts.at(-1)+(b.m?.picture ? 1 : b.x.length)+1+fdxOutlineLength(b,true)); }
   let lastPosition=-1;
   const locked=locks.map((anchor,i)=>{
     if(!Number.isInteger(anchor.index) || anchor.index<0 || anchor.index>arr.length) throw Error('A locked page could not be located in this draft.');
@@ -940,12 +1057,29 @@ function toFdx(arr, title = {}, locks = [], placements = new Map(), revisionSets
     lastPosition=pos;
     return '<LockedPage'+attr('Deleted',anchor.deleted?1:0)+attr('LevelIndex',anchor.levelIndex ?? i)+attr('LockLevel',anchor.level ?? (/^[0-9]+[A-Z]+$/.test(anchor.label)?1:0))+attr('PageNumber',anchor.label)+attr('Position',pos)+'/>';
   }).join('');
-  let off=0,notes='';
-  for(const b of arr){
-    for(const n of b.m?.notes || []) if(n.text) notes+='<ScriptNote'+attr('Range',off+','+(off+Math.max(1,b.x.length)))+'><Paragraph><Text>'+esc(n.text)+'</Text></Paragraph></ScriptNote>';
-    off+=b.x.length+1;
+  const sections={
+    Content:'<Content>\n    '+body.join('\n    ')+'\n  </Content>',
+    TitlePage:'<TitlePage>'+(fdx?.titleHeader || FD_TITLE_HEADER)+'<Content>\n    '+tp+'\n  </Content></TitlePage>',
+    SmartType:fdxSmartType(arr,fdx?.smart),
+    Revisions:revisionsHead+revisions+'</Revisions>',
+    LockedPages:locked ? '<LockedPages>'+locked+'</LockedPages>' : '<LockedPages/>',
+    Images:images.length ? '<Images>'+images.join('')+'</Images>' : '',
+  };
+  // parts this file lacks get Final Draft's defaults; everything else Final Draft wrote is kept as it was
+  const defaults={HeaderAndFooter:FD_HEADER,PageLayout:FD_PAGE,ElementSettings:FD_ELEMENTS.map(([type,style,font,size,color,al,fi,li,ri,sb,np,pag,ret,sc,wsc,hide,lvl])=>
+      '<ElementSettings Type="'+esc(type)+'">'+FD_FONT(style,font,size,color)+'<ParagraphSpec Alignment="'+al+'" FirstIndent="'+fi+'" Leading="Regular" LeftIndent="'+li+'" RightIndent="'+ri+'" SpaceBefore="'+sb+'" Spacing="1" StartsNewPage="'+np+'" Type="'+esc(type)+'"/>'+
+      '<Behavior PaginateAs="'+pag+'" ReturnKey="'+ret+'" Shortcut="'+sc+'" WinShortcut="'+wsc+'"/><Outline CanHide="'+hide+'" Level="'+lvl+'"/></ElementSettings>').join('\n  '),
+    MoresAndContinueds:FD_MORES(options.contd),SceneNumberOptions:FD_SCENE_NUMBERS};
+  const parts=(fdx?.order || []).map(([tag,xml])=>[tag,xml==null ? sections[tag] : xml]);
+  const rank=tag=>{const i=FD_ORDER.indexOf(tag);return i<0 ? FD_ORDER.length : i;};
+  for(const [tag,xml] of Object.entries({...sections,...defaults})){
+    if(parts.some(p=>p[0]===tag)) continue;
+    let at=parts.length;
+    while(at>0 && rank(parts[at-1][0])>rank(tag)) at--;
+    parts.splice(at,0,[tag,xml]);
   }
-  return '<?xml version="1.0" encoding="UTF-8"?>\n<FinalDraft DocumentType="Script" Template="No" Version="5" xmlns:mw="urn:moviewriter:exchange:1"><Content>'+body.join('\n')+'</Content><TitlePage><Content>'+tp+'</Content></TitlePage>'+(revisions?revisionsHead+revisions+'</Revisions>':'')+(notes?'<ScriptNotes>'+notes+'</ScriptNotes>':'')+(locked?'<LockedPages>'+locked+'</LockedPages>':'')+(images.length?'<Images>'+images.join('')+'</Images>':'')+'</FinalDraft>\n';
+  const doc=parts.map(p=>p[1]).filter(Boolean).join('\n\n  ');
+  return '<?xml version="1.0" encoding="UTF-8" standalone="no" ?>\n<FinalDraft DocumentType="Script" Template="No"'+attr('Version',version)+(/\smw:/.test(doc)?' xmlns:mw="urn:moviewriter:exchange:1"':'')+'>\n\n  '+doc+'\n\n</FinalDraft>\n';
 }
 
 /* ---------- FadeIn (.fadein = zip of Open Screenplay Format XML) ---------- */
@@ -1274,7 +1408,7 @@ const ACTIONS = {
   import(){ $('#fileIn').click(); },
   save: saveToDisk,
   exportFountain(){ download(safeName()+'.fountain',toFountain(serialize(),state.title)); },
-  exportFdx(){ saveNow(); download(safeName() + '.fdx', toFdx(serialize(), state.title, MW.pageLocks?.anchors() || [],fdxImagePlacements(),MW.revisions?.fdxSets()), 'application/xml'); toast('Exported .fdx'); },
+  exportFdx(){ saveNow(); download(safeName() + '.fdx', toFdx(serialize(), state.title, MW.pageLocks?.anchors() || [],fdxImagePlacements(),MW.revisions?.fdxSets(),state.extra?.fdx,{contd:MW.pagination?.contd}), 'application/xml'); toast('Exported .fdx'); },
   print(){ saveNow(); window.print(); },
   exportPdf(){ saveNow(); toast('In the print window, set Destination to “Save as PDF”, Paper size to US Letter, and turn off Headers and footers.', 9000); setTimeout(() => window.print(), 700); },
   titlepage: openTitleDesigner,
