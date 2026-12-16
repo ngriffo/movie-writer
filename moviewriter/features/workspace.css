@@ -56,3 +56,13 @@
   #workspace-settings .ws-row .ws-hex{width:66px;min-width:60px;padding:2px 4px;font:10px var(--mono)}
 }
 @media screen{body[data-paper-color]:not([data-paper-color=auto]) .sheet,body[data-custom-ink] .sheet{transition:none}}
+
+@media screen {
+  .top .tools .insights-button { display:flex; width:auto; align-items:center; gap:5px; padding:0 9px; font:600 13px var(--sans); color:var(--text); }
+  .stats { position:relative; }
+  .stats-insights { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; border:0; padding:6px 12px; background:var(--panel-solid); color:var(--text); font:600 12px var(--sans); }
+  .stats-insights::after { content:""; position:absolute; inset:0; cursor:pointer; border-radius:12px; }
+  .stats-insights:hover::after,.stats-insights:focus-visible::after { box-shadow:inset 0 0 0 1px var(--dim); }
+  .stats-insights span { font-size:16px; }
+  @media(max-width:900px) { .top .tools .insights-button { padding-inline:5px; } .top .tools .insights-button svg { display:none; } }
+}

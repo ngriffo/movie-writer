@@ -660,12 +660,12 @@
     try { MW.refreshNow(); } catch(e){}
     const c = collect(); dashData = c.data; dashBlocks = c.bl;
     dash.classList.add('open'); document.body.classList.add('ins-dash-on');
-    document.querySelector('[data-act=insights]').setAttribute('aria-expanded','true');
+    document.querySelectorAll('[data-act=insights]').forEach(button=>button.setAttribute('aria-expanded','true'));
     renderDash();
     dash.querySelector('.ins-scroll').scrollTop = 0;
     try { MW.ed.blur(); dash.querySelector('.ins-shell').focus({preventScroll: true}); } catch(e){}
   }
-  function closeDash(){ if(!dash) return; dash.classList.remove('open'); document.body.classList.remove('ins-dash-on'); document.querySelector('[data-act=insights]').setAttribute('aria-expanded','false'); tip && tip.classList.remove('show'); }
+  function closeDash(){ if(!dash) return; dash.classList.remove('open'); document.body.classList.remove('ins-dash-on'); document.querySelectorAll('[data-act=insights]').forEach(button=>button.setAttribute('aria-expanded','false')); tip && tip.classList.remove('show'); }
   function toggleDash(){ dash && dash.classList.contains('open') ? closeDash() : openDash(); }
 
   const fmtP = p => p < 1 ? (Math.max(1, Math.round(p * 8))) + '/8 pg' : (Math.round(p * 10) / 10) + ' pg';

@@ -31,12 +31,12 @@
   <div class="spacer"></div>
   <div class="writing-view" role="group" aria-label="Writing view"><button data-pages="false">Continuous</button><button data-pages="true">Pages</button></div>
   <nav class="tools">
+    <button class="ico insights-button" data-act="insights" aria-label="Insights" aria-haspopup="dialog" aria-expanded="false" title="Insights  ⌘⇧I"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16v-5m6 5V4m6 12V8"/></svg><span>Insights</span></button>
     <button class="ico" data-act="library" title="Scripts  ⌘O"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="12" height="16" rx="1.5"/><path d="M8 20.5h10.5a1.5 1.5 0 0 0 1.5-1.5V7"/><path d="M7 8h6M7 11h6M7 14h4"/></svg></button>
     <button class="ico" data-act="import" title="Import Fountain, FDX or FadeIn"><svg viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4 15.5v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></button>
     <button class="ico" data-act="save" title="Save screenplay  ⌘S"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15.5v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></button>
     <button class="ico" data-act="print" title="Print / PDF  ⌘P"><svg viewBox="0 0 24 24"><path d="M7 8V3.5h10V8"/><rect x="3.5" y="8" width="17" height="8.5" rx="2"/><path d="M7 13.5h10v7H7z"/></svg></button>
     <span class="sep"></span>
-    <button class="ico" data-act="insights" aria-label="Insights" aria-haspopup="dialog" aria-expanded="false" title="Insights  ⌘⇧I"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16v-5m6 5V4m6 12V8"/></svg></button>
     <button class="ico" data-act="focus" data-opt="focus" title="Focus  ⌘⇧F"><svg viewBox="0 0 24 24"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></svg></button>
     <button class="ico" data-act="glass" data-opt="liquid" title="Liquid Glass · switch material" aria-label="Liquid Glass"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></button>
     <span class="ico appearance-trigger" data-act="theme">
@@ -61,6 +61,7 @@
   <div class="panel" id="scenesPanel"></div>
   <div class="panel" id="charsPanel" hidden></div>
   <div class="stats">
+    <button type="button" class="stats-insights" data-act="insights" aria-haspopup="dialog" aria-expanded="false">View Insights <span aria-hidden="true">›</span></button>
     <div><label>Pages</label><b id="stPages">0</b></div>
     <div><label>Runtime</label><b id="stRun">0m</b></div>
     <div><label>Scenes</label><b id="stScenes">0</b></div>
