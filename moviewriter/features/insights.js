@@ -196,6 +196,19 @@
     try { const v = speechSynthesis.getVoices() || []; if(v.length) voiceCache = v; } catch(e){}
     return voiceCache;
   }
+  // Rank voices: natural/neural (Edge), Premium/Enhanced (Mac), Google (Chrome) sound most human.
+  function voiceScore(v){
+    const n = v.name || ''; let s = 0;
+    if(/natural|neural/i.test(n)) s += 6;
+    if(/premium/i.test(n)) s += 5;
+    if(/enhanced/i.test(n)) s += 4;
+    if(/^Google\b/.test(n)) s += 3;
+    if(/\b(Ava|Zoe|Evan|Nathan|Allison|Samantha|Tom|Susan|Joelle|Noelle|Serena|Daniel|Karen|Moira|Tessa|Fiona|Jamie|Matilda)\b/.test(n)) s += 1;
+    if(/compact|espeak/i.test(n)) s -= 3;
+    return s;
+  }
+  const VOICE_TIP = 'For more natural voices: on a Mac, open System Settings → Accessibility → Spoken Content → System Voice → Manage Voices and download a Premium voice. Or open Movie Writer in Microsoft Edge, which has Natural voices built in.';
+  function basicVoicesOnly(){ const p = voicePool(); return p.length > 0 && voiceScore(p[0]) < 3; }
   function voicePool(){
     const all = allVoices(); if(!all.length) return [];
     const lang = (document.documentElement.lang || navigator.language || 'en').slice(0, 2).toLowerCase();
@@ -207,9 +220,9 @@
     pool.forEach(v => {
       const base = v.name.replace(/\s*\(.*\)$/, '').trim();
       const cur = seen.get(base);
-      if(!cur || ((v.lang || '').toLowerCase() === loc && (cur.lang || '').toLowerCase() !== loc) || (v.default && !cur.default)) seen.set(base, v);
+      if(!cur || voiceScore(v) > voiceScore(cur) || (voiceScore(v) === voiceScore(cur) && (((v.lang || '').toLowerCase() === loc && (cur.lang || '').toLowerCase() !== loc) || (v.default && !cur.default)))) seen.set(base, v);
     });
-    return [...seen.values()];
+    return [...seen.values()].sort((a, b) => voiceScore(b) - voiceScore(a));
   }
   if(hasTTS){ try { speechSynthesis.addEventListener('voiceschanged', () => { allVoices(); if(castPop && castPop.classList.contains('open')) renderCast(); }); } catch(e){} allVoices(); }
   function waitVoices(ms){
@@ -222,7 +235,7 @@
   const NARR = '__narrator';
   function autoCfg(name){
     const pool = voicePool(); const s = settings();
-    const narrIdx = (() => { const d = pool.findIndex(v => v.default); return d >= 0 ? d : 0; })();
+    const narrIdx = 0; // the best-sounding voice narrates
     if(name === NARR) return {voice: pool[narrIdx] || null, pitch: 1, rate: 1};
     const cast = MW.characters();
     let k = cast.indexOf(name); if(k < 0) k = cast.length + (hue(name) % 7);
@@ -254,11 +267,34 @@
     while(p && (p.dataset.t === 'dialogue' || p.dataset.t === 'parenthetical')) p = p.previousElementSibling;
     return p && p.dataset.t === 'character' ? cleanName(textOf(p)) || null : null;
   }
+  // Practice mode: the writer plays one character. Their lines are not read aloud; the read waits for them.
+  function ownerOf(b){
+    const t = b.dataset.t;
+    if(t !== 'dialogue' && t !== 'parenthetical') return null;
+    let p = b.previousElementSibling;
+    while(p && (p.dataset.t === 'dialogue' || p.dataset.t === 'parenthetical')) p = p.previousElementSibling;
+    return p && p.dataset.t === 'character' ? cleanName(textOf(p)) || null : null;
+  }
+  function isMine(b){ const me = settings().me; return !!me && ownerOf(b) === me; }
+  function mapScenes(){
+    const me = settings().me; TR.outside = null;
+    if(!me || !settings().onlyMine) return;
+    const outside = new Set(); let group = [], hasMe = false;
+    const flush = () => { if(!hasMe) group.forEach(x => outside.add(x)); group = []; hasMe = false; };
+    for(const b of MW.blocks()){
+      if(b.dataset.t === 'scene') flush();
+      group.push(b);
+      if(b.dataset.t === 'character' && cleanName(textOf(b)) === me) hasMe = true;
+    }
+    flush();
+    TR.outside = outside;
+  }
   function readable(b){
     if(!b || !b.classList || !b.classList.contains('b')) return false;
     const x = textOf(b).trim(); if(!x) return false;
     const s = settings(), t = b.dataset.t;
     if(t === 'character') return false;
+    if(TR.outside && TR.outside.has(b)) return false;
     if(t === 'parenthetical') return !s.skipParen;
     if(t === 'action' || t === 'shot' || t === 'transition') return !s.skipAction;
     return true;
@@ -396,7 +432,7 @@
 
   /* ---------- engine ---------- */
   function clearTimers(){ clearTimeout(TR.timer); clearTimeout(TR.watch); clearTimeout(TR.endWatch); TR.timer = TR.watch = TR.endWatch = null; }
-  function hush(){ TR.tok++; clearTimers(); if(hasTTS){ try { speechSynthesis.cancel(); } catch(e){} } live(false); }
+  function hush(){ if(TR.waitMine){ TR.waitMine.classList.remove('ins-hidden-line', 'ins-mine'); TR.waitMine = null; } TR.tok++; clearTimers(); if(hasTTS){ try { speechSynthesis.cancel(); } catch(e){} } live(false); }
   function startBlock(){
     let b = MW.curBlock && MW.curBlock();
     if(!b) b = document.querySelector('#editor .b.active');
@@ -410,13 +446,14 @@
     const b = startBlock();
     if(!b || !textOf(b).trim() && !nextReadable(b, 1)){ MW.toast('Nothing to read yet'); return; }
     buildBar();
-    TR.on = true; TR.misses = 0; TR.ever = false;
+    TR.on = true; TR.misses = 0; TR.ever = false; mapScenes();
     document.body.classList.add('ins-reading-on');
     requestAnimationFrame(() => bar.classList.add('open'));
     const v = await waitVoices(900);
     if(!TR.on) return;
     TR.silent = !hasTTS || !v.length;
     if(TR.silent) MW.toast('No speech voices available. Running a silent read-along', 2600);
+    else if(basicVoicesOnly() && !sessionStorage.getItem('mw.voiceTip')){ sessionStorage.setItem('mw.voiceTip', '1'); MW.toast(VOICE_TIP, 9000); }
     syncBar();
     speakBlock(readable(b) ? b : (nextReadable(b, 1) || b));
   }
@@ -428,6 +465,7 @@
     TR.cur = b; TR.playing = true; syncBar();
     mark(b); scrollToBlock(b, true); setProgress(b);
     const t = b.dataset.t;
+    if(isMine(b)){ waitForMe(b); return; }
     const who = t === 'dialogue' ? speakerOf(b) : null;
     const cfg = cfgFor(who || NARR);
     b.style.setProperty('--ins-h', who ? hue(who) : '');
@@ -477,6 +515,25 @@
     };
     sayPart(0);
   }
+  function waitForMe(b){
+    const me = settings().me;
+    TR.waitMine = b; TR.revealed = !settings().hideMine;
+    b.style.setProperty('--ins-h', hue(me)); b.classList.remove('ins-narr'); b.classList.add('ins-mine');
+    if(!TR.revealed) b.classList.add('ins-hidden-line');
+    setWho(me, null, false);
+    if(bar) bar.querySelector('.ins-tr-voice').textContent = TR.revealed ? 'your line · Space to go on' : 'your line · Space to check, Space to go on';
+    live(false);
+  }
+  function continueMine(){
+    const b = TR.waitMine; if(!b) return;
+    if(!TR.revealed){ TR.revealed = true; b.classList.remove('ins-hidden-line'); if(bar) bar.querySelector('.ins-tr-voice').textContent = 'your line · Space to go on'; return; }
+    TR.waitMine = null; b.classList.remove('ins-mine');
+    advance(b, TR.tok);
+  }
+  window.addEventListener('keydown', e => {
+    if(!TR.on || !TR.waitMine || e.key !== ' ' || e.metaKey || e.ctrlKey || e.altKey) return;
+    e.preventDefault(); e.stopImmediatePropagation(); continueMine();
+  }, true);
   function silentLine(b, text, rate, tok){
     if(tok !== TR.tok) return;
     live(true);
@@ -548,6 +605,8 @@
       if(a.dataset.a === 'test') audition(nm);
       if(a.dataset.a === 'reset'){ delete settings().voices[nm]; persist(); renderCast(); }
       if(a.dataset.a === 'resetall'){ settings().voices = {}; persist(); renderCast(); }
+      if(a.dataset.a === 'me'){ const st = settings(); st.me = st.me === nm ? undefined : nm; if(!st.me){ delete st.me; } persist(); mapScenes(); renderCast(); }
+      if(a.dataset.a === 'hideMine' || a.dataset.a === 'onlyMine'){ const st = settings(); st[a.dataset.a] = !st[a.dataset.a]; persist(); mapScenes(); renderCast(); }
     });
   }
   function audition(nm){
@@ -575,6 +634,12 @@
     castPop.innerHTML = `
       <div class="ins-cast-h"><div><label>Table read</label><h3>Cast voices</h3></div>
         <span class="spacer"></span><button class="ins-lnk" data-a="resetall">Reset all</button><button class="ins-ib" data-a="close" title="Close">${ICON.close}</button></div>
+      <div class="ins-cast-practice">${s.me
+        ? `<p><b>You're reading ${escH(s.me)}.</b> The table read skips ${escH(s.me)}'s lines and waits for you. Press Space to go on.</p>
+           <button class="ins-tg${s.hideMine ? ' on' : ''}" data-a="hideMine">Hide my lines until I say them</button>
+           <button class="ins-tg${s.onlyMine ? ' on' : ''}" data-a="onlyMine">Only scenes with ${escH(s.me)}</button>`
+        : '<p>Practice your part: press <b>Me</b> next to your character and the table read will read everyone else.</p>'}</div>
+      ${all.length && basicVoicesOnly() ? `<div class="ins-cast-tip">${escH(VOICE_TIP)}</div>` : ''}
       ${!all.length ? '<div class="ins-cast-empty">This browser exposes no speech voices. Table read runs as a silent, timed read-along. Voices you pick here are remembered for browsers that have them.</div>' : ''}
       <div class="ins-cast-list">${names.map(nm => {
         const c = cfgFor(nm); const o = s.voices[nm] || {};
@@ -585,6 +650,7 @@
           <select data-f="v" ${all.length ? '' : 'disabled'}>${opts(o.v)}</select>
           <label class="ins-rng"><span>PIT <i data-o="p">${(+c.pitch).toFixed(2)}</i></span><input type="range" data-f="p" min="0.5" max="1.8" step="0.02" value="${c.pitch}"></label>
           <label class="ins-rng"><span>RATE <i data-o="r">${(+c.rate).toFixed(2)}</i></span><input type="range" data-f="r" min="0.6" max="1.6" step="0.02" value="${c.rate}"></label>
+          ${narr ? '<span></span>' : `<button class="ins-tg ins-me${s.me === nm ? ' on' : ''}" data-a="me" title="I'm reading this part">Me</button>`}
           <button class="ins-ib sm" data-a="test" title="Audition">${ICON.play}</button>
           <button class="ins-lnk" data-a="reset" title="Back to auto">Auto</button>
         </div>`; }).join('')}</div>`;
