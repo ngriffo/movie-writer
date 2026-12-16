@@ -169,6 +169,20 @@ function curBlock(){ const c = caret(); return c && c.b; }
 
 /* ---------- undo ---------- */
 let undo = [], redo = [], snapTimer = null;
+// ⌘S in the browser: save, and keep a version you can go back to (Drafts). Skips the version if nothing changed.
+function saveWithSnapshot(){
+  saveNow();
+  const room = MW.room, snaps = (MW.state.extra?.room?.snapshots) || [];
+  let kept = false;
+  try {
+    const now = JSON.stringify(MW.serialize()), last = snaps[snaps.length - 1];
+    if(room?.takeSnapshot && (!last || JSON.stringify(last.blocks) !== now)){
+      room.takeSnapshot('Saved ' + new Date().toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}), true);
+      kept = true;
+    }
+  } catch {}
+  toast(kept ? 'Saved. A copy of this version is in Drafts.' : 'Saved.', 2600);
+}
 function snapshot(){
   const c = caret();
   return {json: JSON.stringify(serialize()), i: c ? blocks().indexOf(c.b) : 0, off: c ? c.off : 0};
@@ -1278,7 +1292,7 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-act]
 document.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey; if(!mod) { if(e.key === 'Escape') closeModals(); return; }
   const k = e.key.toLowerCase();
-  if(k === 's' && !e.shiftKey){ e.preventDefault(); if(NATIVE) ACTIONS.save(); else { saveNow(); toast('Saved. Your scripts save automatically in this browser.', 2600); } }
+  if(k === 's' && !e.shiftKey){ e.preventDefault(); if(NATIVE) ACTIONS.save(); else saveWithSnapshot(); }
   else if(k === 'o'){ e.preventDefault(); NATIVE ? ACTIONS.library() : ACTIONS.import(); }
   else if(k === 'p'){ e.preventDefault(); ACTIONS.print(); }
   else if(k === '/'){ e.preventDefault(); ACTIONS.keys(); }
@@ -1530,6 +1544,6 @@ window.MW = {
   commit, doUndo, doRedo, refresh, refreshNow, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
   parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, jumpTo, keepInView,
   characters, locations, cleanChar, sceneRange, openModal, closeModals, closeMenus, ACTIONS, on, emit,
-  addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, sceneTime, hueOf, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, boot,
+  addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, sceneTime, hueOf, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, saveWithSnapshot, boot,
   get pageMetrics(){ return refreshNow.metrics; }, get pageOf(){ return refreshNow.pageOf; }, get pages(){ return refreshNow.pages; },
 };

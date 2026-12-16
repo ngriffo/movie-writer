@@ -24,7 +24,7 @@
   },'','File');
   const menus = {
     File: () => [act('New Script','new'),act('Open…  ⌘O','import'),act('Scripts…','library'),command('Import Folder…'),
-      ['Save  ⌘S',()=>{mw.saveNow();mw.toast('Saved. Your scripts save automatically in this browser.',2600);}],act('Save as Final Draft (.fdx)…','exportFdx'),act('Export PDF…','exportPdf'),
+      ['Save  ⌘S',()=>mw.saveWithSnapshot()],act('Save as Final Draft (.fdx)…','exportFdx'),act('Export PDF…','exportPdf'),
       ['Save Movie Writer Project…',()=>mw.saveProject(true)],act('Export Fountain…','exportFountain'),
       act('Title Page…','titlepage'),command('Use Original PDF Page Breaks…'),command('Compare with Original PDF…'),['Print in color',()=>mw.setOpt('printColors',!mw.state.opts.printColors),!!mw.state.opts.printColors],act('Print…  ⌘P','print'),
       /* revisions menu item (features/revisions.js) */ command('Print Revised Pages…')],
