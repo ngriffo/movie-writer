@@ -1459,11 +1459,12 @@ function openWelcomeGuide(){
   openScript(id);
 }
 addCommand('Quick Start',openWelcomeGuide,'','Help');
+// The sample is a demo: it always opens as the untouched original. Edited copies stay under File → Scripts.
+const sampleSig = d => JSON.stringify((d.blocks || []).map(b => [b.t, b.x]));
+const isEditedSample = d => d?.source === movieWriterDemo.source && sampleSig(d) !== sampleSig(movieWriterDemo);
 function showSample(fresh=false){
-  // Reuse a stored sample only while it is still the untouched original; otherwise open a fresh copy.
-  const sig = d => JSON.stringify((d.blocks || []).map(b => [b.t, b.x]));
-  const original = sig(movieWriterDemo);
-  const existing = Object.entries(lib()).find(([,doc]) => doc.source === movieWriterDemo.source && sig(doc) === original);
+  const original = sampleSig(movieWriterDemo);
+  const existing = Object.entries(lib()).find(([,doc]) => doc.source === movieWriterDemo.source && sampleSig(doc) === original);
   const id = existing && !fresh ? existing[0] : addToLibrary([structuredClone(movieWriterDemo)])[0];
   if(state.id !== id) openScript(id);
   MW.board.close();
@@ -1493,6 +1494,7 @@ function boot(){
     else if(choice?.id && l[choice.id]) openScript(choice.id);
     else if(!NATIVE && !Object.values(l).some(doc=>doc.source===movieWriterDemo.source) &&
       ['https://www.valkaama.com/index.php?l=en&page=sources','Movie Writer demo'].includes(l[cur]?.source)) showSample();
+    else if(!NATIVE && cur && isEditedSample(l[cur])) showSample();
     else if(cur && l[cur]) openScript(cur);
     else if(Object.keys(l).length) openScript(Object.keys(l)[0]);
     else if(!NATIVE && !localStorage.getItem('moviewriter.didLaunch')) showSample();
