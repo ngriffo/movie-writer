@@ -1476,11 +1476,13 @@ addCommand('Quick Start',openWelcomeGuide,'','Help');
 // The sample is a demo: it always opens as the untouched original. Edited copies stay under File → Scripts.
 const sampleSig = d => JSON.stringify([d.title, (d.blocks || []).map(b => [b.t, b.x])]);
 const isEditedSample = d => d?.source === movieWriterDemo.source && sampleSig(d) !== sampleSig(movieWriterDemo);
-function showSample(fresh=false){
+function cleanEmptySamples(){
   // Remove empty sample copies left by a crash on 12-15 (sample source, no text at all).
   const all = lib(); let cleaned = false;
   for(const [k, d] of Object.entries(all)) if(d.source === movieWriterDemo.source && !(d.blocks || []).some(b => (b.x || '').trim())){ delete all[k]; cleaned = true; }
   if(cleaned) saveLib(all);
+}
+function showSample(fresh=false){
   const original = sampleSig(movieWriterDemo);
   const existing = Object.entries(lib()).find(([,doc]) => doc.source === movieWriterDemo.source && sampleSig(doc) === original);
   const id = existing && !fresh ? existing[0] : addToLibrary([structuredClone(movieWriterDemo)])[0];
@@ -1503,6 +1505,7 @@ function boot(){
   try { state.opts = JSON.parse(localStorage.getItem('moviewriter.opts') || '{"paper":true}'); } catch { state.opts = {}; }
   setOpt('_', 0);
   const pick = () => {
+    if(!NATIVE) cleanEmptySamples();
     const l = lib(); const cur = localStorage.getItem(CUR_KEY);
     const choice=window.__MW_START_CHOICE;
     delete window.__MW_START_CHOICE;
