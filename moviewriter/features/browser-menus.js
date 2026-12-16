@@ -23,9 +23,10 @@
     input.click();
   },'','File');
   const menus = {
-    File: () => [act('New Script','new'),act('Library…','library'),act('Import Scripts…','import'),command('Import Folder…'),
-      act('Save','save'),['Save As…',()=>mw.saveProject(true)],act('Export Fountain…','exportFountain'),act('Export Final Draft…','exportFdx'),
-      act('Title Page…','titlepage'),command('Use Original PDF Page Breaks…'),command('Compare with Original PDF…'),['Print in color',()=>mw.setOpt('printColors',!mw.state.opts.printColors),!!mw.state.opts.printColors],act('Print / Export PDF…','print')],
+    File: () => [act('New Script','new'),act('Open…  ⌘O','import'),act('Scripts…','library'),command('Import Folder…'),
+      ['Save  ⌘S',()=>{mw.saveNow();mw.toast('Saved. Your scripts save automatically in this browser.',2600);}],act('Save as Final Draft (.fdx)…','exportFdx'),act('Export PDF…','exportPdf'),
+      ['Save Movie Writer Project…',()=>mw.saveProject(true)],act('Export Fountain…','exportFountain'),
+      act('Title Page…','titlepage'),command('Use Original PDF Page Breaks…'),command('Compare with Original PDF…'),['Print in color',()=>mw.setOpt('printColors',!mw.state.opts.printColors),!!mw.state.opts.printColors],act('Print…  ⌘P','print')],
     Edit: () => [['Undo',()=>titleContext?mw.coverDesigner.undoTitle():mw.doUndo()],['Redo',()=>titleContext?mw.coverDesigner.undoTitle(true):mw.doRedo()],['Select All Script Text',()=>{
       const range=document.createRange();range.selectNodeContents(mw.ed);const s=getSelection();s.removeAllRanges();s.addRange(range);
     }],command('Find & replace')],

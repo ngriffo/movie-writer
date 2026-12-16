@@ -4,7 +4,7 @@ const ed = $('#editor');
 const TYPES = ['scene','action','character','parenthetical','dialogue','transition','shot'];
 const LABEL = {scene:'Scene Heading',action:'Action',character:'Character',parenthetical:'Parenthetical',dialogue:'Dialogue',transition:'Transition',shot:'Shot'};
 const PH = {scene:'INT. LOCATION - DAY',action:'Action',character:'CHARACTER',parenthetical:'(beat)',dialogue:'Dialogue',transition:'CUT TO:',shot:'ANGLE ON'};
-const NEXT = {scene:'action',action:'action',character:'dialogue',parenthetical:'dialogue',dialogue:'action',transition:'scene',shot:'action'};
+const NEXT = {scene:'action',action:'action',character:'dialogue',parenthetical:'dialogue',dialogue:'character',transition:'scene',shot:'action'};
 const TAB = {action:'character',character:'transition',transition:'scene',scene:'action',dialogue:'parenthetical',parenthetical:'dialogue',shot:'action'};
 const STAB = {action:'scene',scene:'transition',transition:'character',character:'action',dialogue:'parenthetical',parenthetical:'dialogue',shot:'action'};
 const UPPER = new Set(['scene','character','transition','shot']);
@@ -224,7 +224,12 @@ ed.addEventListener('keydown', e => {
 
   if(e.key === 'Tab'){
     e.preventDefault(); const b = curBlock(); if(!b) return;
-    commit(); setType(b, (e.shiftKey ? STAB : TAB)[b.dataset.t]); commit(); return;
+    commit();
+    // Final Draft: Tab after a character name starts a parenthetical below it
+    if(!e.shiftKey && b.dataset.t === 'character' && textOf(b).trim()){
+      const nb = mk('parenthetical', '()'); b.after(nb); setCaret(nb, 1); keepInView(nb); refresh(); commit(); scheduleSave(); return;
+    }
+    setType(b, (e.shiftKey ? STAB : TAB)[b.dataset.t]); commit(); return;
   }
   if(e.key === 'Enter'){ e.preventDefault(); onEnter(); return; }
   if(e.key === 'Backspace'){ if(onBackspace()) e.preventDefault(); return; }
@@ -1245,6 +1250,7 @@ const ACTIONS = {
   exportFountain(){ download(safeName()+'.fountain',toFountain(serialize(),state.title)); },
   exportFdx(){ saveNow(); download(safeName() + '.fdx', toFdx(serialize(), state.title, MW.pageLocks?.anchors() || [],fdxImagePlacements()), 'application/xml'); toast('Exported .fdx'); },
   print(){ saveNow(); window.print(); },
+  exportPdf(){ saveNow(); toast('In the print window, set Destination to “Save as PDF”, Paper size to US Letter, and turn off Headers and footers.', 9000); setTimeout(() => window.print(), 700); },
   titlepage: openTitleDesigner,
   keys(){ openModal('#keysModal'); },
   theme(){ chooseAppearance(appearanceIds[(appearanceIds.indexOf(appearanceMode())+1)%appearanceIds.length]); },
@@ -1260,8 +1266,8 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-act]
 document.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey; if(!mod) { if(e.key === 'Escape') closeModals(); return; }
   const k = e.key.toLowerCase();
-  if(k === 's'){ e.preventDefault(); ACTIONS.save(); }
-  else if(k === 'o'){ e.preventDefault(); ACTIONS.library(); }
+  if(k === 's' && !e.shiftKey){ e.preventDefault(); if(NATIVE) ACTIONS.save(); else { saveNow(); toast('Saved. Your scripts save automatically in this browser.', 2600); } }
+  else if(k === 'o'){ e.preventDefault(); NATIVE ? ACTIONS.library() : ACTIONS.import(); }
   else if(k === 'p'){ e.preventDefault(); ACTIONS.print(); }
   else if(k === '/'){ e.preventDefault(); ACTIONS.keys(); }
   else if(k === 'k' && !e.shiftKey){ e.preventDefault(); $('#palModal').classList.contains('open') ? closeModals() : openPalette(); }
@@ -1430,11 +1436,11 @@ function openWelcomeGuide(){
       {t:'character',x:'EDITOR'},
       {t:'dialogue',x:'Start here.'},
       {t:'action',x:'A scene heading gives the location and time. Action describes what appears on screen. A character name sits above each line of dialogue.'},
-      {t:'action',x:'Press ⌘N for a new script. Type a scene heading and press Return for action. On an empty action line, press Tab for a character name. Type the name and press Return for dialogue.'},
+      {t:'action',x:'Choose File → New Script for a new script. Type a scene heading and press Return for action. On an empty action line, press Tab for a character name. Type the name and press Return for dialogue.'},
       {t:'scene',x:'INT. EDIT ROOM – MORNING'},
       {t:'action',x:'Each scene heading appears in the left sidebar. Click one to jump there. Drag the sidebar edge to resize it. Change the page zoom at the bottom right.'},
-      {t:'action',x:'Open a draft from your library with ⌘O. To bring in a file from Finder, choose File → Import Scripts. Movie Writer reads Fade In, Final Draft, Fountain and Movie Writer files.'},
-      {t:'action',x:'Edits save automatically to the library. Press ⌘S for a separate .moviewriter file. For a PDF, choose File → Print / Export PDF.'},
+      {t:'action',x:'Press ⌘O or choose File → Open to open a Final Draft, Fade In or Fountain file. Your other drafts are under File → Scripts. Movie Writer reads Fade In, Final Draft, Fountain and Movie Writer files.'},
+      {t:'action',x:'Edits save automatically. To send a script, choose File → Save as Final Draft (.fdx) or File → Export PDF.'},
       {t:'action',x:'Press ⌘K to find a command by name. Search for “title page” or “picture.” Open this guide again from Help → Quick Start.'}
     ]
   }])[0];
@@ -1447,6 +1453,11 @@ function showSample(fresh=false){
   if(state.id !== id) openScript(id);
   MW.board.close();
   MW.insights.close();
+}
+function startWriting(){
+  const blank = Object.entries(lib()).find(([,d]) => (d.name || 'Untitled') === 'Untitled' && !d.source && (d.blocks || []).every(b => !(b.x || '').trim()));
+  closeModals();
+  if(blank) openScript(blank[0]); else newScript();
 }
 function boot(){
   if(NATIVE){
@@ -1502,6 +1513,6 @@ window.MW = {
   commit, doUndo, doRedo, refresh, refreshNow, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
   parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, jumpTo, keepInView,
   characters, locations, cleanChar, sceneRange, openModal, closeModals, closeMenus, ACTIONS, on, emit,
-  addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, sceneTime, hueOf, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, boot,
+  addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, sceneTime, hueOf, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, boot,
   get pageMetrics(){ return refreshNow.metrics; }, get pageOf(){ return refreshNow.pageOf; }, get pages(){ return refreshNow.pages; },
 };
