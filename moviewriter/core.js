@@ -1477,6 +1477,10 @@ addCommand('Quick Start',openWelcomeGuide,'','Help');
 const sampleSig = d => JSON.stringify([d.title, (d.blocks || []).map(b => [b.t, b.x])]);
 const isEditedSample = d => d?.source === movieWriterDemo.source && sampleSig(d) !== sampleSig(movieWriterDemo);
 function showSample(fresh=false){
+  // Remove empty sample copies left by a crash on 12-15 (sample source, no text at all).
+  const all = lib(); let cleaned = false;
+  for(const [k, d] of Object.entries(all)) if(d.source === movieWriterDemo.source && !(d.blocks || []).some(b => (b.x || '').trim())){ delete all[k]; cleaned = true; }
+  if(cleaned) saveLib(all);
   const original = sampleSig(movieWriterDemo);
   const existing = Object.entries(lib()).find(([,doc]) => doc.source === movieWriterDemo.source && sampleSig(doc) === original);
   const id = existing && !fresh ? existing[0] : addToLibrary([structuredClone(movieWriterDemo)])[0];
