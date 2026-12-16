@@ -346,13 +346,71 @@ async function parseFadeIn(bytes){
 }
 
 /* ================= Final Draft ================= */
+// AllCaps is a display style in Final Draft (the file keeps the typed case): bring it in as the capitals the writer sees
+const capsOf = (t, s) => /allcaps/i.test(t.a.Style || '') && s.toUpperCase().length === s.length ? s.toUpperCase() : s;
 function fdxRuns(p){
   const pieces = [];
   kids(p, 'Text').forEach(t => {
     const st = (t.a.Style || '').toLowerCase();
-    pieces.push([textIn(t), flagsOf({bold: st.includes('bold'), italic: st.includes('italic'), underline: st.includes('underline'), strike: st.includes('strikeout') || st.includes('strikethrough')})]);
+    pieces.push([capsOf(t, textIn(t)), flagsOf({bold: st.includes('bold'), italic: st.includes('italic'), underline: st.includes('underline'), strike: st.includes('strikeout') || st.includes('strikethrough')})]);
   });
   return joinRuns(pieces);
+}
+/* Final Draft keeps more than Movie Writer edits (element settings, header, SmartType lists, scene properties, note details).
+   Those pieces are kept with the script so Save as Final Draft writes them back. */
+const xmlEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function toXml(n){
+  if(typeof n === 'string') return xmlEsc(n);
+  const mixed = n.c.some(c => typeof c === 'object');
+  const c = n.c.filter(k => typeof k === 'object' || !mixed || k.trim());
+  const a = Object.entries(n.a).map(([k, v]) => ' ' + k + '="' + xmlEsc(v) + '"').join('');
+  return c.length ? '<' + n.tag + a + '>' + c.map(toXml).join('') + '</' + n.tag + '>' : '<' + n.tag + a + '/>';
+}
+const FDX_NAME = {scene:'scene heading', action:'action', character:'character', dialogue:'dialogue', parenthetical:'parenthetical', transition:'transition', shot:'shot'};
+// written fresh on export / window state that points into the old text
+const FDX_OWN = new Set(['Content', 'TitlePage', 'Revisions', 'LockedPages', 'Images', 'SmartType']);
+const FDX_DROP = /^(WindowState|TextState|SplitState|Navigator|\w*NavigatorPreferences)$/;
+const FDX_RUN_STYLE = /^(bold|italic|underline|strikeout|strikethrough)$/i;
+function fdxKeep(fd){
+  const order = [];
+  for(const n of kids(fd)){
+    if(n.tag === 'ScriptNotes' && kids(n, 'ScriptNote').length) continue;
+    if(FDX_OWN.has(n.tag)) order.push([n.tag]);
+    else if(!FDX_DROP.test(n.tag)) order.push([n.tag, toXml(n)]);
+  }
+  const tp = kid(fd, 'TitlePage'), hf = kid(tp, 'HeaderAndFooter');
+  const smart = {}, st = kid(fd, 'SmartType');
+  if(st) for(const list of kids(st)){
+    smart[list.tag] = kids(list).map(textIn).map(x => x.trim()).filter(Boolean);
+    if(list.a.Separator != null) smart[list.tag + 'Separator'] = list.a.Separator;
+  }
+  const rv = kid(fd, 'Revisions');
+  return {version: fd.a.Version || '', order, titleHeader: hf ? toXml(hf) : '', smart: st ? smart : null,
+    revisions: rv ? {a: rv.a, sets: kids(rv, 'Revision').map(r => r.a)} : null};
+}
+// per-paragraph details Movie Writer does not model; runs are only reused while the text is unchanged
+function fdxParagraph(p, type, x){
+  const fx = {};
+  if(FDX_NAME[type] !== (p.a.Type || 'Action').toLowerCase()) fx.type = p.a.Type || 'Action';
+  const pa = {};
+  for(const [k, v] of Object.entries(p.a)) if(!['Type', 'Number', 'StartsNewPage'].includes(k)) pa[k] = v;
+  if(Object.keys(pa).length) fx.p = pa;
+  const texts = kids(p, 'Text'), runs = [];
+  let raw = '';
+  for(const t of texts){
+    const s = capsOf(t, textIn(t)), at = {};
+    for(const [k, v] of Object.entries(t.a)) if(k !== 'Style' && k !== 'RevisionID') at[k] = v;
+    const odd = (t.a.Style || '').split('+').filter(w => w && !FDX_RUN_STYLE.test(w));
+    if(odd.length) at.Style = odd.join('+');
+    runs.push([raw.length, raw.length + s.length, at]); raw += s;
+  }
+  if(runs.some(r => Object.keys(r[2]).length)){
+    const lead = raw.length - raw.replace(/^\s+/, '').length;
+    fx.runs = {x, r: runs.map(([a, z, at]) => [Math.max(0, a - lead), Math.min(x.length, z - lead), at]).filter(([a, z]) => z > a || !x.length)};
+  }
+  const other = kids(p).filter(n => !['Text', 'SceneProperties', 'ScriptNote', 'Picture', 'DualDialogue'].includes(n.tag) && (kids(n).length || textIn(n).trim() || Object.keys(n.a).length));
+  if(other.length) fx.kids = other.map(toXml).join('');
+  return fx;
 }
 function parseFdx(xml){
   const doc = parseXml(xml);
@@ -411,7 +469,12 @@ function parseFdx(xml){
   const noteText = n => findAll(n, 'Text').map(textIn).join('').trim();
   const push = (p, dual) => {
     const kind = (p.a.Type || 'Action').toLowerCase();
-    if(/^(outline \d|summary|sequence|note)$/.test(kind)){ const txt = fdxRuns(p).x.trim(); if(txt) outlineNotes.push(txt); return; }
+    if(/^(outline \d|summary|sequence|note)$/.test(kind)){
+      const txt = fdxRuns(p).x.trim(); if(!txt) return;
+      const {Type, ...a} = p.a; const n = note(txt); n.fdx = {type: Type, a};
+      const {RevisionID, ...t} = kid(p, 'Text')?.a || {}; if(Object.keys(t).length) n.fdx.t = t;
+      outlineNotes.push(n); return;
+    }
     const type = TYPE_OF[kind] || 'action';
     const {x, r} = fdxRuns(p);
     const pictures=kids(p,'Picture');
@@ -426,6 +489,7 @@ function parseFdx(xml){
       return;
     }
     const b = {t: type, x, r, m: {}};
+    const fx = fdxParagraph(p, type, x);
     const first=kid(p,'Text');
     if(first?.a.Font) b.m.fontOverride=first.a.Font;
     const revisionRuns=[];let revisionOffset=0;
@@ -449,11 +513,17 @@ function parseFdx(xml){
     if(p.a.Number && type === 'scene') b.m.sn = p.a.Number;
     if(dual && type === 'character' && dual.seen++ === 1) b.m.dual = true;
     const sp = kid(p, 'SceneProperties');
-    if(sp){ const syn = find(sp, 'Paragraph'); if(sp.a.Title) b.m.synopsis = sp.a.Title; if(syn){ const s = textIn(syn).trim(); if(s) b.m.synopsis = (b.m.synopsis ? b.m.synopsis + '. ' : '') + s; } }
+    if(sp){
+      const summary = kid(sp, 'Summary'), syn = summary ? findAll(summary, 'Text').map(textIn).join('').trim() : '';
+      if(sp.a.Title) b.m.synopsis = sp.a.Title;
+      if(syn) b.m.synopsis = (b.m.synopsis ? b.m.synopsis + '. ' : '') + syn;
+      fx.scene = {a: sp.a, inner: kids(sp).map(toXml).join(''), syn: b.m.synopsis || ''};
+    }
     // notes Final Draft stores inline in the paragraph, plus any outline text waiting for an element
-    const inline = kids(p, 'ScriptNote').map(noteText).filter(Boolean);
+    const inline = kids(p, 'ScriptNote').map(n => { const t = noteText(n); if(!t) return null; const o = note(t); o.fdx = {a: n.a}; return o; }).filter(Boolean);
     const notes = [...outlineNotes, ...inline]; outlineNotes = [];
-    if(notes.length){ b.m.notes = notes.map(note); stats.notes += notes.length; }
+    if(notes.length){ b.m.notes = notes; stats.notes += notes.length; }
+    if(Object.keys(fx).length) b.m.fdx = fx;
     stats.runs += r.length;
     blocks.push(finish(b));
   };
@@ -463,7 +533,7 @@ function parseFdx(xml){
     push(p);
   });
   const tail = blocks[blocks.length - 1];
-  if(outlineNotes.length && tail){ tail.m = tail.m || {}; (tail.m.notes = tail.m.notes || []).push(...outlineNotes.map(note)); stats.notes += outlineNotes.length; }
+  if(outlineNotes.length && tail){ tail.m = tail.m || {}; outlineNotes.forEach(n => { n.fdx.after = true; }); (tail.m.notes = tail.m.notes || []).push(...outlineNotes); stats.notes += outlineNotes.length; }
   // script notes: attach to the paragraph whose text range contains them (by order), else to the first block
   const notesNode = kid(fd, 'ScriptNotes');
   if(notesNode) kids(notesNode, 'ScriptNote').forEach(n => {
@@ -506,7 +576,7 @@ function parseFdx(xml){
     for(const [k,v] of Object.entries(tagged)) title[k]=v.join('\n');
     tidyCover(title);
   }
-  const extra={};
+  const extra={fdx:fdxKeep(fd)};
   // Final Draft lists its whole template of sets; keep the ones in use and the active one.
   const activeId=Number(revisionNode?.a.ActiveSet) || 0, mode=revisionNode?.a.RevisionMode==='Yes';
   const keptSets=revisionList.filter(r=>usedRevisions.has(r.name) || (mode && r.id===activeId));
@@ -517,8 +587,10 @@ function parseFdx(xml){
   }
   const locked=kids(kid(fd,'LockedPages'),'LockedPage');
   if(locked.length){
+    // outline paragraphs (kept as notes) still count in Final Draft's text positions
+    const outline=(b,after)=>(b.m?.notes || []).filter(n=>n.fdx?.type && !!n.fdx.after===after).reduce((s,n)=>s+n.text.length+1,0);
     const starts=[0];
-    for(const b of blocks) starts.push(starts.at(-1)+(b.m?.picture ? 1 : b.x.length)+1);
+    for(const b of blocks){ starts[starts.length-1]+=outline(b,false); starts.push(starts.at(-1)+(b.m?.picture ? 1 : b.x.length)+1+outline(b,true)); }
     const records=blocks.map(b=>{
       const meta=b.m ||= {};
       meta.lockId=uid();
