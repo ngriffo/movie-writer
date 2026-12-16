@@ -76,7 +76,10 @@
       if(!key && /^(?:first|second|third|final|revised|shooting) draft\b/i.test(text))key='draft';
       if(!key && /@/.test(text))key='contact';
       if(['contact','date','draft','wga','copyright'].includes(key))footer=true;
-      const side=footer?(b.column==='right'||b.align==='right'?'right':'left'):'paragraphs';
+      // contact (and WGA number) bottom left, draft and date bottom right, as on a Final Draft title page
+      const fixed=({contact:'left',wga:'left',date:'right',draft:'right'})[key];
+      const side=footer?(fixed||(b.column==='right'||b.align==='right'?'right':'left')):'paragraphs';
+      if(fixed)b.align=fixed;
       b.field=key||(footer?'contact':undefined);
       if(!result[side].length || footer&&b.before>48)b.before=0;
       result[side].push(b);
@@ -296,18 +299,6 @@
     }
     return result;
   }
-  function prepare(doc){
-    const cut=doc.blocks?.findIndex(b=>b.t==='scene' && b.x.trim() && !/^(?:TITLE|FADE IN)\s*:\s*$/i.test(b.x.trim()));
-    if(!(cut>0))return;
-    doc.title ||= {};doc.extra ||= {};
-    doc.title.layoutPages=[...pages(doc.title),...openingPages(doc.blocks.slice(0,cut))];
-    const ref=doc.extra.referencePages;
-    if(ref?.signature?.length===doc.blocks.length){
-      doc.extra.referencePages={signature:ref.signature.slice(cut),pages:ref.pages.map(rows=>rows.filter(r=>r.block==null||r.block>=cut).map(r=>r.block==null?r:{...r,block:r.block-cut})).filter(rows=>rows.some(r=>r.block!=null))};
-    }
-    doc.blocks=doc.blocks.slice(cut);
-    if(doc.position)doc.position={...doc.position,block:Math.max(0,(doc.position.block||0)-cut)};
-  }
   function open(index=0,block=0,scroll=true){
     if(historyId!==mw.state.id){
       clearTimeout(timer);dirty=false;mode='fields';historyId=mw.state.id;steps=[{title:structuredClone(mw.state.title),page:index,sel:block}];cursor=0;
@@ -436,5 +427,5 @@
   };
   function headingStyle(){document.body.classList.toggle('plain-headings',!!mw.state.opts.plainHeadings);document.body.classList.toggle('underline-headings',!!mw.state.opts.underlineHeadings);}
   mw.on('opts',headingStyle);
-  mw.coverDesigner={open,paint,pages,display,openingPages,prepare,undoTitle};
+  mw.coverDesigner={open,paint,pages,display,openingPages,undoTitle};
 })();

@@ -759,6 +759,7 @@ function toFountain(arr, title){
     else if(o.t === 'shot') s += x;
     else if(o.t === 'character') s += (x === x.toUpperCase() && /[A-Z]/.test(x) ? '' : '@') + x;
     else if(o.t === 'transition') s += (/TO:$/.test(x) ? '' : '> ') + x;
+    else if(o.t === 'parenthetical') s += (x.startsWith('(') ? '' : '(') + x + (x.endsWith(')') ? '' : ')');
     else if(o.t === 'action' && m.align === 'center') s += '> ' + x + ' <';
     else if(o.t === 'action'){
       const looksSpecial = (x === x.toUpperCase() && /[A-Z]/.test(x)) || SCENE_RE.test(x) || /^[.>@!#=~]/.test(x);
@@ -1035,7 +1036,6 @@ function openScript(id){
   if(state.id) saveNow();
   const l = lib(); const d = l[id]; if(!d) return;
   updateSampleContact(d);
-  MW.coverDesigner?.prepare(d);
   state.id = id; state.name = d.name || 'Untitled'; state.title = d.title || {}; state.extra = d.extra || {};
   $('#docName').value = state.name; renderTitle();
   load(d.blocks); undo = []; redo = []; commit();
