@@ -59,3 +59,9 @@ body.editing-title-pages .cover-object[contenteditable]{cursor:text;touch-action
 .three-area-cover [data-area=right]{right:72pt}
 #title-inspector [hidden]{display:none!important}
 #title-inspector section textarea{min-height:0;resize:vertical}
+
+#title-inspector [data-modes]{gap:0;padding:2px;border:1px solid var(--hair2);border-radius:7px}
+#title-inspector [data-modes] button{flex:1;border:0;background:transparent}
+#title-inspector [data-modes] button[aria-pressed=true]{outline:none;background:var(--hover);font-weight:600}
+#title-inspector section{padding-bottom:14px;border-bottom:1px solid var(--hair)}
+#title-inspector [role=group]{flex-wrap:wrap}
