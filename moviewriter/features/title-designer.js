@@ -78,7 +78,6 @@
       if(['contact','date','draft','wga','copyright'].includes(key))footer=true;
       // keep the writer's own placement: right-aligned lines stay bottom right
       const side=footer?(b.column==='right'||b.align==='right'?'right':'left'):'paragraphs';
-      if(fixed)b.align=fixed;
       b.field=key||(footer?'contact':undefined);
       if(!result[side].length || footer&&b.before>48)b.before=0;
       result[side].push(b);
