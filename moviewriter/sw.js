@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "welcome-one-line-20261216b";
+const revision = "mac-release-1.3.9-54";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",

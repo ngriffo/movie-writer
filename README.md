@@ -2,11 +2,11 @@
 
 [Try Movie Writer in your browser](https://movie-writer.vercel.app/) · [Watch the walkthrough](https://movie-writer.vercel.app/watch)
 
-Write a screenplay, open the graph icon for Insights, or use the Scene Board to jump between locations. The browser edition saves drafts in the current browser. The Mac installation information below applies to the earlier desktop release.
+Write a screenplay, open the graph icon for Insights, or use the Scene Board to jump between locations. The browser edition saves drafts in the current browser.
 
 ## Install
 
-1. [Download Movie Writer for Mac](https://github.com/ngriffo/movie-writer/releases/download/v1.3.8/MovieWriter-1.3.8-AppleSilicon.dmg).
+1. [Download Movie Writer for Mac](https://github.com/ngriffo/movie-writer/releases/download/v1.3.9/MovieWriter-1.3.9-AppleSilicon.dmg).
 2. Open the disk image, drag **Movie Writer** to **Applications**, then double-click it there.
 
 **Why macOS may ask for approval.** I distribute Movie Writer without an Apple Developer ID certificate. The current build uses an ad-hoc signature and hasn’t been notarized by Apple, so macOS may say it can’t verify the developer.
