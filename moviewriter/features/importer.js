@@ -238,6 +238,35 @@ function osfPara(p, resolve){
   return {baseName, info, x, r, images, align: st.a.align, pagebreak: st.a.pagebreakbefore === '1', note: p.a.note, bookmark: p.a.bookmark,
           number: p.a.number || p.a.scene_number || st.a.number, revision: p.a.revision || st.a.revision, dual: p.a.dual === '1' || st.a.dual === '1'};
 }
+/* the file's own page settings, so its pages break where they did in Fade In (see pagination.js).
+   Fade In stores lengths in tenths of a millimetre. */
+const LAYOUT_STYLE = {scene:'Scene Heading', action:'Action', character:'Character', parenthetical:'Parenthetical', dialogue:'Dialogue', transition:'Transition', shot:'Shot'};
+function osfStyleAttr(doc){
+  const styles = {};
+  kids(find(doc, 'styles'), 'style').forEach(s => { const k = (s.a.name || '').toLowerCase(); styles[k] = {...(styles[k] || {}), ...s.a}; });
+  const attr = (name, key, depth = 0) => {
+    const s = styles[(name || '').toLowerCase()];
+    if(!s || depth > 8) return undefined;
+    if(s[key] != null) return s[key];
+    return s.basestyle && s.basestyle.toLowerCase() !== (name || '').toLowerCase() ? attr(s.basestyle, key, depth + 1) : undefined;
+  };
+  return attr;
+}
+function osfLayout(doc, attr){
+  const set = find(doc, 'settings');
+  if(!set) return null;
+  const a = set.a, num = (v, d) => Number.isFinite(parseFloat(v)) ? parseFloat(v) : d;
+  const inch = v => v / 254;
+  const lpi = num(a.normal_linesperinch, 6), spacing = num(a.element_spacing, 1);
+  const textWidth = inch(num(a.page_width, 2159) - num(a.margin_left, 317) - num(a.margin_right, 317));
+  const layout = {app: 'Fade In', lines: Math.floor(inch(num(a.page_height, 2794) - num(a.margin_top, 266) - num(a.margin_bottom, 228)) * lpi + 1e-6),
+    width: {}, space: {}, sentences: a.break_on_sentences !== 'false', hang: true};
+  for(const [t, name] of Object.entries(LAYOUT_STYLE)){
+    layout.width[t] = Math.max(8, Math.floor((textWidth - inch(num(attr(name, 'leftindent'), 0)) - inch(num(attr(name, 'rightindent'), 0))) * 10 + 1e-6));
+    layout.space[t] = Math.round(num(attr(name, 'spacebefore'), 0) * spacing);
+  }
+  return layout;
+}
 function parseOsfXml(xml, assets=new Map()){
   const doc = typeof xml==='string' ? parseXml(xml) : xml;
   const resolve = osfStyles(doc);
@@ -267,9 +296,13 @@ function parseOsfXml(xml, assets=new Map()){
   // body
   const paras = kids(find(doc, 'paragraphs'), 'para');
   const blocks = [];
-  let pendingBreak = false;
+  const attr = osfStyleAttr(doc), layout = osfLayout(doc, attr);
+  // rows before a paragraph as Fade In lays it out: its style's space before, and each blank paragraph above it
+  const spaceOf = p => { const st = kid(p, 'style') || {a:{}}; const v = parseFloat(st.a.spacebefore ?? attr(st.a.basestyle || st.a.name || 'Action', 'spacebefore')); return Number.isFinite(v) ? Math.round(v) : 0; };
+  let pendingBreak = false, blankRows = 0;
   for(const p of paras){
     const q = osfPara(p, resolve);
+    if(layout && !q.images && !q.x.trim()){ blankRows += spaceOf(p) + 1; }
     if(q.pagebreak) pendingBreak = true;
     if(q.images){
       const pairId=q.images>1?uid():null;
@@ -282,7 +315,8 @@ function parseOsfXml(xml, assets=new Map()){
         }
         const rawScale=Number(node.a.scale), scale=rawScale>0?rawScale:1;
         const aspect=source.pixelWidth/source.pixelHeight;
-        const width=Math.min(432,500*aspect,source.pixelWidth*.75)*scale;
+        // Fade In draws a picture at about 0.45 pt per pixel times its scale (measured from its PDFs)
+        const width=Math.min(432,500*aspect*scale,source.pixelWidth*.45*scale);
         const picture={src:source.src,width,height:width/aspect};
         if(pairId){picture.pairId=pairId;picture.pairOffset=offset;offset+=width+12;}
         const meta={picture};if(q.align)meta.align=q.align;
@@ -302,9 +336,16 @@ function parseOsfXml(xml, assets=new Map()){
     if(q.revision) b.m.rev = q.revision;
     if(q.dual && t === 'character') b.m.dual = true;
     stats.runs += b.r.length;
-    blocks.push(finish(fixups(wrapParenthetical(b))));
+    const done = finish(fixups(wrapParenthetical(b)));
+    if(layout){
+      const sp = spaceOf(p);
+      if(sp !== layout.space[done.t]) (done.m = done.m || {}).sp = sp;
+      if(blankRows) (done.m = done.m || {}).gap = blankRows;
+      blankRows = 0;
+    }
+    blocks.push(done);
   }
-  return {title, blocks, stats, warnings};
+  return layout ? {title, blocks, stats, warnings, extra: {layout}} : {title, blocks, stats, warnings};
 }
 function rasterInfo(bytes){
   const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
