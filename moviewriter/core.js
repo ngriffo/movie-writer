@@ -1381,41 +1381,28 @@ window.addEventListener('beforeunload', () => { if(state.id) saveNow(); });
 $('#main').addEventListener('scroll', () => sugg.open && sugg.hide());
 
 /* ---------- boot ---------- */
-const SAMPLE = `Title: The Last Projectionist
-Credit: Written by
-Author: Your Name
-Draft date: First Draft
-
-FADE IN:
-
-EXT. DRIVE-IN THEATER - NIGHT
-
-A sea of empty parking spaces. One car. A single beam of light cuts through the fog toward a torn screen.
-
-INT. PROJECTION BOOTH - CONTINUOUS
-
-MARGO (60s), reading glasses pushed up into gray hair, threads film through a machine older than she is.
-
-MARGO
-(to the projector)
-One more night. That's all I'm asking.
-
-The projector WHIRS. Sputters. Catches.
-
-DEV (O.S.)
-Is anyone even out there?
-
-Margo doesn't look up.
-
-MARGO
-There's always someone out there.
-
-CUT TO:
-
-EXT. DRIVE-IN THEATER - CONTINUOUS
-
-The lone car's headlights blink. Once. Twice.
-`;
+function openWelcomeGuide(){
+  const existing=Object.entries(lib()).find(([,doc])=>doc.source==='Movie Writer Welcome');
+  const name='Welcome to Movie Writer';
+  const id=existing?.[0] || addToLibrary([{
+    name, source:'Movie Writer Welcome', title:{title:name,credit:'A one-page guide'},
+    blocks:[
+      {t:'scene',x:'INT. WRITING ROOM – MORNING'},
+      {t:'action',x:'Welcome. This is a screenplay you can edit. The heading above tells us where and when. This paragraph is action: what the audience sees or hears.'},
+      {t:'character',x:'SAM'},
+      {t:'dialogue',x:'Click at the end of this line and press Return. You’re writing action again.'},
+      {t:'action',x:'For another speaker, press Tab on an action line to switch to Character. Type a name and press Return for dialogue. The bar at the bottom shows which kind of line you’re writing.'},
+      {t:'scene',x:'INT. SCREENING ROOM – LATER'},
+      {t:'action',x:'Click either room in the left sidebar to jump between scenes. Drag the sidebar edge to resize it. Use the percentage at the bottom to enlarge the page.'},
+      {t:'action',x:'Ready to write? Press ⌘N for a new script. Start with a heading like INT. KITCHEN – NIGHT, press Return, then describe the first thing we see.'},
+      {t:'action',x:'Already have a screenplay? Choose File → Import Scripts for a Fade In, Final Draft, Fountain or Movie Writer file. Press ⌘O to find your scripts in the library.'},
+      {t:'action',x:'Your work saves automatically in the library. Press ⌘S to save a Movie Writer file you can back up. To send a reading copy, choose File → Print / Export PDF.'},
+      {t:'action',x:'Press ⌘K and type a word like “picture” or “title page” to find a tool. You can return to this page from Help → Welcome to Movie Writer.'}
+    ]
+  }])[0];
+  openScript(id);
+}
+addCommand('Welcome to Movie Writer',openWelcomeGuide,'','Help');
 function boot(){
   if(NATIVE){
     document.body.classList.add('mac');
@@ -1429,7 +1416,9 @@ function boot(){
     const l = lib(); const cur = localStorage.getItem(CUR_KEY);
     if(cur && l[cur]) openScript(cur);
     else if(Object.keys(l).length) openScript(Object.keys(l)[0]);
-    else { const p = parseFountain(SAMPLE); newScript('The Last Projectionist', p.blocks, {title:'The Last Projectionist', credit:'Written by', author:'Your Name', date:'First Draft'}); }
+    else if(!localStorage.getItem('moviewriter.didLaunch')) openWelcomeGuide();
+    else newScript();
+    localStorage.setItem('moviewriter.didLaunch','1');
   };
   // Browser: a library too big for localStorage lives only in IndexedDB. Read it before anything can save over it.
   if(!NATIVE && !localStorage.getItem(LIB_KEY) && localStorage.getItem(SAVED_AT)){
@@ -1457,6 +1446,6 @@ window.MW = {
   commit, doUndo, doRedo, refresh, refreshNow, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
   parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, jumpTo, keepInView,
   characters, locations, cleanChar, sceneRange, openModal, closeModals, closeMenus, ACTIONS, on, emit,
-  addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, hueOf, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, boot,
+  addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, hueOf, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, boot,
   get pageOf(){ return refreshNow.pageOf; }, get pages(){ return refreshNow.pages; },
 };

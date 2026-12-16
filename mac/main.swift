@@ -505,6 +505,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             NSMenuItem(title: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: ""),
         ])
         workspacePanels.install(in:win)
+        let help = top("Help", [item("Welcome to Movie Writer", "MW.openWelcomeGuide()")])
+        NSApp.helpMenu = help
         NSApp.windowsMenu = win
         NSApp.mainMenu = main
     }
@@ -514,6 +516,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         pageReady = true
         workspacePanels.restore()
         let args=CommandLine.arguments
+        if args.contains("--welcome"),pendingImports.isEmpty { js("MW.openWelcomeGuide()") }
         if let index=args.firstIndex(of:"--open-script"),args.indices.contains(index+1) {
             w.callAsyncJavaScript("const hit=Object.entries(MW.lib()).filter(([,d])=>d.name===name).sort(([,a],[,b])=>(b.updated||0)-(a.updated||0))[0]; if(hit){ MW.openScript(hit[0]); if(first) requestAnimationFrame(() => {const b=MW.blocks().find(MW.isSceneHeading); if(b) MW.jumpTo(b);}); }",arguments:["name":args[index+1],"first":args.contains("--first-scene")],in:nil,in:.page,completionHandler:nil)
         }
