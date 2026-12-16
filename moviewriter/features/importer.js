@@ -199,7 +199,10 @@ function parseOsfXml(xml, assets=new Map()){
   const title = mapTitlePage(tpLines);
   if(tpNode) title.importedLines=kids(tpNode,'para').map(p=>{
     const q=osfPara(p,resolve), span=kid(p,'text')?.a || {}, style=kid(p,'style')?.a || {};
-    const line={text:q.x,alignment:q.align || 'left'};
+    const line={text:q.x,alignment:q.align || 'left',spans:kids(p,'text').map(n=>({
+      text:textIn(n),font:n.a.font||style.font,size:Number(n.a.size||style.size)||undefined,
+      style:[['bold','Bold'],['italic','Italic'],['underline','Underline']].filter(([key])=>(n.a[key]??style[key])==='1').map(([,value])=>value).join('+')
+    }))};
     if(q.bookmark) line.bookmark=q.bookmark;
     if(span.font || style.font) line.fontName=span.font || style.font;
     const size=Number(span.size || style.size);if(size>0)line.pointSize=size;
@@ -402,6 +405,11 @@ function parseFdx(xml){
     title.importedLines=findAll(tp,'Paragraph').map(p=>{
       const t=kid(p,'Text'),line={text:fdxRuns(p).x,alignment:(p.a.Alignment || 'left').toLowerCase()};
       const picture=readPicture(p);if(picture){line.picture=picture;stats.images++;}
+      line.spans=kids(p,'Text').map(n=>({text:textIn(n),font:n.a.Font,size:Number(n.a.Size)||undefined,style:n.a.Style,color:n.a.Color}));
+      line.newPage=p.a.StartsNewPage==='Yes';
+      for(const [key,attr] of [['leftIn','LeftIndent'],['rightIn','RightIndent'],['before','SpaceBefore']]){
+        if(p.a[attr]!=null && Number.isFinite(Number(p.a[attr])))line[key]=Number(p.a[attr]);
+      }
       if(t?.a.Font) line.fontName=t.a.Font;
       if(Number(t?.a.Size)>0) line.pointSize=Number(t.a.Size);
       if(p.a['mw:Bookmark']) line.bookmark=p.a['mw:Bookmark'];
@@ -472,6 +480,12 @@ function parseFountainRich(text, baseParse){
   const t = res.title || {};
   const title = {title: unspace((t.title || '').trim()), credit: t.credit || '', author: t.author || t.authors || '', source: t.source || '',
                  date: t['draft date'] || t.date || '', contact: t.contact || ''};
+  title.fieldRuns={};
+  for(const key of Object.keys(title)){
+    if(typeof title[key]!=='string')continue;
+    const styled=emphasis(title[key]);title[key]=styled.x;
+    if(styled.r.length)title.fieldRuns[key]=styled.r;
+  }
   return {title, blocks, stats, warnings: [], format: 'Fountain'};
 }
 async function parseHighland(bytes, baseParse){
@@ -561,8 +575,16 @@ async function parseAny(name, bytes, baseParse){
     else throw new Error('unsupported file type');
   }
   if(!res.blocks.length) throw new Error('no script content found');
+  if(['fdx','fountain'].includes(kind) && root.MW?.coverDesigner && !res.extra?.pageLocks){
+    const start=res.blocks.findIndex(b=>b.t==='scene' && b.x.trim() && !/^(?:TITLE|FADE IN)\s*:\s*$/i.test(b.x.trim()));
+    if(start>0){
+      const cover=root.MW.coverDesigner;
+      res.title.layoutPages=[...cover.pages(res.title),...cover.openingPages(res.blocks.splice(0,start))];
+    }
+  }
   res.summary = summarize(res);
   res.hash = hashBlocks(res.blocks);
+  if(['Final Draft','Fountain'].includes(res.format))res.hash+=':'+hashBlocks([{t:'title',x:JSON.stringify(res.title)}]);
   if(res.format==='Movie Writer Project') res.hash=hashBlocks([{t:'project',x:JSON.stringify([res.title,res.blocks,res.extra])}]);
   else if(kind==='moviewriter') res.hash += ':'+hashBlocks([{t:'title',x:JSON.stringify(res.title.importedLines || res.title.title)}]);
   return res;
@@ -574,12 +596,29 @@ if(typeof module !== 'undefined' && module.exports){ module.exports = API; retur
 /* ================= UI ================= */
 const MW = root.MW;
 MW.importer = API;
-function saveProject(saveAs=true){
+const projectHandles = new Map();
+async function saveProject(saveAs=true){
   MW.saveNow();
   const data={format:'Movie Writer Project',version:1,title:MW.state.title,blocks:MW.serialize(),extra:MW.state.extra};
   const name=MW.safeName()+'.moviewriter', text=JSON.stringify(data);
   if(MW.NATIVE) window.webkit.messageHandlers.mw.postMessage({type:'save',name,text,key:MW.state.id+':project',saveAs});
-  else MW.download(name,text,'application/json');
+  else {
+    const id=MW.state.id;
+    if(typeof window.showSaveFilePicker==='function'){
+      try {
+        const handle=(!saveAs && projectHandles.get(id)) || await window.showSaveFilePicker({
+          suggestedName:name,types:[{description:'Movie Writer project',accept:{'application/json':['.moviewriter']}}]
+        });
+        const stream=await handle.createWritable();
+        await stream.write(text);await stream.close();projectHandles.set(id,handle);
+        MW.toast('Saved '+handle.name);return;
+      } catch(error){
+        if(error.name==='AbortError')return;
+        projectHandles.delete(id);
+      }
+    }
+    MW.download(name,text,'application/json');MW.toast('Downloaded '+name);
+  }
 }
 MW.saveProject=saveProject;
 MW.addCommand('Save Movie Writer Project…',saveProject,'','File');
@@ -646,6 +685,7 @@ async function importFiles(list){
   const libHashes = new Map();
   for(const d of Object.values(MW.lib())){
     let hash=hashBlocks(d.blocks || []);
+    if(['Final Draft','Fountain'].includes(d.source))hash+=':'+hashBlocks([{t:'title',x:JSON.stringify(d.title)}]);
     if(d.source==='Movie Writer Project') hash=hashBlocks([{t:'project',x:JSON.stringify([d.title,d.blocks,d.extra])}]);
     if(d.source==='Movie Writer') hash+=':'+hashBlocks([{t:'title',x:JSON.stringify(d.title?.importedLines || d.title?.title)}]);
     libHashes.set(hash,d.name);

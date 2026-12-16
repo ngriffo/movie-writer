@@ -305,3 +305,13 @@ body.paper .ins-top{background:linear-gradient(var(--panel-solid) 70%,transparen
 
 .ins-navigation{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;align-items:center}
 .ins-jump{max-width:180px;font:500 13px var(--sans);color:var(--text);background:var(--panel-solid);border:1px solid var(--hair2);border-radius:6px;padding:4px}
+
+.runtime-details summary{cursor:pointer;font:600 15px var(--sans)}
+.runtime-details p{font:13px/1.5 var(--sans);color:var(--dim)}
+.runtime-details table{width:100%;border-collapse:collapse;font:12px var(--sans);font-variant-numeric:tabular-nums}
+.runtime-details th,.runtime-details td{text-align:right;padding:6px;border-bottom:1px solid var(--hair)}
+.runtime-details :is(th,td):first-child{text-align:left}
+.runtime-details button{background:none;color:inherit;border:0;text-align:left;font:inherit;cursor:pointer}
+.ins-link{background:transparent;color:inherit;border:0;text-align:left;font:inherit;cursor:pointer;padding:2px}
+.ins-link:hover{text-decoration:underline}.ins-report{padding:18px}.ins-report h2{margin:15px 0}.ins-report table{width:100%;border-collapse:collapse;font-size:13px}.ins-report :is(th,td){text-align:left;border-bottom:1px solid var(--hair);padding:6px}.ins-report ul{line-height:1.8}.ins-report p{line-height:1.5}
+.ins-dash [data-report],.ins-dash [data-bi]{cursor:pointer}

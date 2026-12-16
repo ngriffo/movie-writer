@@ -18,7 +18,6 @@ let state = {id:null, name:'Untitled', title:{}, opts:{}, extra:{}};
 const listeners = {};
 function on(ev, fn){ (listeners[ev] = listeners[ev] || []).push(fn); }
 function emit(ev, data){ let handled = false; (listeners[ev] || []).forEach(fn => { try { if(fn(data)) handled = true; } catch(err){ console.error('[MW plugin ' + ev + ']', err); } }); return handled; }
-let fileHandle = null;
 
 /* ---------- block helpers ---------- */
 function mk(t, text='', meta=null, runs=null){
@@ -30,7 +29,7 @@ function mk(t, text='', meta=null, runs=null){
     const img=pictureElement(meta.picture);
     if(img) d.replaceChildren(img);
   }
-  if(meta?.fontOverride) d.style.fontFamily=JSON.stringify(meta.fontOverride)+', monospace';
+
   syncAttrs(d);
   return d;
 }
@@ -418,8 +417,50 @@ function locations(except){
 let refreshTimer = null;
 function refresh(){ updateActive(); clearTimeout(refreshTimer); refreshTimer = setTimeout(refreshNow, 120); }
 function isSceneHeading(block){
-  return block?.dataset.t === 'scene' && !/^(?:TITLE|FADE IN)\s*:\s*$/i.test(textOf(block).trim());
+  return block?.dataset.t === 'scene' && !!textOf(block).trim() && !/^(?:TITLE|FADE IN)\s*:\s*$/i.test(textOf(block).trim());
 }
+// Physical page offsets are measured in screenplay pages (zero based).
+function measurePages(blocks, layout, pageOf, pages){
+  const start = new Map(), end = new Map();
+  let extent = 0;
+  for(const [i,page] of (layout?.pages || []).entries()){
+    for(const row of page.rows){
+      if(!row.b) continue;
+      const top = i + Math.max(0, Math.min(1, row.y / layout.lines));
+      const bottom = i + Math.min(1, Math.max(0, (row.y + (row.heightLines || 1)) / layout.lines));
+      if(!start.has(row.b)) start.set(row.b,top);
+      end.set(row.b,bottom);
+      extent = Math.max(extent,bottom);
+    }
+  }
+  let previous = 0;
+  for(const block of blocks){
+    if(!start.has(block)) start.set(block,Math.max(previous,(pageOf.get(block) || 1)-1));
+    previous = start.get(block);
+    if(!end.has(block)) end.set(block,previous);
+  }
+  return {start,end,extent:Math.max(extent,pages-1,previous),pages};
+}
+function screenSeconds(type, text){
+  const words = text.match(/[\p{L}\p{N}]+(?:['’–-][\p{L}\p{N}]+)*/gu);
+  if(!words) return 0;
+  if(type === 'dialogue') return words.length * 60 / 150 + 0.5;
+  if(type === 'parenthetical') return /\b(beat|pause|silence)\b/i.test(text) ? 2 : 0;
+  if(type !== 'action' && type !== 'shot') return 0;
+  // Respect directions such as “Hold for 15 seconds” without timing incidental numbers.
+  const hold = text.match(/\b(?:hold[s]?|wait[s]?|pause[s]?|silence|black)(?:\s+for)?\s+(\d+(?:\.\d+)?)\s+(seconds?|minutes?)\b/i);
+  if(hold) return Number(hold[1]) * (hold[2][0].toLowerCase()==='m' ? 60 : 1);
+  // An untimed action paragraph describes a visual beat. Extra detail can be simultaneous.
+  // Use a bounded placeholder rather than charging screen time for every written word.
+  return words.length <= 8 ? 2 : words.length <= 30 ? 3 : 5;
+}
+function runtimeLabel(seconds){
+  if(seconds <= 0) return '0m';
+  if(seconds < 60) return '<1m';
+  const mins = Math.round(seconds / 60);
+  return mins >= 60 ? Math.floor(mins/60) + 'h ' + (mins%60) + 'm' : mins + 'm';
+}
+const blockStats = new WeakMap();
 function refreshNow(){
   const bl = blocks();
   // placeholders and scene numbers
@@ -464,12 +505,17 @@ function refreshNow(){
   const sp = $('#scenesPanel'); sp.innerHTML = '';
   const scenes = bl.filter(isSceneHeading);
   if(!scenes.length) sp.innerHTML = '<div class="empty-note">Scenes appear here as you write sluglines. Drag to reorder.</div>';
-  const lens = scenes.map(b => sceneRange(b).reduce((h, x) => h + x.offsetHeight + 16, 0));
+  const metrics = measurePages(bl,MW.pagination?.last,pageOf,page);
+  refreshNow.metrics = metrics;
+  const lens = scenes.map((b,i) => PAGE_H * ((metrics.start.get(scenes[i+1]) ?? metrics.extent) - metrics.start.get(b)));
   const maxLen = Math.max(1, ...lens);
+  let previousTime = '';
   scenes.forEach((b, i) => {
     const d = document.createElement('div'); d.className = 'scene-item'; d.draggable = true;
     const head = textOf(b).toUpperCase();
-    d.dataset.tod = todOf(head);
+    previousTime = sceneTime(head,previousTime);
+    d.dataset.tod = previousTime;
+    if(state.opts.sceneColors && b.dataset.sceneTime!==previousTime)b.dataset.sceneTime=previousTime;
     d.innerHTML = '<span class="n"></span><span class="h"></span><span class="meta"><span class="tag"></span><span class="bar"><i></i></span><span class="p"></span></span>';
     d.querySelector('.n').textContent = String(b.dataset.n || i + 1).padStart(2, '0');
     const location = head.replace(/^(INT\.?\/EXT|INT\/EXT|I\/E|INT|EXT|EST)\.?\s+/, '') || 'UNTITLED SCENE';
@@ -498,7 +544,10 @@ function refreshNow(){
   // characters panel
   const cp = $('#charsPanel'); cp.innerHTML = '';
   const counts = {}, firstAt = {};
-  bl.forEach(b => { if(b.dataset.t === 'character'){ const n = cleanChar(textOf(b)); if(!n) return; counts[n] = (counts[n]||0)+1; if(!firstAt[n]) firstAt[n] = []; firstAt[n].push(b); } });
+  bl.forEach(b => { if(b.dataset.t === 'character'){ const n = cleanChar(textOf(b)); if(state.opts.characterColors){
+      const color=n?'hsl('+hueOf(n)+' 70% 55%)':'';
+      if(b.style.getPropertyValue('--speaker-color')!==color)b.style.setProperty('--speaker-color',color);
+    } if(!n) return; counts[n] = (counts[n]||0)+1; if(!firstAt[n]) firstAt[n] = []; firstAt[n].push(b); } });
   const names = Object.keys(counts).sort((a,b) => counts[b]-counts[a]);
   if(!names.length) cp.innerHTML = '<div class="empty-note">Characters appear here once they speak. Click a name to step through their lines.</div>';
   const top = counts[names[0]] || 1;
@@ -507,27 +556,42 @@ function refreshNow(){
     d.style.setProperty('--c', 'hsl(' + hueOf(n) + ' 70% 68%)');
     d.innerHTML = '<span class="av"></span><div><div class="nm"></div><div class="share"><i></i></div></div><span class="ct"></span>';
     d.querySelector('.av').textContent = n.split(/\s+/).map(w => w[0]).join('').slice(0, 2);
-    d.querySelector('.nm').textContent = n;
+    d.querySelector('.nm').textContent = n;d.querySelector('.nm').title=n;d.querySelector('.nm').onclick=e=>{e.stopPropagation();MW.insights.character(n);};
     d.querySelector('.share i').style.width = (counts[n] / top * 100) + '%';
     d.querySelector('.ct').textContent = counts[n];
     let k = 0; d.onclick = () => { const arr = firstAt[n]; jumpTo(arr[k % arr.length]); k++; };
     cp.appendChild(d);
   });
   // stats
-  const words = bl.reduce((s, b) => s + (textOf(b).match(/\S+/g) || []).length, 0);
+  let words = 0, seconds = 0;
+  for(const block of bl){
+    const text = textOf(block);
+    const type = block.dataset.t === 'scene' && !isSceneHeading(block) ? 'action' : block.dataset.t;
+    let stats = blockStats.get(block);
+    if(!stats || stats.text !== text || stats.type !== type){
+      stats = {text, type, words:(text.match(/\S+/g) || []).length, seconds:screenSeconds(type,text)};
+      blockStats.set(block,stats);
+    }
+    words += stats.words;
+    seconds += stats.seconds;
+  }
   $('#stPages').textContent = page; $('#stScenes').textContent = scenes.length; $('#stWords').textContent = words.toLocaleString();
-  $('#stRun').textContent = page >= 60 ? Math.floor(page/60) + 'h' + String(page%60).padStart(2,'0') : page + 'm';
+  $('#stRun').textContent = runtimeLabel(seconds);
   fitDesk();
   $('#ftPages').textContent = page;
   updateActive();
   emit('refresh', {blocks: bl, pageOf, pages: page});
 }
 function todOf(h){
-  const tail = (h.split(' - ').slice(1).join(' ') || '');
-  if(/NIGHT|EVENING|MIDNIGHT/.test(tail)) return 'night';
-  if(/DUSK|DAWN|SUNSET|SUNRISE|MAGIC HOUR|TWILIGHT/.test(tail)) return 'dusk';
-  if(/DAY|MORNING|AFTERNOON|NOON/.test(tail)) return 'day';
+  const tail = h.toUpperCase().split(/\s+[-–—]\s+/).pop().trim();
+  if(/^(?:NIGHT|EVENING|MIDNIGHT)\b/.test(tail)) return 'night';
+  if(/^(?:DUSK|DAWN|SUNSET|SUNRISE|MAGIC HOUR|TWILIGHT)\b/.test(tail)) return 'dusk';
+  if(/^(?:DAY|MORNING|AFTERNOON|NOON)\b/.test(tail)) return 'day';
   return '';
+}
+function sceneTime(head,previous){
+  const cue=head.toUpperCase().split(/\s+[-–—]\s+/).slice(1).join(' ');
+  return todOf(head) || (/CONTINUOUS|LATER|SAME|MOMENTS|CONT'D|CONTD/.test(cue)?previous:'');
 }
 function eighths(px){
   const e = Math.max(1, Math.round(px / PAGE_H * 8)); const p = Math.floor(e / 8), r = e % 8;
@@ -942,11 +1006,25 @@ function saveNow(){
   try { saveLib(l); localStorage.setItem(CUR_KEY, state.id); setStatus('Saved'); native({type:'title', title: state.name || 'MOVIE WRITER'}); }
   catch(err){ setStatus('Storage full', 'error'); }
 }
+function updateSampleContact(doc){
+  if(NATIVE || doc?.source !== movieWriterDemo.source || doc.sampleContactUpdated) return;
+  const title = doc.title;
+  const lines = title?.importedLines;
+  if(Array.isArray(lines) && /^\d{10}$/.test(lines[51]?.text?.trim())){
+    lines[51].text = '';
+    if(lines[50]?.text && lines[50].text === title.contact){
+      title.contact = movieWriterDemo.title.contact;
+      lines[50].text = title.contact;
+    }
+  }
+  doc.sampleContactUpdated = true;
+}
 function openScript(id){
   if(state.id) saveNow();
   const l = lib(); const d = l[id]; if(!d) return;
+  updateSampleContact(d);
+  MW.coverDesigner?.prepare(d);
   state.id = id; state.name = d.name || 'Untitled'; state.title = d.title || {}; state.extra = d.extra || {};
-  fileHandle = null;
   $('#docName').value = state.name; renderTitle();
   load(d.blocks); undo = []; redo = []; commit();
   localStorage.setItem(CUR_KEY, id);
@@ -1012,6 +1090,7 @@ function renderTitle(){
   tp.classList.toggle('blank', !t.title);
   const div = (cls, txt) => { const d = document.createElement('div'); d.className = cls; d.textContent = txt; return d; };
   tp.innerHTML = '';
+  if(MW.coverDesigner) return MW.coverDesigner.display(tp,t);
   if(drawCover(tp,t)) return;
   tp.appendChild(div('hint', 'Title page · click to edit'));
   tp.appendChild(div('tt', t.title || 'Untitled'));
@@ -1021,42 +1100,7 @@ function renderTitle(){
   if(t.contact) tp.appendChild(div('tcontact', t.contact));
   if(t.date) tp.appendChild(div('tdate', t.date));
 }
-function openTitleModal(){
-  const t = state.title || {};
-  const rich=Array.isArray(t.importedLines) && t.importedLines.length>0;
-  const modal=$('#tpModal .modal');
-  let lines=modal.querySelector('.cover-line-editor');
-  if(!lines){ lines=document.createElement('div');lines.className='cover-line-editor';modal.querySelector('.row:last-child').before(lines); }
-  lines.replaceChildren();
-  modal.classList.toggle('editing-original',Boolean(rich));
-  if(rich){
-    t.importedLines.forEach((line,i)=>{
-      const input=document.createElement('input');input.value=line.text;
-      input.setAttribute('aria-label',line.bookmark || 'Cover line '+(i+1));
-      input.placeholder='Blank line '+(i+1);lines.append(input);
-    });
-    openModal('#tpModal');(Array.from(lines.children).find(input=>input.value) || lines.firstChild)?.focus();return;
-  }
-  $('#tpTitle').value = t.title || state.name || ''; $('#tpCredit').value = t.credit || 'Written by';
-  $('#tpAuthor').value = t.author || ''; $('#tpSource').value = t.source || '';
-  $('#tpDate').value = t.date || ''; $('#tpContact').value = t.contact || '';
-  openModal('#tpModal'); $('#tpTitle').focus();
-}
-$('#tpSave').onclick = () => {
-  if($('#tpModal .modal').classList.contains('editing-original')){
-    const fields={title:'title',author:'author',draft:'date',contact:'contact'};
-    document.querySelectorAll('.cover-line-editor input').forEach((input,i)=>{
-      const line=state.title.importedLines[i]; line.text=input.value;
-      const field=fields[(line.bookmark || '').toLowerCase()]; if(field) state.title[field]=input.value;
-    });
-    renderTitle();closeModals();saveNow();return;
-  }
-  state.title = {title: $('#tpTitle').value.trim(), credit: $('#tpCredit').value.trim(), author: $('#tpAuthor').value.trim(),
-    source: $('#tpSource').value.trim(), date: $('#tpDate').value.trim(), contact: $('#tpContact').value.trim()};
-  if(state.title.title && (state.name === 'Untitled' || !state.name)){ state.name = state.title.title; $('#docName').value = state.name; }
-  renderTitle(); closeModals(); saveNow();
-};
-$('#titlePage').onclick = openTitleModal;
+function openTitleDesigner(){ MW.coverDesigner.open(); }
 
 /* ---------- files ---------- */
 function download(name, text, type='text/plain'){
@@ -1065,18 +1109,8 @@ function download(name, text, type='text/plain'){
   a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 const safeName = () => (state.name || 'Untitled').replace(/[\\/:*?"<>|]+/g,'').trim() || 'Untitled';
-async function saveToDisk(saveAs){
-  if(NATIVE) return MW.saveProject(!!saveAs);
-  saveNow();
-  const text = toFountain(serialize(), state.title);
-  if(window.showSaveFilePicker){
-    try{
-      if(!fileHandle) fileHandle = await showSaveFilePicker({suggestedName: safeName() + '.fountain', types:[{description:'Fountain screenplay', accept:{'text/plain':['.fountain']}}]});
-      const w = await fileHandle.createWritable(); await w.write(text); await w.close();
-      toast('Saved ' + fileHandle.name); return;
-    }catch(err){ if(err.name === 'AbortError') return; fileHandle = null; }
-  }
-  download(safeName() + '.fountain', text); toast('Downloaded .fountain');
+function saveToDisk(saveAs=false){
+  return MW.saveProject(saveAs === true);
 }
 $('#fileIn').onchange = async e => {
   const files = [...e.target.files]; e.target.value = ''; if(!files.length) return;
@@ -1192,6 +1226,8 @@ function setOpt(k, v){
   document.body.classList.toggle('frosted', !!state.opts.frosted);
   document.body.classList.toggle('focus', !!state.opts.focus);
   document.body.classList.toggle('focus-dim', !!state.opts.dim);
+  document.body.classList.toggle('script-scene-colors',!!state.opts.sceneColors);
+  document.body.classList.toggle('script-character-colors',!!state.opts.characterColors);
   document.body.classList.toggle('numbers', !!state.opts.numbers);
   document.querySelectorAll('[data-opt]').forEach(b=>{
     const active=b.dataset.opt==='liquid' ? !state.opts.frosted : !!state.opts[b.dataset.opt]; b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));
@@ -1209,11 +1245,11 @@ const ACTIONS = {
   exportFountain(){ download(safeName()+'.fountain',toFountain(serialize(),state.title)); },
   exportFdx(){ saveNow(); download(safeName() + '.fdx', toFdx(serialize(), state.title, MW.pageLocks?.anchors() || [],fdxImagePlacements()), 'application/xml'); toast('Exported .fdx'); },
   print(){ saveNow(); window.print(); },
-  titlepage: openTitleModal,
+  titlepage: openTitleDesigner,
   keys(){ openModal('#keysModal'); },
   theme(){ chooseAppearance(appearanceIds[(appearanceIds.indexOf(appearanceMode())+1)%appearanceIds.length]); },
   palette(){ openPalette(); },
-  bold(){ toggleFormat('b'); }, italic(){ toggleFormat('i'); }, underline(){ toggleFormat('u'); }, strike(){ toggleFormat('s'); },
+  bold(){ toggleFormat('b'); }, italic(){ toggleFormat('i'); }, underline(){ toggleFormat('u'); },
   glass(){ setOpt('frosted', !state.opts.frosted); toast(state.opts.frosted ? 'Frosted glass' : 'Liquid Glass'); },
   focus(){ setOpt('focus', !state.opts.focus); },
   dim(){ setOpt('dim', !state.opts.dim); },
@@ -1233,7 +1269,6 @@ document.addEventListener('keydown', e => {
   else if(e.shiftKey && k === 'd'){ e.preventDefault(); ACTIONS.theme(); }
   else if(e.shiftKey && k === 'g'){ e.preventDefault(); ACTIONS.glass(); }
   else if(!e.shiftKey && !e.altKey && (k === 'b' || k === 'i' || k === 'u') && document.activeElement === ed){ e.preventDefault(); toggleFormat(k); }
-  else if(e.shiftKey && k === 'x' && document.activeElement === ed){ e.preventDefault(); toggleFormat('s'); }
 });
 
 const SHORT = {scene:'Scene',action:'Action',character:'Char',parenthetical:'Paren',dialogue:'Dialog',transition:'Trans',shot:'Shot'};
@@ -1266,12 +1301,13 @@ function renderPalette(){
   const q = $('#palIn').value.trim().toLowerCase();
   const items = [];
   COMMANDS.forEach(c => { const m = fuzzy(q, c.label); if(m) items.push({kind:'cmd', c, m}); });
-  blocks().filter(b => b.dataset.t === 'scene').forEach(b => {
+  blocks().filter(isSceneHeading).forEach(b => {
     const lab = (b.dataset.n ? b.dataset.n + '  ' : '') + textOf(b).toUpperCase();
     const m = q ? fuzzy(q, lab) : null; if(m) items.push({kind:'scene', b, lab, m});
   });
   if(q) items.sort((a, b) => b.m.score - a.m.score);
-  palItems = items.slice(0, 60); palIdx = 0;
+  if(!q && !NATIVE) items.sort((a,b) => a.c.group.localeCompare(b.c.group));
+  palItems = q || NATIVE ? items.slice(0,60) : items; palIdx = 0;
   const list = $('#palList'); list.innerHTML = '';
   if(!palItems.length){ list.innerHTML = '<div class="pal-empty">Nothing matches</div>'; return; }
   let lastGroup = null;
@@ -1311,7 +1347,7 @@ addCommand('Frosted glass (off = Liquid Glass)', () => ACTIONS.glass(), '⌘⇧G
 addCommand('Bold', () => ACTIONS.bold(), '⌘B', 'Format');
 addCommand('Italic', () => ACTIONS.italic(), '⌘I', 'Format');
 addCommand('Underline', () => ACTIONS.underline(), '⌘U', 'Format');
-addCommand('Strikethrough', () => ACTIONS.strike(), '⌘⇧X', 'Format');
+
 addCommand('Focus mode', () => ACTIONS.focus(), '⌘⇧F', 'View', 'focus');
 addCommand('Spotlight current line', () => ACTIONS.dim(), '', 'View', 'dim');
 addCommand('Typewriter scrolling', () => ACTIONS.typewriter(), '', 'View', 'typewriter');
@@ -1405,6 +1441,13 @@ function openWelcomeGuide(){
   openScript(id);
 }
 addCommand('Quick Start',openWelcomeGuide,'','Help');
+function showSample(fresh=false){
+  const existing = Object.entries(lib()).find(([,doc]) => doc.source === movieWriterDemo.source);
+  const id = existing && !fresh ? existing[0] : addToLibrary([structuredClone(movieWriterDemo)])[0];
+  if(state.id !== id) openScript(id);
+  MW.board.close();
+  MW.insights.close();
+}
 function boot(){
   if(NATIVE){
     document.body.classList.add('mac');
@@ -1418,13 +1461,19 @@ function boot(){
     const l = lib(); const cur = localStorage.getItem(CUR_KEY);
     const choice=window.__MW_START_CHOICE;
     delete window.__MW_START_CHOICE;
-    if(choice?.new) newScript();
+    const sampleRequested = !NATIVE && ['penetration','valkaama'].includes(new URLSearchParams(location.search).get('sample'));
+    if(sampleRequested) showSample();
+    else if(choice?.new) newScript();
     else if(choice?.id && l[choice.id]) openScript(choice.id);
+    else if(!NATIVE && !Object.values(l).some(doc=>doc.source===movieWriterDemo.source) &&
+      ['https://www.valkaama.com/index.php?l=en&page=sources','Movie Writer demo'].includes(l[cur]?.source)) showSample();
     else if(cur && l[cur]) openScript(cur);
     else if(Object.keys(l).length) openScript(Object.keys(l)[0]);
+    else if(!NATIVE && !localStorage.getItem('moviewriter.didLaunch')) showSample();
     else if(!localStorage.getItem('moviewriter.didLaunch')) openWelcomeGuide();
     else newScript();
     localStorage.setItem('moviewriter.didLaunch','1');
+    emit('document-ready');
   };
   // Browser: a library too big for localStorage lives only in IndexedDB. Read it before anything can save over it.
   if(!NATIVE && !localStorage.getItem(LIB_KEY) && localStorage.getItem(SAVED_AT)){
@@ -1447,11 +1496,12 @@ function addSidebarTab(id, label){
   return p;
 }
 window.MW = {
+  screenSeconds, runtimeLabel,
   get ed(){ return ed; }, get state(){ return state; }, TYPES, LABEL, UPPER, SCENE_RE, PX_PER_IN, PAGE_H,
-  drawCover, pictureElement, blocks, isSceneHeading, mk, textOf, setText, setRich, runsOf, toggleFormat, syncAttrs, serialize, load, normalize, caret, setCaret, curBlock, getMeta, setMeta, setType,
+  renderTitle, drawCover, pictureElement, blocks, isSceneHeading, mk, textOf, setText, setRich, runsOf, toggleFormat, syncAttrs, serialize, load, normalize, caret, setCaret, curBlock, getMeta, setMeta, setType,
   commit, doUndo, doRedo, refresh, refreshNow, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
   parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, jumpTo, keepInView,
   characters, locations, cleanChar, sceneRange, openModal, closeModals, closeMenus, ACTIONS, on, emit,
-  addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, hueOf, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, boot,
-  get pageOf(){ return refreshNow.pageOf; }, get pages(){ return refreshNow.pages; },
+  addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, sceneTime, hueOf, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, boot,
+  get pageMetrics(){ return refreshNow.metrics; }, get pageOf(){ return refreshNow.pageOf; }, get pages(){ return refreshNow.pages; },
 };

@@ -75,9 +75,11 @@ body.paper .glass{box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 18px 40px -22p
 
 .top{top:12px;left:12px;right:12px;height:50px;border-radius:14px;display:flex;align-items:center;gap:12px;padding:0 8px 0 14px}
 .brand{display:flex;align-items:center;gap:9px;font:500 11px var(--mono);letter-spacing:.22em;color:var(--dim);white-space:nowrap;user-select:none}
-.brand .wm{display:flex;align-items:baseline;gap:7px}
-.brand .wm-a{font:500 9.5px var(--mono);letter-spacing:.34em;color:var(--dim);font-variation-settings:'wdth' 112.5}
-.brand .wm-b{font:italic 400 19px/1 var(--serif);letter-spacing:-.01em;color:var(--text);transform:translateY(1px)}
+.toolbar-wordmark{
+  display:block;width:78px;height:40px;background:var(--text);
+  -webkit-mask:url('app-icons/toolbar-wordmark.png') center/contain no-repeat;
+  mask:url('app-icons/toolbar-wordmark.png') center/contain no-repeat;
+}
 
 .doc-name{border:0;background:transparent;font:500 13.5px var(--sans);letter-spacing:-.005em;padding:6px 8px;border-radius:8px;min-width:120px;width:300px;outline:none;transition:background .2s}
 .doc-name:hover{background:var(--hover)}
@@ -281,7 +283,7 @@ body.paper .modal-bg{background:rgba(180,186,196,.45)}
   .rail{opacity:0;pointer-events:none;transform:translateX(-24px)}
   main{padding-left:16px;padding-right:16px}
   .dock{left:50%}
-  .brand .wm-a,.cmdk span,.status em{display:none}
+  .cmdk span,.status em{display:none}
   .readout{display:none}
 }
 
@@ -416,3 +418,11 @@ body.writing-pages #editor{position:relative}
 .appearance-trigger:has(select:focus-visible){outline:2px solid currentColor;outline-offset:-2px}
 #appearanceHint{position:absolute;top:calc(100% + 6px);right:0;background:var(--panel-solid);color:var(--text);border:1px solid var(--hair2);border-radius:6px;padding:4px 8px;box-shadow:0 2px 7px #0003;font:12px var(--sans);white-space:nowrap;pointer-events:none;visibility:hidden}
 .appearance-trigger:hover #appearanceHint,.appearance-trigger:has(select:focus-visible) #appearanceHint{visibility:visible;transition:visibility 0s .4s}
+
+@media screen{
+  .script-scene-colors #editor [data-t=scene][data-scene-time=day]{--scene-color:var(--day)}
+  .script-scene-colors #editor [data-t=scene][data-scene-time=dusk]{--scene-color:var(--dusk)}
+  .script-scene-colors #editor [data-t=scene][data-scene-time=night]{--scene-color:var(--night)}
+  .script-scene-colors #editor [data-t=scene]{color:color-mix(in srgb,var(--scene-color,var(--page-ink)) 48%,var(--page-ink))}
+  .script-character-colors #editor [data-t=character]{color:color-mix(in srgb,var(--speaker-color,var(--page-ink)) 48%,var(--page-ink))}
+}
