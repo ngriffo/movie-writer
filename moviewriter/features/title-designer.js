@@ -135,7 +135,7 @@
   }
   const panel=document.createElement('aside');
   panel.id='title-inspector';panel.hidden=true;panel.setAttribute('aria-label','Title page tools');
-  panel.innerHTML='<header><strong>Title Page</strong></header><div data-modes class="cover-buttons"><button data-fields>Fields</button><button data-custom>Custom</button></div><section></section><div><button data-picture>Insert image…</button><input hidden type="file" accept="image/png,image/jpeg,image/webp,image/gif"></div><label>Page<select data-page></select></label><button data-addpage>Add Opening Page</button><label><input type="checkbox" data-center> Vertically center</label><button data-remove hidden>Remove image</button><label>Preset<select data-preset><option value="">Choose…</option><option>Standard</option><option>Blank</option></select></label>';
+  panel.innerHTML='<header><strong>Title Page</strong></header><div data-modes class="cover-buttons"><button data-fields>Fields</button><button data-custom>Format</button></div><section></section><div><button data-picture>Insert image…</button><input hidden type="file" accept="image/png,image/jpeg,image/webp,image/gif"></div><label data-page-picker>Page<select data-page></select></label><button data-addpage>Add Opening Page</button><label><input type="checkbox" data-center> Vertically center</label><button data-remove hidden>Remove image</button><label>Preset<select data-preset><option value="">Choose…</option><option>Standard</option><option>Blank</option></select></label>';
   document.body.append(panel);
   const q=s=>panel.querySelector(s),fields=q('section'),pageSelect=q('[data-page]');
   let draft=[],page=0,sel=0,session=0,selection=null,imageIndex=-1;
@@ -213,11 +213,12 @@
     const wrap=document.createElement('label'),input=document.createElement('input');wrap.append(label,input);parent.append(wrap);
     Object.assign(input,{type:'number',min,max,step,value:current()[key]});input.dataset.key=key;
     if(key==='size')input.setAttribute('list',sizes.id);
-    input.oninput=()=>{if(input.value&&input.validity.valid)apply(key,input.valueAsNumber);};
+    input.onchange=()=>{if(input.value&&input.validity.valid)apply(key,input.valueAsNumber);};
+    input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();input.blur();flow()?.focus({preventScroll:true});if(selection)restoreRange(selection);}};
   }
   function group(label){const row=document.createElement('div');row.className='cover-buttons';row.setAttribute('role','group');row.setAttribute('aria-label',label);fields.append(row);return row;}
   function choice(row,label,key,value,html,on,off){
-    const btn=document.createElement('button');btn.type='button';btn.setAttribute('aria-label',label);btn.title=label;
+    const btn=document.createElement('button');btn.onmousedown=e=>e.preventDefault();btn.type='button';btn.setAttribute('aria-label',label);btn.title=label;
     btn.innerHTML=html;btn.dataset.key=key;btn.dataset.choice=value;btn.setAttribute('aria-pressed',String(on));row.append(btn);
     btn.onclick=()=>{const enabled=off===undefined||btn.getAttribute('aria-pressed')!=='true';
       for(const item of row.querySelectorAll('button'))if(item.dataset.key===key)item.setAttribute('aria-pressed',String(item===btn&&enabled));
@@ -252,6 +253,7 @@
   function render(){
     q('header strong').textContent=page?'Opening Page':'Title Page';
     pageSelect.replaceChildren(...draft.map((_,i)=>new Option(i?'Opening Page '+i:'Title Page',i)));pageSelect.value=page;
+    q('[data-page-picker]').hidden=draft.length===1;
     const b=current();
     fields.replaceChildren();q('[data-remove]').hidden=imageIndex<0;q('[data-center]').checked=!!draft[page].center;
     q('[data-modes]').hidden=page!==0;
@@ -389,6 +391,7 @@
   document.addEventListener('focusin',e=>{const h=e.target.closest('#titlePage,.front-sheet');if(h)activate(h,e.target);else if(!panel.contains(e.target))hide();});
   document.addEventListener('pointerdown',e=>{
     if(panel.contains(e.target))return;const h=e.target.closest('#titlePage,.front-sheet');if(!h){hide();return;}activate(h,e.target);
+    if(e.target.closest('.title-flow') && mode==='fields'){mode='custom';render();}
     const obj=e.target.closest('[data-image]');if(!obj){
       if(imageIndex>=0){imageIndex=-1;render();}
       if(e.target===h){
