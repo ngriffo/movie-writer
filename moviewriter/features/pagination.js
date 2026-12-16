@@ -46,20 +46,25 @@ const widthOf = t => P.width[t] || P.width.action;
 const SENT = /(?<=[.!?…]+["'”’)\]]*\s+)(?![a-z])|(?<=\n)/;
 
 /* ---------- wrapping ---------- */
-// lines break at spaces and, like Final Draft and Fade In, after a hyphen inside a word ("three-|dimensional")
-const HYPHEN = /(?<=[^-\s]-+)(?=[^-\s])/;
+// lines break at spaces and, like Final Draft and Fade In, after a hyphen, slash or ellipsis inside a word
+// ("three-|dimensional", "mall/|apartment", "hobos...|deranged"); spaces inside a line are kept as typed ("today...  I")
+const HYPHEN = /(?<=[^-\/\s.][-\/]+|[^\s.]\.\.\.|[^\s]…)(?=[^-\/\s.…])/;
 function wrap(s, w){
   const out = [];
   String(s).split('\n').forEach(p => {
     p = p.replace(/\s+$/, '');
     if(!p){ out.push(''); return; }
-    let line = '';
-    // a lone dash never starts a line: it stays with the word before it ("something -")
+    // words with the spaces before them; a lone dash never starts a line: it stays with the word before it ("something -")
     const words = [];
-    p.split(/ +/).forEach(word => { if(!word) return; if(/^[-–—]+$/.test(word) && words.length) words[words.length - 1] += ' ' + word; else words.push(word); });
-    words.forEach(word => {
+    p.replace(/( *)([^ ]+)/g, (_, sp, word) => {
+      if(/^[-–—]+$/.test(word) && words.length) words[words.length - 1].word += sp + word;
+      else words.push({sp, word});
+      return '';
+    });
+    let line = '';
+    words.forEach(({sp, word}) => {
       word.split(HYPHEN).forEach((part, k) => {
-        const gap = line && !k ? ' ' : '';
+        const gap = line && !k ? (sp || ' ') : '';
         if(line.length + gap.length + part.length <= w){ line += gap + part; return; }
         if(line){ out.push(line); line = ''; }
         while(part.length > w){ out.push(part.slice(0, w)); part = part.slice(w); }
@@ -126,16 +131,17 @@ function layout(bl, opts = {}){
 }
 // spacing carried over from the source file: m.sp = rows before this element when its source
 // style differs from its type (Fade In "Normal Text", Final Draft "General"); m.gap = rows of
-// blank paragraphs the source had before it
+// blank paragraphs the source had before it; m.keep = how many of those rows move with it to a new page
 function spacingOf(b, t){
-  let sp = P.space[t] ?? 1, gap = 0;
+  let sp = P.space[t] ?? 1, gap = 0, keep = 0;
   const raw = b.dataset && b.dataset.m;
   if(raw && (raw.includes('"sp"') || raw.includes('"gap"'))){
     const m = MW.getMeta(b);
     if(Number.isFinite(m.sp)) sp = Math.max(0, Math.min(6, m.sp));
-    if(Number.isFinite(m.gap)) gap = Math.max(0, Math.min(P.lines, m.gap));
+    if(Number.isFinite(m.gap)) gap = Math.max(0, Math.min(P.lines - 2, m.gap));
+    if(Number.isFinite(m.keep)) keep = Math.max(0, Math.min(gap, m.keep));
   }
-  return {sp, gap};
+  return {sp, gap, keep};
 }
 function flowLayout(bl,opts = {}){
   P = pageLayout();
@@ -194,6 +200,8 @@ function flowLayout(bl,opts = {}){
     return e.t === 'action' && !!bestSplit(e.x, widthOf('action'), LINES - yy - sp, 2, 2, false);
   }
 
+  // a new page for an element that did not fit: blank keep-with-next paragraphs come along
+  const pushPage = (e, sp) => { newPage(); y = e ? e.keep : 0; return y ? e.sp : sp; };
   function placeFlow(e, sp, splittable, extra){
     const w = widthOf(e.t);
     let text = e.x, lines = wrapBlock(e.b, e.t, e.x), off = 0; const total = lines.length;
@@ -207,7 +215,7 @@ function flowLayout(bl,opts = {}){
         off += r.aLines.length; newPage({b: e.b, frac: off / total});
         text = r.bText; lines = r.bLines; sp = 0; continue;
       }
-      if(y > 0){ newPage(); continue; }
+      if(y > 0){ sp = pushPage(e, sp); continue; }
       // fresh page and still too long: hard split by lines
       const head = lines.slice(0, LINES);
       head.forEach((ln, k) => put(e.t, ln, e.b, (off + k) / total, k === 0 && off === 0 ? extra : null));
@@ -243,7 +251,7 @@ function flowLayout(bl,opts = {}){
     return {now, later};
   }
 
-  function placeGroup(cueText, cueB, items, sp){
+  function placeGroup(cueText, cueB, items, sp, e){
     for(let guard = 0; guard < 500; guard++){
       const s = y > 0 ? sp : 0;
       const need = s + 1 + items.reduce((a, it) => a + it.lines.length, 0);
@@ -260,7 +268,7 @@ function flowLayout(bl,opts = {}){
         if(P.hang) y = -1; // the continued cue sits above the first body row
         continue;
       }
-      if(y > 0){ newPage(); continue; }
+      if(y > 0){ sp = pushPage(e, sp); e = null; continue; }
       // fresh page, unsplittable: force it down line by line
       put('character', cueText, cueB, 0);
       items.forEach(it => it.lines.forEach((ln, k) => { if(y >= LINES) newPage({b: it.b, frac: it.total ? (it.off + k) / it.total : 0}); put(it.t, ln, it.b, it.total ? (it.off + k) / it.total : 0); }));
@@ -308,15 +316,16 @@ function flowLayout(bl,opts = {}){
       const name = MW.cleanChar ? MW.cleanChar(cue) : cue;
       if(opts.contd && name && name === lastSpeaker && !CONTD_RE.test(cue)) cue += " (CONT'D)";
       lastSpeaker = name;
-      placeGroup(cue, e.b, items, sp);
+      placeGroup(cue, e.b, items, sp, e);
       // empty skipped items still need a page
       for(let k = i + 1; k < j; k++) if(!pageOf.has(els[k].b)) pageOf.set(els[k].b, cur.n);
       i = j - 1; continue;
     }
     if(e.t === 'scene' || e.t === 'shot'){
       const lines = wrapBlock(e.b, e.t, e.x);
-      if(y > 0 && (y + sp + lines.length > LINES || !fitsNext(i + 1, y + sp + lines.length))) newPage();
-      placeFlow(e, sp, false, e.t === 'scene' ? {sn: e.b.dataset.n || String(sceneNo)} : null);
+      let s = sp;
+      if(y > 0 && (y + sp + lines.length > LINES || !fitsNext(i + 1, y + sp + lines.length))) s = pushPage(e, sp);
+      placeFlow(e, s, false, e.t === 'scene' ? {sn: e.b.dataset.n || String(sceneNo)} : null);
       continue;
     }
     placeFlow(e, sp, e.t === 'action', null);

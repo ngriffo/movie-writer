@@ -299,10 +299,19 @@ function parseOsfXml(xml, assets=new Map()){
   const attr = osfStyleAttr(doc), layout = osfLayout(doc, attr);
   // rows before a paragraph as Fade In lays it out: its style's space before, and each blank paragraph above it
   const spaceOf = p => { const st = kid(p, 'style') || {a:{}}; const v = parseFloat(st.a.spacebefore ?? attr(st.a.basestyle || st.a.name || 'Action', 'spacebefore')); return Number.isFinite(v) ? Math.round(v) : 0; };
-  let pendingBreak = false, blankRows = 0;
+  const keepsNext = p => { const st = kid(p, 'style') || {a:{}}; return (st.a.keepwithnext ?? attr(st.a.basestyle || st.a.name || 'Action', 'keepwithnext')) === '1'; };
+  // keepRows: blank keep-with-next paragraphs (an empty Character) move to the next page with what follows
+  let pendingBreak = false, blankRows = 0, keepRows = 0;
   for(const p of paras){
     const q = osfPara(p, resolve);
-    if(layout && !q.images && !q.x.trim()){ blankRows += spaceOf(p) + 1; }
+    // line breaks at the start or end of a paragraph print as blank lines in Fade In
+    const raw = layout ? kids(p, 'text').map(textIn).join('') : '', breaks = re => ((re.exec(raw) || [''])[0].match(/\n/g) || []).length;
+    if(layout && !q.images && !q.x.trim()){
+      const rows = spaceOf(p) + 1 + breaks(/\s*$/);
+      keepRows = keepsNext(p) ? keepRows + (keepRows ? rows : rows - spaceOf(p)) : 0;
+      blankRows += rows;
+    }
+    else if(layout) blankRows += breaks(/^\s*/);
     if(q.pagebreak) pendingBreak = true;
     if(q.images){
       const pairId=q.images>1?uid():null;
@@ -341,7 +350,8 @@ function parseOsfXml(xml, assets=new Map()){
       const sp = spaceOf(p);
       if(sp !== layout.space[done.t]) (done.m = done.m || {}).sp = sp;
       if(blankRows) (done.m = done.m || {}).gap = blankRows;
-      blankRows = 0;
+      if(keepRows) (done.m = done.m || {}).keep = keepRows;
+      blankRows = breaks(/\s*$/); keepRows = 0;
     }
     blocks.push(done);
   }
