@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "fd-layout-20261216g";
+const revision = "dual-dialogue-20261216h";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
