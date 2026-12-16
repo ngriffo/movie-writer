@@ -303,6 +303,7 @@ function sheet(page, numbers, colors){
     }
   });
   s.appendChild(frag);
+  MW.revisions?.decorate(s, page);
   return s;
 }
 /* a printed line with the block's bold / italic / underline / strike runs applied */
@@ -363,15 +364,17 @@ function printPalette(blocks){
   }
   return colors;
 }
-function buildPrint(){
+/* opts.revised: print only the pages changed in that revision set */
+function buildPrint(opts = {}){
   removePrint();
   const blocks=MW.blocks();
   const r = layout(blocks, {contd: getContd()});
   const colors=MW.state.opts.printColors ? printPalette(blocks) : null;
+  const keep = MW.revisions?.prepare(r.pages, opts);
   printHost = el('div', 'pagination-print'); printHost.id = 'paginationPrint';
-  if(titleOn()) (MW.coverDesigner?.pages(MW.state.title) || [[]]).forEach((_,i)=>printHost.appendChild(titleSheet(MW.state.title,i)));
+  if(titleOn() && !opts.revised) (MW.coverDesigner?.pages(MW.state.title) || [[]]).forEach((_,i)=>printHost.appendChild(titleSheet(MW.state.title,i)));
   const nums = numbersOn();
-  r.pages.forEach(p => printHost.appendChild(sheet(p, nums, colors)));
+  (opts.revised && keep ? r.pages.filter(keep) : r.pages).forEach(p => printHost.appendChild(sheet(p, nums, colors)));
   document.body.appendChild(printHost);
   document.body.classList.add('pagination-printing');
   oldTitle = document.title;
@@ -488,6 +491,7 @@ function spy(){
 }
 function renderView(keep){
   const r = layout(MW.blocks(), {contd: getContd()});
+  MW.revisions?.prepare(r.pages);
   viewPages = r.pages;
   const grid = view.querySelector('.pagination-grid');
   const keepPg = keep ? curPg : null;

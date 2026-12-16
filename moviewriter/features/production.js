@@ -1,6 +1,6 @@
 'use strict';
 // MOVIE WRITER feature module: production
-// Revision mode, locked scene numbers, breakdown tagging, production reports, stripboard export.
+// Revision badge, locked scene numbers, breakdown tagging, production reports, stripboard export.
 (function(){
   const MW = window.MW; if(!MW) return;
   const ed = MW.ed;
@@ -14,7 +14,6 @@
     {id:'Yellow', c:'#ffdc4a'}, {id:'Green', c:'#4fd98a'}, {id:'Goldenrod', c:'#e2a52c'},
     {id:'Buff', c:'#e4c995'}, {id:'Salmon', c:'#ff8e74'}, {id:'Cherry', c:'#e8335d'},
   ];
-  const revColor = id => (REV.find(r => r.id === id) || REV[1]).c;
   const CATS = [
     {id:'cast', label:'Cast', key:'C', c:'#ff4b3a'},
     {id:'extras', label:'Extras', key:'E', c:'#35d07f'},
@@ -34,7 +33,6 @@
   const catOf = id => CAT[id] || CATS.find(c => c.label.toLowerCase() === String(id).toLowerCase());
 
   const prod = () => { const ex = MW.state.extra || (MW.state.extra = {}); return ex.production || (ex.production = {}); };
-  const revState = () => { const p = prod(); return p.rev || (p.rev = {on:false, color:'Blue'}); };
   // bulk-safe meta write: no scheduleSave per block (caller saves once)
   function rawMeta(b, patch){
     const m = Object.assign(MW.getMeta(b), patch);
@@ -47,109 +45,34 @@
   document.addEventListener('selectionchange', () => { const c = document.activeElement === ed && MW.curBlock(); if(c) lastBlock = c; });
   const activeBlock = () => MW.curBlock() || (lastBlock && lastBlock.parentNode === ed ? lastBlock : null);
 
-  /* ================= 1. revision mode ================= */
-  const seen = new WeakMap();
-  const sig = b => b.dataset.t + '|' + MW.textOf(b);
-  function seed(){ for(const b of ed.children) seen.set(b, sig(b)); }
-  const mo = new MutationObserver(recs => {
-    // a load() / undo restore replaces every block: reseed, mark nothing
-    let anySeen = false;
-    for(const b of ed.children){ if(seen.has(b)){ anySeen = true; break; } }
-    if(!anySeen){ seed(); return; }
-    const touched = new Set();
-    for(const r of recs){
-      if(r.target === ed){ r.addedNodes.forEach(x => { if(x.nodeType === 1 && x.classList.contains('b')) touched.add(x); }); continue; }
-      const el = r.target.nodeType === 1 ? r.target : r.target.parentElement;
-      const b = el && el.closest && el.closest('.b');
-      if(b && b.parentNode === ed) touched.add(b);
-    }
-    const rs = revState(); let changed = false;
-    touched.forEach(b => {
-      if(b.parentNode !== ed) return;
-      const s = sig(b); if(seen.get(b) === s) return;
-      seen.set(b, s);
-      if(rs.on && MW.textOf(b).trim() && MW.getMeta(b).rev !== rs.color){ rawMeta(b, {rev: rs.color}); changed = true; }
-    });
-    if(changed) MW.scheduleSave();
-  });
-  mo.observe(ed, {childList:true, characterData:true, subtree:true, attributes:true, attributeFilter:['data-t']});
-
-  function setRevision(on, color){
-    const rs = revState();
-    if(color) rs.color = color;
-    rs.on = on;
-    seed(); MW.scheduleSave(); renderHud(); updateLabels();
-    MW.toast(on ? 'Revision mode · ' + rs.color.toUpperCase() + ' pages' : 'Revision mode off');
-  }
-  function clearRevisions(){
-    const marked = MW.blocks().filter(b => MW.getMeta(b).rev);
-    if(!marked.length){ MW.toast('No revision marks'); return; }
-    MW.commit(); marked.forEach(b => rawMeta(b, {rev:null})); MW.commit(); MW.scheduleSave();
-    MW.refreshNow(); MW.toast('Cleared ' + marked.length + ' revision mark' + (marked.length === 1 ? '' : 's'));
-  }
-  function drawRevMarks(bl, pageOf){
-    const layer = $('#pageLayer'); if(!layer) return {blocks:0, pages:0};
-    layer.querySelectorAll('.prod-mark').forEach(x => x.remove());
-    const marked = ed.querySelectorAll('.b[data-m*="\\"rev\\""]');
-    const pages = new Set(); const frag = document.createDocumentFragment();
-    marked.forEach(b => {
-      const col = MW.getMeta(b).rev; if(!col) return;
-      const d = document.createElement('div'); d.className = 'prod-mark';
-      d.style.top = b.offsetTop + 'px'; d.style.height = Math.max(14, b.offsetHeight) + 'px';
-      d.style.setProperty('--rc', revColor(col)); d.dataset.rev = col; d.title = col + ' revision';
-      frag.appendChild(d);
-      if(pageOf && pageOf.get(b)) pages.add(pageOf.get(b));
-    });
-    layer.appendChild(frag);
-    return {blocks: marked.length, pages: pages.size};
-  }
-
-  /* ---------- revision picker ---------- */
-  const revModal = document.createElement('div');
-  revModal.className = 'modal-bg'; revModal.id = 'prodRevModal';
-  revModal.innerHTML = '<div class="modal glass prod-revm">' +
-    '<div class="m-head"><label>Revision set · WGA order</label><h2>Revision color</h2></div>' +
-    '<div class="prod-sw"></div>' +
-    '<label class="prod-switch"><input type="checkbox" id="prodRevOn"><i></i><span>Track changes in this color</span></label>' +
-    '<div class="row"><button class="btn ghost" id="prodRevClear">Clear all marks</button><span class="spacer"></span><button class="btn primary" data-pclose>Done</button></div></div>';
-  document.body.appendChild(revModal);
-  revModal.addEventListener('mousedown', e => { if(e.target === revModal) MW.closeModals(); });
-  revModal.querySelector('[data-pclose]').onclick = () => MW.closeModals();
-  revModal.querySelector('#prodRevClear').onclick = () => { clearRevisions(); renderRevModal(); };
-  revModal.querySelector('#prodRevOn').onchange = e => { setRevision(e.target.checked); renderRevModal(); };
-  function renderRevModal(){
-    const rs = revState(); const counts = {};
-    MW.blocks().forEach(b => { const r = MW.getMeta(b).rev; if(r) counts[r] = (counts[r] || 0) + 1; });
-    const sw = revModal.querySelector('.prod-sw'); sw.innerHTML = '';
-    REV.forEach((r, i) => {
-      const d = document.createElement('button'); d.className = 'prod-swatch' + (rs.color === r.id ? ' on' : '');
-      d.style.setProperty('--rc', r.c);
-      d.innerHTML = '<span class="chip-c"></span><span class="ix">' + String(i + 1).padStart(2, '0') + '</span><span class="nm">' + r.id + '</span><span class="ct">' + (counts[r.id] ? counts[r.id] + ' marked' : '—') + '</span>';
-      d.onclick = () => { setRevision(true, r.id); renderRevModal(); };
-      sw.appendChild(d);
-    });
-    revModal.querySelector('#prodRevOn').checked = !!rs.on;
-  }
-  function openRevModal(){ renderRevModal(); MW.openModal('#prodRevModal'); }
+  /* ================= 1. revisions =================
+     Revision sets, change marks, printed asterisks and page headers live in
+     features/revisions.js (MW.revisions). This module only shows the badge. */
+  const revs = () => MW.revisions;
+  function setRevision(on){ revs()?.setMarking(on); }
+  function clearRevisions(){ revs()?.clearMarks(); }
+  function openRevModal(){ revs()?.open(); }
 
   /* ---------- HUD badge ---------- */
   const hud = document.createElement('div');
   hud.className = 'prod-hud'; hud.hidden = true;
-  hud.innerHTML = '<button class="prod-hud-rev" title="Revision color"><i></i><label>REV</label><b></b><s></s></button><button class="prod-hud-lock" title="Scene numbers locked"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><label>SC</label><b>LOCKED</b></button>';
+  hud.innerHTML = '<button class="prod-hud-rev" title="Revisions"><i></i><label>Revision</label><b></b><s></s></button><button class="prod-hud-lock" title="Scene numbers locked"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><label>SC</label><b>LOCKED</b></button>';
   const tools = document.querySelector('.hud.top .tools');
   if(tools) tools.before(hud); else { hud.classList.add('glass', 'float'); document.body.appendChild(hud); }
   hud.querySelector('.prod-hud-rev').onclick = openRevModal;
   hud.querySelector('.prod-hud-lock').onclick = () => { if(confirm('Unlock scene numbers? Scenes will be renumbered sequentially.')) unlockNumbers(); };
-  let revStats = {blocks:0, pages:0};
   function renderHud(){
-    const rs = revState(), p = prod();
+    const r = revs()?.summary() || {marking:false}, p = prod();
     const rb = hud.querySelector('.prod-hud-rev'), lb = hud.querySelector('.prod-hud-lock');
-    rb.hidden = !rs.on; lb.hidden = !p.locked;
-    rb.style.setProperty('--rc', revColor(rs.color));
-    rb.querySelector('b').textContent = rs.color.toUpperCase();
-    rb.querySelector('s').textContent = revStats.pages ? revStats.pages + (revStats.pages === 1 ? ' PG' : ' PGS') : '';
-    hud.hidden = !rs.on && !p.locked;
+    rb.hidden = !r.marking; lb.hidden = !p.locked;
+    if(r.marking){
+      rb.style.setProperty('--rc', r.ink);
+      rb.querySelector('b').textContent = r.name;
+      rb.querySelector('s').textContent = r.pages ? r.pages + (r.pages === 1 ? ' page' : ' pages') : '';
+    }
+    hud.hidden = !r.marking && !p.locked;
   }
+  MW.on('revisions', renderHud);
 
   /* ================= 2. locked scene numbers ================= */
   function bumpSuffix(sfx){
@@ -592,7 +515,7 @@
       k('Int / Ext', ints + '<i>/</i>' + exts, live.length - ints - exts ? (live.length - ints - exts) + ' mixed' : '') +
       k('Day / Night', day + '<i>/</i>' + night, live.length - day - night ? (live.length - day - night) + ' other' : '') +
       k('Tagged', tagged, 'elements') +
-      k('Revision', revState().on ? revState().color.toUpperCase() : 'OFF', revStats.blocks ? revStats.blocks + ' marks · ' + revStats.pages + ' pp' : '');
+      k('Revision', revs()?.summary().name || 'None', revs()?.summary().pages ? revs().summary().pages + ' pages changed' : '');
   }
   function renderReport(){
     const A = rData.A; const body = rep.querySelector('.prod-c-body');
@@ -695,9 +618,6 @@
 
   /* ================= commands ================= */
   const add = (label, fn, kbd) => MW.addCommand ? MW.addCommand(label, fn, kbd || '', 'Production') : MW.addMenuItem('Production', label, fn, kbd || '');
-  const cRev = add('Revision mode', () => setRevision(!revState().on));
-  add('Revision color…', openRevModal);
-  add('Clear revision marks', clearRevisions);
   const cLock = add('Lock scene numbers', () => prod().locked ? unlockNumbers() : lockNumbers());
   add('Omit scene', omitScene);
   add('Restore omitted scene', restoreScene);
@@ -708,8 +628,7 @@
   add('Reports: Breakdown sheets', () => openReports('sheets'));
   add('Export stripboard CSV', exportStrip);
   function updateLabels(){
-    const rs = revState(), p = prod();
-    if(cRev && 'label' in cRev) cRev.label = rs.on ? 'Revision mode · stop (' + rs.color + ')' : 'Revision mode · start (' + rs.color + ')';
+    const p = prod();
     if(cLock && 'label' in cLock) cLock.label = p.locked ? 'Unlock scene numbers' : 'Lock scene numbers';
     if(cHl && 'label' in cHl) cHl.label = 'Breakdown highlights · ' + (p.hl === false ? 'show' : 'hide');
   }
@@ -718,10 +637,9 @@
   MW.on('refresh', d => {
     const bl = (d && d.blocks) || MW.blocks();
     applyNumbers(scenesOf(bl));
-    revStats = drawRevMarks(bl, d && d.pageOf);
     drawHighlights(); renderHud(); renderPanel();
   });
-  MW.on('load', () => { seed(); closePicker(); updateLabels(); renderHud(); });
+  MW.on('load', () => { closePicker(); updateLabels(); renderHud(); });
   updateLabels();
 
   MW.production = {analyze, stripCsv, tabCsv, openReports, openPicker, toggleTag, lockNumbers, unlockNumbers, omitScene, restoreScene, setRevision, clearRevisions, sceneLabels, CATS, REV};
