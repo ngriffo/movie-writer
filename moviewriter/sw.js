@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "phase-1-title-inspector-v1";
+const revision = "phase-1-welcome-import-v1";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
