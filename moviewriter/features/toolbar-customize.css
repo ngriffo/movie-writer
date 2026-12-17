@@ -83,3 +83,8 @@ body.tbc-dragging,body.tbc-dragging *{cursor:grabbing!important}
 @media print{#toolbar-customize{display:none!important}}
 #toolbar-customize kbd{background:none;border:0;box-shadow:none;padding:0;min-width:0}
 #toolbar-customize kbd:empty{display:none}
+.tb-glyph{font:600 15px/1 var(--sans);color:currentColor}
+.tbc-tok .tb-glyph{font-size:14px}
+.tb-element{flex:none;height:28px;margin:0 4px;padding:0 22px 0 9px;border:1px solid var(--hair2);border-radius:8px;background:var(--hover) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.4'/%3E%3C/svg%3E") right 8px center/8px no-repeat;color:var(--text);font:500 11.5px var(--sans);appearance:none;-webkit-appearance:none;cursor:pointer}
+.tb-element:hover{border-color:var(--faint)}
+.top .ico.tb-made.on{color:var(--text);background:var(--hover)}

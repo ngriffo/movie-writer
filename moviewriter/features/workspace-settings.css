@@ -35,3 +35,13 @@
 .ws-control-actions label{display:flex;align-items:center;gap:4px;margin-right:auto}
 .ws-controls .ws-customize{display:block;width:100%;margin:8px 0 10px;font:500 12px var(--sans);color:var(--text);background:var(--hover);border:1px solid var(--hair2);border-radius:8px;padding:7px 10px;cursor:pointer}
 .ws-controls .ws-customize:hover{border-color:var(--faint)}
+#workspace-settings .ws-writing{margin-top:0;padding-top:0;border-top:0}
+#workspace-settings .ws-show .ws-segment{margin:10px 0 8px}
+#workspace-settings .ws-show .ws-customize{display:block;width:100%;margin:10px 0 0;padding:7px 10px;border-radius:8px;font:500 12px var(--sans);cursor:pointer}
+#workspace-settings .ws-more{margin-top:12px;padding-top:10px;border-top:1px solid var(--hair2)}
+#workspace-settings .ws-more>summary{color:var(--dim);cursor:pointer}
+#workspace-settings .ws-more[open]>summary{margin-bottom:9px}
+#workspace-settings .ws-more fieldset{margin:0;padding:0;border:0}
+#workspace-settings .ws-more legend{display:none}
+#workspace-settings .ws-windows{flex-wrap:wrap;justify-content:flex-start;margin-top:10px}
+#workspace-settings .ws-more footer{margin-top:10px}

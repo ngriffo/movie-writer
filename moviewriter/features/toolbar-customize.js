@@ -3,6 +3,35 @@
 (() => {
   const mw = window.MW, top = document.querySelector('.top'), nav = top.querySelector('.tools');
   const tabs = top.querySelector('.document-tabs'), view = top.querySelector('.writing-view');
+  // the Element picker: a compact select that shows and sets the current line's element
+  const elementSel = document.createElement('select');
+  elementSel.className = 'tb-element tb-off'; elementSel.title = 'Element  ⌘1–⌘7'; elementSel.setAttribute('aria-label', 'Element');
+  (mw.TYPES || []).forEach(t => elementSel.add(new Option(mw.LABEL[t], t)));
+  elementSel.addEventListener('change', () => { mw.runCommand('Element: ' + mw.LABEL[elementSel.value]); mw.ed.focus({ preventScroll: true }); });
+  nav.append(elementSel);
+  document.addEventListener('selectionchange', () => { if (elementSel.classList.contains('tb-off')) return; const t = mw.curBlock?.()?.dataset.t; if (t && elementSel.value !== t) elementSel.value = t; });
+  const svg = d => '<svg viewBox="0 0 24 24">' + d + '</svg>';
+  const ICON = {
+    'Bold': '<span class="tb-glyph" style="font-weight:700">B</span>',
+    'Italic': '<span class="tb-glyph" style="font-style:italic;font-family:var(--serif);font-size:17px">I</span>',
+    'Underline': '<span class="tb-glyph" style="text-decoration:underline;text-underline-offset:3px">U</span>',
+    'Dual Dialogue': svg('<path d="M4 6h6M4 10h6M4 14h5M14 8h6M14 12h6M14 16h5"/>'),
+    'Find': svg('<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>'),
+    'Find & replace': svg('<circle cx="10" cy="10" r="5"/><path d="m14 14 3 3M14 20h6M17 17v6"/>'),
+    'Add note to current line': svg('<path d="M5 5h14v10H10l-4 4v-4H5z"/>'),
+    'Table read from caret': svg('<path d="M8 6v12l10-6z"/>'),
+    'Insights dashboard': svg('<path d="M5 19V11M10 19V6M15 19v-9M20 19v-5"/>'),
+    'Board': svg('<rect x="4" y="5" width="7" height="6"/><rect x="13" y="5" width="7" height="6"/><rect x="4" y="13" width="7" height="6"/><rect x="13" y="13" width="7" height="6"/>'),
+    'Scene numbers': '<span class="tb-glyph" style="font-family:var(--mono);font-size:13px">#</span>',
+    'Typewriter scrolling': svg('<path d="M4 7h16M4 12h16M4 17h16" opacity=".35"/><path d="M4 12h16"/>'),
+    'Spotlight current line': svg('<path d="M4 12h16"/><path d="M4 7h16M4 17h16" opacity=".25"/>'),
+    'Zoom In': svg('<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4M8.5 11h5M11 8.5v5"/>'),
+    'Zoom Out': svg('<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4M8.5 11h5"/>'),
+    'Save draft snapshot': svg('<path d="M6 4h9l3 3v13H6z"/><path d="M9 4v5h6"/>'),
+    'Undo': svg('<path d="M9 7 5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-2"/>'),
+  };
+  const TOGGLE = { 'Scene numbers': 'numbers', 'Typewriter scrolling': 'typewriter', 'Spotlight current line': 'dim' };
+  const TEXT = ['cmd:Bold', 'cmd:Italic', 'cmd:Underline', 'element', 'cmd:Dual Dialogue', 'cmd:Find', 'cmd:Find & replace', 'cmd:Add note to current line'];
   const homeOfTabs = tabs?.nextElementSibling, BUILTIN = [
     ['tabs', 'Script · Board · Insights', () => tabs],
     ['view', 'Continuous · Pages', () => view],
@@ -16,6 +45,7 @@
     ['workspace', 'Workspace', () => document.getElementById('workspace-button')],
     ['act:palette', mw.NATIVE ? 'Command bar' : 'Search', () => document.getElementById('all-tools')],
     ['help', 'Help', () => document.getElementById('browser-help')],
+    ['element', 'Element', () => elementSel],
   ];
   const builtinEls = () => BUILTIN.map(([id, name, el]) => [id, name, el()]).filter(([, , el]) => el && !(el.id === 'browser-help' && mw.NATIVE));
   const commands = () => mw.commandList().filter(c => c.label !== 'Customize Toolbar…');
@@ -45,6 +75,7 @@
       top.classList.remove('tb-custom');
       for (const [, , el] of builtinEls()) { el.classList.remove('tb-off'); if (el === tabs || el === view || !el.dataset.act) el.style.order = ''; }
       nav.querySelectorAll(':scope>.sep:not(.tb-made)').forEach(s => s.classList.remove('tb-off'));
+      elementSel.classList.add('tb-off');
       return;
     }
     top.classList.add('tb-custom');
@@ -63,14 +94,33 @@
         if (id.startsWith('sep:')) { el = document.createElement('span'); el.className = 'sep tb-made'; }
         else {
           const label = id.slice(4), c = mw.commandList().find(x => x.label === label);
-          el = document.createElement('button'); el.type = 'button'; el.className = 'tb-cmd tb-made';
-          el.textContent = label.replace(/…$/, ''); el.title = label + (c?.kbd ? '  ' + c.kbd : '');
-          el.onclick = () => mw.runCommand(label);
+          el = document.createElement('button'); el.type = 'button';
+          if (ICON[label]) { el.className = 'ico tb-made'; el.innerHTML = ICON[label]; el.setAttribute('aria-label', label); }
+          else { el.className = 'tb-cmd tb-made'; el.textContent = label.replace(/…$/, ''); }
+          el.title = label + (c?.kbd ? '  ' + c.kbd : '');
+          el.addEventListener('mousedown', e => e.preventDefault());   // keep the writer's text selection
+          el.onclick = () => { mw.runCommand(label); syncToggles(); };
         }
         el.dataset.tb = id; nav.append(el);
       }
       el.style.order = String(i);
     });
+  }
+
+  function syncToggles() {
+    nav.querySelectorAll(':scope>.tb-made[data-tb^="cmd:"]').forEach(el => {
+      const key = TOGGLE[el.dataset.tb.slice(4)]; if (!key) return;
+      const on = !!mw.state.opts[key]; el.classList.toggle('on', on); el.setAttribute('aria-pressed', String(on));
+    });
+  }
+  mw.on?.('opts', syncToggles);
+  function textTools(on) {
+    let items = current().filter(id => !['cmd:Bold', 'cmd:Italic', 'cmd:Underline', 'element', 'cmd:Dual Dialogue'].includes(id));
+    if (on) {
+      const at = Math.max(0, items.findIndex(id => id === 'view') + 1);
+      items.splice(at, 0, newSep(), 'cmd:Bold', 'cmd:Italic', 'cmd:Underline', 'element', 'cmd:Dual Dialogue');
+    } else items = items.filter((id, i, a) => !(id.startsWith('sep:') && (i === 0 || a[i - 1].startsWith('sep:'))));
+    commit(items);
   }
 
   // ---------- the Customize Toolbar sheet ----------
@@ -87,7 +137,7 @@
     <footer class="tbc-foot"><button type="button" data-tbc="defaults">Restore defaults</button><button type="button" data-tbc="clear">Remove all</button><span></span><em class="tbc-count"></em></footer>`;
   document.body.append(sheet);
   const strip = sheet.querySelector('.tbc-strip'), lib = sheet.querySelector('.tbc-lib'), groupsNav = sheet.querySelector('.tbc-groups'), find = sheet.querySelector('input');
-  let group = 'Built in';
+  let group = 'Text';
 
   // a token in the miniature bar: the real icon for built-ins, a word for everything else
   function token(id) {
@@ -99,6 +149,8 @@
     else if (id === 'view') b.innerHTML = '<span class="seg"><u>Continuous</u><u>Pages</u></span>';
     else if (id === 'act:palette') b.innerHTML = '<span class="word box">' + (mw.NATIVE ? 'Command' : 'Search') + ' <kbd>⌘K</kbd></span>';
     else if (id === 'help') b.innerHTML = '<span class="word box">Help</span>';
+    else if (id === 'element') b.innerHTML = '<span class="word box">Action ▾</span>';
+    else if (id.startsWith('cmd:') && ICON[id.slice(4)]) { b.classList.add('is-ico'); b.innerHTML = ICON[id.slice(4)]; }
     else if (el?.querySelector('svg')) { b.classList.add('is-ico'); b.append(el.querySelector('svg').cloneNode(true)); }
     else { const w = document.createElement('span'); w.className = 'word'; w.textContent = nameOf(id).replace(/…$/, ''); b.append(w); }
     const x = document.createElement('i'); x.className = 'tbc-x'; x.textContent = '×'; x.setAttribute('aria-hidden', 'true'); b.append(x);
@@ -106,9 +158,11 @@
   }
   function catalog() {
     const q = find.value.trim().toLowerCase(), all = [];
-    builtinEls().forEach(([id]) => all.push(['Built in', id]));
+    const kbdOf = id => commands().find(c => 'cmd:' + c.label === id)?.kbd;
+    TEXT.forEach(id => (id === 'element' || commands().some(c => 'cmd:' + c.label === id)) && all.push(['Text', id, id === 'element' ? '⌘1–7' : kbdOf(id)]));
+    builtinEls().filter(([id]) => id !== 'element').forEach(([id]) => all.push(['Built in', id]));
     all.push(['Built in', 'sep:new']);
-    for (const c of commands()) all.push([c.group, 'cmd:' + c.label, c.kbd]);
+    for (const c of commands()) if (!TEXT.includes('cmd:' + c.label)) all.push([c.group, 'cmd:' + c.label, c.kbd]);
     const groups = [...new Set(all.map(x => x[0]))];
     const shown = q ? all.filter(([g, id]) => (id === 'sep:new' ? 'separator' : nameOf(id)).toLowerCase().includes(q) || g.toLowerCase().includes(q)) : all.filter(x => x[0] === group);
     return { groups, all, shown, q };
@@ -214,7 +268,7 @@
   function open() {
     if (!sheet.hidden) return;
     const ws0 = document.getElementById('workspace-settings'); if (ws0 && !ws0.hidden) ws0.querySelector('[data-command=close]')?.click();
-    lastFocus = document.activeElement; find.value = ''; group = 'Built in'; draw(); sheet.hidden = false;
+    lastFocus = document.activeElement; find.value = ''; group = 'Text'; draw(); sheet.hidden = false;
     document.body.classList.add('tbc-open'); sheet.querySelector('.tbc-done').focus();
   }
   function close() { sheet.hidden = true; document.body.classList.remove('tbc-open'); lastFocus?.focus?.(); }
@@ -227,6 +281,6 @@
   });
   window.addEventListener('workspacechange', () => { apply(ws()); if (!sheet.hidden && !drag) draw(); });
   mw.addCommand('Customize Toolbar…', open, '', 'View');
-  mw.toolbarCustomize = { open, close, apply, defaults };
+  mw.toolbarCustomize = { open, close, apply, defaults, current, textTools };
   apply(ws());
 })();
