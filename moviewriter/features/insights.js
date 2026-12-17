@@ -809,11 +809,11 @@
         <div class="ins-share">${D.cast.slice(0, expanded?undefined:12).map(c => `<button class="ins-sh" style="--h:${c.hue};--w:${(c.share / (D.cast[0].share || 1) * 100).toFixed(1)}%" data-report="character" data-value="${escH(c.name)}" title="${escH(c.name)}" data-tip="${escH(c.name)}\n${c.words.toLocaleString()} words · ${c.cues} speeches\nin ${c.scenes.size} of ${D.realScenes.length || D.scenes.length} scenes">
             <span class="ins-sh-n">${escH(c.name)}</span><span class="ins-sh-v">${(c.share * 100).toFixed(1)}%</span><span class="ins-sh-bar"><i></i></span></button>`).join('') || '<div class="ins-none">No dialogue yet.</div>'}
           ${D.cast.length > 12 ? `<button class="btn" data-report="more">${expanded?"Show fewer roles":" + "+(D.cast.length-12)+" more speaking roles"}</button>` : ''}</div></section>
-      <section class="ins-card"><header><label>05</label><h3>Longest speeches</h3><span class="ins-sub">click to jump</span></header>
+      <section class="ins-card"><header><label>05</label><h3>Longest speeches</h3></header>
         <div class="ins-speech">${D.speeches.map((s, k) => `<button class="ins-sp" style="--h:${hue(s.name)}" data-bi="${s.i}" data-tip="${escH(s.name)} · ${s.scene ? 'scene ' + s.scene : 'opening'}\n${s.words} words · ≈ ${Math.round(s.words / 2.4)}s spoken">
             <span class="ins-sp-r">${String(k + 1).padStart(2, '0')}</span><span class="ins-sp-who" data-report="character" data-value="${escH(s.name)}" title="${escH(s.name)}"><i></i>${escH(s.name)}</span>
             <span class="ins-sp-x">${escH(short(s.text, 140))}</span><span class="ins-sp-w">${s.words}<small>w</small></span></button>`).join('') || '<div class="ins-none">No speeches yet.</div>'}</div></section>
-      <section class="ins-card"><header><label>06</label><h3>Vanishing acts</h3><span class="ins-sub">long absences</span></header>
+      <section class="ins-card"><header><label>06</label><h3>Longest absences</h3></header>
         <div class="ins-gaps">${D.gaps.slice(0, 8).map(g => `<button class="ins-gap" style="--h:${g.hue}" data-bi="${g.to.i}" data-tip="${escH(g.name)} returns\n${escH(g.to.head)}\nafter ${g.missed} scene${g.missed === 1 ? '' : 's'} away">
             <span class="ins-gap-n" data-report="character" data-value="${escH(g.name)}" title="${escH(g.name)}"><i></i>${escH(g.name)}</span><span class="ins-gap-v">${g.gap.toFixed(1)}<small>pp</small></span>
             <span class="ins-gap-r">gone after <u data-bi="${g.from.i}">${scn(g.from)}</u> → back in <u data-bi="${g.to.i}">${scn(g.to)}</u></span>
