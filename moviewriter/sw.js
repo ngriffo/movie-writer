@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "sweep-board-dialogs-20261217f";
+const revision = "scene-flash-20261217g";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
