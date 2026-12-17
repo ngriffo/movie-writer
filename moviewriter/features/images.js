@@ -43,7 +43,7 @@ function paint(){
     const indent=prev?m.x-prev.x-prev.width:m.x;
     b.style.setProperty('--picture-indent',indent+'pt');
     img.style.width=m.width+'pt';
-    img.title='Format picture';img.draggable=false;
+    img.title='Click to format · drag the corner to resize';img.draggable=false;
   }
 }
 const modal=document.createElement('div');modal.className='modal-bg';modal.id='pictureFormat';
@@ -79,19 +79,107 @@ modal.querySelector('[data-apply]').onclick=()=>{
 mw.ed.addEventListener('click',e=>{if(e.target.matches('.b > img')){e.preventDefault();show(e.target.parentElement);}});
 const picker=document.createElement('input');picker.type='file';picker.accept='image/png,image/jpeg,image/gif';picker.hidden=true;document.body.append(picker);
 let insertion=null,scriptID=null;
-picker.onchange=async()=>{
-  const file=picker.files[0];picker.value='';if(!file)return;
-  try{
-    if(!['image/png','image/jpeg','image/gif'].includes(file.type))throw Error();
-    const src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
-    const img=new Image();img.src=src;await img.decode();
-    if(scriptID!==mw.state.id)return;
-    const aspect=img.naturalWidth/img.naturalHeight,width=Math.min(432,500*aspect,img.naturalWidth*.75);
-    const b=mw.mk('action','',{picture:{src,width,height:width/aspect}});
-    mw.commit();if(insertion?.isConnected)insertion.after(b);else mw.ed.append(b);
-    mw.refreshNow();mw.commit();mw.saveNow();mw.jumpTo(b);show(b);
-  }catch{mw.toast('Choose a readable PNG, JPEG, or GIF picture');}
+const TYPES=['image/png','image/jpeg','image/gif'];
+const isPicture=f=>f && TYPES.includes(f.type);
+async function addPictures(files,after){
+  const id=mw.state.id;let last=null,bad=0;
+  for(const file of files){
+    try{
+      if(!isPicture(file))throw Error();
+      const src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
+      const img=new Image();img.src=src;await img.decode();
+      if(id!==mw.state.id)return;
+      const aspect=img.naturalWidth/img.naturalHeight,width=Math.min(432,500*aspect,img.naturalWidth*.75);
+      const b=mw.mk('action','',{picture:{src,width,height:width/aspect}});
+      mw.commit();
+      const anchor=last || after;
+      if(anchor?.isConnected && anchor.parentElement===mw.ed)anchor.after(b);else mw.ed.append(b);
+      last=b;
+    }catch{bad++;}
+  }
+  if(last){mw.refreshNow();mw.commit();mw.saveNow();mw.jumpTo(last);}
+  if(bad)mw.toast('Choose a readable PNG, JPEG, or GIF picture');
+}
+picker.multiple=true;
+picker.onchange=()=>{
+  const files=[...picker.files];picker.value='';
+  if(files.length && scriptID===mw.state.id)addPictures(files,insertion).then(()=>{const b=mw.curBlock();if(files.length===1 && b && mw.getMeta(b).picture)show(b);});
 };
+// drag pictures straight onto the page
+const blockAt=(x,y)=>{
+  let node=null;
+  if(document.caretRangeFromPoint)node=document.caretRangeFromPoint(x,y)?.startContainer;
+  else if(document.caretPositionFromPoint)node=document.caretPositionFromPoint(x,y)?.offsetNode;
+  let b=(node?.nodeType===1?node:node?.parentElement)?.closest?.('.b');
+  if(b && b.parentElement===mw.ed)return b;
+  const hit=document.elementFromPoint(x,y)?.closest?.('.b');
+  return hit && hit.parentElement===mw.ed?hit:null;
+};
+const draggingPictures=e=>{
+  const items=[...(e.dataTransfer?.items || [])].filter(i=>i.kind==='file');
+  return items.length>0 && items.every(i=>TYPES.includes(i.type));
+};
+const veil=()=>document.querySelector('.imp-drop');
+let veilText=null;
+document.addEventListener('dragenter',e=>{
+  const v=veil();if(!v)return;
+  if(veilText==null)veilText=v.innerHTML;
+  v.innerHTML=draggingPictures(e)?'<div><label>Drop to add</label><h3>Picture goes where you drop it</h3></div>':veilText;
+},true);
+document.addEventListener('drop',e=>{
+  const files=[...(e.dataTransfer?.files || [])];
+  if(!files.length || !files.every(isPicture) || mw.NATIVE && !mw.ed.contains(e.target))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  document.body.classList.remove('dropping');
+  if(document.querySelector('.modal-bg.open, dialog[open]')){mw.toast('Close this window first, then drop the picture');return;}
+  addPictures(files,blockAt(e.clientX,e.clientY) || mw.curBlock() || mw.ed.lastElementChild);
+},true);
+// paste a copied picture
+mw.ed.addEventListener('paste',e=>{
+  const files=[...(e.clipboardData?.files || [])].filter(isPicture);
+  if(!files.length)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  addPictures(files,mw.curBlock());
+},true);
+// drag the corner to resize
+const handle=document.createElement('div');handle.className='picture-handle';handle.title='Drag to resize';handle.hidden=true;document.body.append(handle);
+let hoverImg=null,hideTimer=0,drag=null;
+function place(img){
+  const r=img.getBoundingClientRect();
+  handle.style.left=(r.right-7)+'px';handle.style.top=(r.bottom-7)+'px';handle.hidden=false;hoverImg=img;
+}
+mw.ed.addEventListener('mouseover',e=>{if(drag)return;const img=e.target.closest?.('.b > img');if(img && memberships.get(img.parentElement)){clearTimeout(hideTimer);place(img);}});
+mw.ed.addEventListener('mouseout',e=>{if(drag || !e.target.closest?.('.b > img'))return;hideTimer=setTimeout(()=>{if(!drag)handle.hidden=true;},400);});
+handle.addEventListener('mouseenter',()=>clearTimeout(hideTimer));
+handle.addEventListener('mouseleave',()=>{if(!drag)hideTimer=setTimeout(()=>{handle.hidden=true;},400);});
+document.addEventListener('scroll',()=>{if(!drag)handle.hidden=true;},true);
+handle.addEventListener('pointerdown',e=>{
+  if(!hoverImg?.isConnected)return;
+  const b=hoverImg.parentElement,m=memberships.get(b);if(!m)return;
+  e.preventDefault();handle.setPointerCapture(e.pointerId);
+  const r=hoverImg.getBoundingClientRect();
+  const align=mw.getMeta(b).picture.justify || mw.getMeta(b).align || 'center';
+  const factor=m.width/m.baseWidth,max=Math.min(m.measured?1:Infinity,column/m.span);
+  drag={b,img:hoverImg,startX:e.clientX,startW:r.width,factor,max,dir:align==='right'?-1:align==='center'?2:1,scale:factor};
+  document.body.classList.add('picture-resizing');
+});
+handle.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const w=Math.max(24,drag.startW+(e.clientX-drag.startX)*drag.dir);
+  drag.scale=Math.max(.1,Math.min(drag.max,drag.factor*w/drag.startW));
+  drag.img.style.width=(drag.scale/drag.factor*drag.startW)+'px';
+  place(drag.img);
+});
+const finish=()=>{
+  if(!drag)return;const d=drag;drag=null;document.body.classList.remove('picture-resizing');handle.hidden=true;
+  if(!d.b.isConnected || Math.abs(d.scale-d.factor)<.005){mw.refreshNow();return;}
+  mw.commit();
+  for(const b of memberships.get(d.b)?.members || [d.b]){
+    mw.setMeta(b,{picture:{...mw.getMeta(b).picture,scale:Math.round(d.scale*1000)/1000}});
+  }
+  mw.refreshNow();mw.commit();mw.saveNow();
+};
+handle.addEventListener('pointerup',finish);handle.addEventListener('pointercancel',finish);
 mw.addCommand('Insert picture…',()=>{insertion=mw.curBlock();scriptID=mw.state.id;picker.click();},'','Pictures');
 mw.addCommand('Format picture…',()=>show(mw.curBlock()),'','Pictures');
 mw.on('refresh',paint);

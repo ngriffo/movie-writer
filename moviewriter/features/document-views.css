@@ -17,6 +17,7 @@
 #welcome-card li+li { margin-top:6px; }
 #welcome-card footer { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
 #welcome-card footer .btn { min-width:0; padding:0 4px; height:36px; font-size:13px; white-space:nowrap; }
+#welcome-card .welcome-save { display:block; margin-top:12px; text-align:center; font:12px var(--sans); color:var(--muted, #888); }
 @media(max-width:360px){
   #welcome-card footer { grid-template-columns:1fr 1fr 1.15fr; gap:4px; }
   #welcome-card footer .btn { font-size:12px; }

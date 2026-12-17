@@ -265,7 +265,7 @@ function onEnter(){
   const b = c.b, t = b.dataset.t, text = textOf(b);
   if(!text.trim() || (t === 'parenthetical' && text.replace(/[()\s]/g,'') === '')){
     setText(b, '');
-    setType(b, t === 'action' ? 'scene' : 'action'); commit(); return;
+    setType(b, t === 'action' ? 'character' : 'action'); commit(); return;
   }
   let before = text.slice(0, c.off), after = text.slice(c.off), cur = t;
   if(t === 'parenthetical' && after.trim() === ')'){ before = text; after = ''; }
