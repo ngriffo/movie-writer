@@ -1,7 +1,8 @@
 (() => {
   const mw = window.MW;
   const key = 'moviewriter.floatingTools';
-  const choices = {visible:true, goal:false, note:false, proof:true, read:false};
+  // the web toolbar already has Pages, so the floating Page proof button is Mac-app only by default
+  const choices = {visible:true, goal:false, note:false, proof:!!mw.NATIVE, read:false};
   try {
     const saved = JSON.parse(localStorage.getItem(key));
     for(const id of Object.keys(choices)) {
