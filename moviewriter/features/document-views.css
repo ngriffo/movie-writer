@@ -44,3 +44,7 @@
   body.board-open .top { opacity:1; }
   @media(max-width:600px){ #document-workspace { top:118px; } }
 }
+
+#welcome-card .welcome-lines{list-style:none;padding:0;margin:16px 0 20px}
+#welcome-card .welcome-lines li{margin:0;padding:3px 0;font:italic 400 21px/1.35 var(--serif);color:var(--text)}
+#welcome-card .welcome-lines li::before,#welcome-card .welcome-lines li::marker{content:none}
