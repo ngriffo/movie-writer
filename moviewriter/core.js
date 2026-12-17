@@ -1528,8 +1528,8 @@ TYPES.forEach((t, i) => addCommand('Element: ' + LABEL[t], () => { const b = cur
 /* ---------- fit page to window ---------- */
 const deskSteps=[50,75,100,125,150,175,200];
 const deskZoomKey='moviewriter.writingZoom';
-let deskChoice=localStorage.getItem(deskZoomKey) || 'fit', deskScale=1;
-if(!deskSteps.includes(+deskChoice)) deskChoice='fit';
+let deskChoice=localStorage.getItem(deskZoomKey) || '100', deskScale=1;
+if(deskChoice!=='fit' && !deskSteps.includes(+deskChoice)) deskChoice='100';
 function fitDesk(){
   const main=$('#main'),desk=$('#desk'),extent=$('#deskExtent');
   const cs=getComputedStyle(main),width=desk.offsetWidth;
