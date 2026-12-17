@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "charpages-20261216q";
+const revision = "dropdowns-20261217b";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",

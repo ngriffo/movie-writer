@@ -74,43 +74,72 @@
   }
 
   // ---------- the Customize Toolbar sheet ----------
+  // Layout: header (mono kicker + serif title), a live miniature of the bar, then an index: groups on the left, tools on the right.
   const sheet = document.createElement('section');
   sheet.id = 'toolbar-customize'; sheet.hidden = true;
   sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-labelledby', 'tbc-title');
   sheet.innerHTML = `
-    <header><h2 id="tbc-title">Customize Toolbar</h2><p>Click a tool to turn it on or off. Drag to place it exactly. Leave the bar empty if you like.</p></header>
-    <div class="tbc-label">Your toolbar</div>
-    <div class="tbc-strip" aria-label="Your toolbar items" role="list"></div>
-    <div class="tbc-lib-head"><div class="tbc-label">All tools</div><input type="search" placeholder="Find a tool" aria-label="Find a tool" spellcheck="false"></div>
-    <div class="tbc-lib"></div>
-    <footer><button type="button" data-tbc="defaults">Restore defaults</button><button type="button" data-tbc="clear">Remove all</button><span></span><button type="button" data-tbc="done" class="tbc-done">Done</button></footer>`;
+    <header class="tbc-head"><div><label>Workspace</label><h2 id="tbc-title">Customize Toolbar</h2></div><button type="button" class="btn tbc-done" data-tbc="done">Done</button></header>
+    <div class="tbc-sec"><label>Your toolbar</label><span>Drag to reorder. Drag off to remove.</span></div>
+    <div class="tbc-bar"><span class="tbc-logo" aria-hidden="true"></span><i class="tbc-rule"></i><div class="tbc-strip" aria-label="Your toolbar items" role="list"></div></div>
+    <div class="tbc-sec"><label>All tools</label><input type="search" placeholder="Find a tool" aria-label="Find a tool" spellcheck="false"></div>
+    <div class="tbc-index"><nav class="tbc-groups" aria-label="Tool groups"></nav><div class="tbc-lib" role="list"></div></div>
+    <footer class="tbc-foot"><button type="button" data-tbc="defaults">Restore defaults</button><button type="button" data-tbc="clear">Remove all</button><span></span><em class="tbc-count"></em></footer>`;
   document.body.append(sheet);
-  const strip = sheet.querySelector('.tbc-strip'), lib = sheet.querySelector('.tbc-lib'), find = sheet.querySelector('input');
+  const strip = sheet.querySelector('.tbc-strip'), lib = sheet.querySelector('.tbc-lib'), groupsNav = sheet.querySelector('.tbc-groups'), find = sheet.querySelector('input');
+  let group = 'Built in';
 
-  function chip(id, where) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'tbc-chip' + (id.startsWith('sep:') ? ' is-sep' : '');
-    b.dataset.id = id; b.dataset.where = where;
-    b.innerHTML = '<span></span>' + (where === 'strip' ? '<i aria-hidden="true">×</i>' : '');
-    b.firstChild.textContent = id.startsWith('sep:') ? '│' : nameOf(id);
-    if (where === 'strip') { b.setAttribute('role', 'listitem'); b.title = nameOf(id) + ' · drag to move, drag out or press Delete to remove'; }
-    else b.title = 'Add ' + nameOf(id);
+  // a token in the miniature bar: the real icon for built-ins, a word for everything else
+  function token(id) {
+    const b = document.createElement('div'); b.className = 'tbc-chip tbc-tok'; b.dataset.id = id; b.dataset.where = 'strip';
+    b.tabIndex = 0; b.setAttribute('role', 'listitem'); b.title = nameOf(id) + ' · drag to move, drag off or press Delete to remove';
+    const el = BUILTIN.find(x => x[0] === id)?.[2]();
+    if (id.startsWith('sep:')) b.classList.add('is-sep');
+    else if (id === 'tabs') b.innerHTML = '<span class="seg"><u>Script</u><u>Board</u><u>Insights</u></span>';
+    else if (id === 'view') b.innerHTML = '<span class="seg"><u>Continuous</u><u>Pages</u></span>';
+    else if (id === 'act:palette') b.innerHTML = '<span class="word box">' + (mw.NATIVE ? 'Command' : 'Search') + ' <kbd>⌘K</kbd></span>';
+    else if (id === 'help') b.innerHTML = '<span class="word box">Help</span>';
+    else if (el?.querySelector('svg')) { b.classList.add('is-ico'); b.append(el.querySelector('svg').cloneNode(true)); }
+    else { const w = document.createElement('span'); w.className = 'word'; w.textContent = nameOf(id).replace(/…$/, ''); b.append(w); }
+    const x = document.createElement('i'); x.className = 'tbc-x'; x.textContent = '×'; x.setAttribute('aria-hidden', 'true'); b.append(x);
     return b;
+  }
+  function catalog() {
+    const q = find.value.trim().toLowerCase(), all = [];
+    builtinEls().forEach(([id]) => all.push(['Built in', id]));
+    all.push(['Built in', 'sep:new']);
+    for (const c of commands()) all.push([c.group, 'cmd:' + c.label, c.kbd]);
+    const groups = [...new Set(all.map(x => x[0]))];
+    const shown = q ? all.filter(([g, id]) => (id === 'sep:new' ? 'separator' : nameOf(id)).toLowerCase().includes(q) || g.toLowerCase().includes(q)) : all.filter(x => x[0] === group);
+    return { groups, all, shown, q };
   }
   function draw() {
     const items = current();
-    strip.replaceChildren(...items.map(id => chip(id, 'strip')));
-    if (!items.length) { const e = document.createElement('div'); e.className = 'tbc-empty'; e.textContent = 'Empty toolbar. Just the logo and your title.'; strip.append(e); }
-    const q = find.value.trim().toLowerCase(), groups = new Map();
-    const add = (g, id) => { if (q && !nameOf(id).toLowerCase().includes(q) && !g.toLowerCase().includes(q)) return; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(id); };
-    builtinEls().forEach(([id]) => add('Built in', id)); add('Built in', 'sep:new');
-    for (const c of commands()) add(c.group, 'cmd:' + c.label);
+    strip.replaceChildren(...items.map(token));
+    if (!items.length) { const e = document.createElement('div'); e.className = 'tbc-empty'; e.textContent = 'Empty. Just the logo and your title.'; strip.append(e); }
+    const { groups, all, shown, q } = catalog();
+    if (!groups.includes(group)) group = groups[0];
+    groupsNav.replaceChildren(...groups.map(g => {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.group = g;
+      const on = all.filter(x => x[0] === g && items.includes(x[1])).length;
+      b.innerHTML = '<span></span><em></em>'; b.firstChild.textContent = g; b.lastChild.textContent = on || '';
+      b.setAttribute('aria-pressed', String(!q && g === group)); return b;
+    }));
     lib.replaceChildren();
-    for (const [g, ids] of groups) {
-      const h = document.createElement('div'); h.className = 'tbc-group'; h.textContent = g;
-      const row = document.createElement('div'); row.className = 'tbc-row';
-      ids.forEach(id => { const c = chip(id, 'lib'); if (items.includes(id)) { c.classList.add('is-in'); c.title = 'In your toolbar. Click to remove ' + nameOf(id); } c.setAttribute('aria-pressed', items.includes(id) ? 'true' : 'false'); row.append(c); });
-      lib.append(h, row);
+    let last = null;
+    for (const [g, id, kbd] of shown) {
+      if (q && g !== last) { const h = document.createElement('div'); h.className = 'tbc-gh'; h.textContent = g; lib.append(h); last = g; }
+      const row = document.createElement('div'); row.className = 'tbc-chip tbc-row'; row.dataset.id = id; row.dataset.where = 'lib';
+      row.tabIndex = 0; row.setAttribute('role', 'checkbox');
+      const on = id !== 'sep:new' && items.includes(id); row.setAttribute('aria-checked', String(on)); if (on) row.classList.add('is-in');
+      row.innerHTML = '<i class="box"></i><span></span><kbd></kbd>';
+      row.children[1].textContent = id === 'sep:new' ? 'Separator (add one)' : nameOf(id);
+      row.children[2].textContent = kbd || '';
+      row.title = id === 'sep:new' ? 'Add a separator line' : on ? 'In your toolbar · click to remove' : 'Click to add · or drag to a spot';
+      lib.append(row);
     }
+    if (!shown.length) { const e = document.createElement('div'); e.className = 'tbc-empty'; e.textContent = 'Nothing matches.'; lib.append(e); }
+    sheet.querySelector('.tbc-count').textContent = items.length + (items.length === 1 ? ' item' : ' items') + ' in your toolbar';
   }
   function insert(id, at) {
     const items = current().slice(), from = items.indexOf(id);
@@ -119,74 +148,73 @@
     items.splice(Math.max(0, Math.min(at, items.length)), 0, id); commit(items); draw();
   }
   function remove(id) { commit(current().filter(x => x !== id)); draw(); }
+  function toggle(id) { if (id !== 'sep:new' && current().includes(id)) remove(id); else insert(id, current().length); }
 
-  // pointer drag between the library and the strip (and out of the strip to remove)
+  // pointer drag: from the list or the bar into the bar; off the bar removes
   let drag = null;
+  const toks = () => [...strip.querySelectorAll('.tbc-tok:not(.is-dragging)')];
   function dropIndex(x, y) {
-    const chips = [...strip.querySelectorAll('.tbc-chip:not(.is-dragging)')];
-    for (let i = 0; i < chips.length; i++) {
-      const r = chips[i].getBoundingClientRect();
-      if (y < r.bottom && (y < r.top || x < r.left + r.width / 2)) return i;
-    }
-    return chips.length;
+    const t = toks();
+    for (let i = 0; i < t.length; i++) { const r = t[i].getBoundingClientRect(); if (y < r.bottom && (y < r.top || x < r.left + r.width / 2)) return i; }
+    return t.length;
   }
-  function overStrip(x, y) { const r = strip.getBoundingClientRect(); return x > r.left - 24 && x < r.right + 24 && y > r.top - 24 && y < r.bottom + 24; }
+  function overStrip(x, y) { const r = sheet.querySelector('.tbc-bar').getBoundingClientRect(); return x > r.left - 16 && x < r.right + 16 && y > r.top - 20 && y < r.bottom + 20; }
   sheet.addEventListener('pointerdown', e => {
-    const c = e.target.closest('.tbc-chip'); if (!c || e.button !== 0) return;
-    if (e.target.closest('i')) return;
-    drag = { c, id: c.dataset.id, from: c.dataset.where, x: e.clientX, y: e.clientY, moved: false, ghost: null, mark: null };
+    const c = e.target.closest('.tbc-chip'); if (!c || e.button !== 0 || e.target.closest('.tbc-x')) return;
+    drag = { c, id: c.dataset.id, from: c.dataset.where, x: e.clientX, y: e.clientY, moved: false };
   });
   window.addEventListener('pointermove', e => {
     if (!drag) return;
     if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) return;
     if (!drag.moved) {
       drag.moved = true; document.body.classList.add('tbc-dragging');
-      drag.ghost = drag.c.cloneNode(true); drag.ghost.classList.add('tbc-ghost'); document.body.append(drag.ghost);
+      drag.ghost = document.createElement('div'); drag.ghost.className = 'tbc-ghost'; drag.ghost.textContent = drag.id === 'sep:new' ? 'Separator' : nameOf(drag.id); document.body.append(drag.ghost);
       if (drag.from === 'strip') drag.c.classList.add('is-dragging');
-      drag.mark = document.createElement('div'); drag.mark.className = 'tbc-mark';
+      drag.mark = document.createElement('i'); drag.mark.className = 'tbc-mark';
     }
-    drag.ghost.style.transform = `translate(${e.clientX + 8}px,${e.clientY + 8}px)`;
-    if (overStrip(e.clientX, e.clientY)) {
-      const chips = [...strip.querySelectorAll('.tbc-chip:not(.is-dragging)')], i = dropIndex(e.clientX, e.clientY);
-      strip.insertBefore(drag.mark, chips[i] || null); strip.classList.add('is-target'); drag.ghost.classList.remove('is-out');
-    } else { drag.mark.remove(); strip.classList.remove('is-target'); drag.ghost.classList.toggle('is-out', drag.from === 'strip'); }
+    drag.ghost.style.transform = `translate(${e.clientX + 10}px,${e.clientY + 10}px)`;
+    if (overStrip(e.clientX, e.clientY)) { const t = toks(); strip.insertBefore(drag.mark, t[dropIndex(e.clientX, e.clientY)] || null); sheet.classList.add('is-target'); drag.ghost.classList.remove('is-out'); }
+    else { drag.mark.remove(); sheet.classList.remove('is-target'); drag.ghost.classList.toggle('is-out', drag.from === 'strip'); }
   });
   window.addEventListener('pointerup', e => {
     if (!drag) return; const d = drag; drag = null;
-    document.body.classList.remove('tbc-dragging'); strip.classList.remove('is-target');
+    document.body.classList.remove('tbc-dragging'); sheet.classList.remove('is-target');
     d.ghost?.remove(); d.mark?.remove(); d.c.classList.remove('is-dragging');
-    if (!d.moved) return; // plain click handled below
+    if (!d.moved) return;
     sheet.dataset.justDragged = '1'; setTimeout(() => delete sheet.dataset.justDragged, 0);
     if (overStrip(e.clientX, e.clientY)) insert(d.id, dropIndex(e.clientX, e.clientY));
     else if (d.from === 'strip') remove(d.id);
   });
   sheet.addEventListener('click', e => {
     if (sheet.dataset.justDragged) return;
+    const g = e.target.closest('[data-group]'); if (g) { group = g.dataset.group; find.value = ''; draw(); lib.scrollTop = 0; return; }
     const c = e.target.closest('.tbc-chip');
-    if (c && e.target.closest('i')) return remove(c.dataset.id);
-    if (c?.dataset.where === 'lib') { if (c.classList.contains('is-in')) remove(c.dataset.id); else insert(c.dataset.id, current().length); return; }
+    if (c?.dataset.where === 'strip' && e.target.closest('.tbc-x')) return remove(c.dataset.id);
+    if (c?.dataset.where === 'lib') { toggle(c.dataset.id); return; }
     const cmd = e.target.closest('[data-tbc]')?.dataset.tbc;
     if (cmd === 'defaults') { mw.workspace.set({ toolbarCustom: false, toolbarItems: [] }); draw(); }
     else if (cmd === 'clear') { commit([]); draw(); }
     else if (cmd === 'done') close();
   });
-  strip.addEventListener('keydown', e => {
-    const c = e.target.closest('.tbc-chip'); if (!c) return;
+  sheet.addEventListener('keydown', e => {
+    const c = e.target.closest?.('.tbc-chip');
+    if (c?.dataset.where === 'lib' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); const id = c.dataset.id; toggle(id); lib.querySelector('[data-id="' + CSS.escape(id) + '"]')?.focus(); return; }
+    if (c?.dataset.where !== 'strip') return;
     const items = current(), i = items.indexOf(c.dataset.id);
-    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); remove(c.dataset.id); strip.children[Math.min(i, strip.children.length - 1)]?.focus(); }
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); remove(c.dataset.id); toks()[Math.min(i, toks().length - 1)]?.focus(); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault(); const j = i + (e.key === 'ArrowLeft' ? -1 : 1); if (j < 0 || j >= items.length) return;
-      [items[i], items[j]] = [items[j], items[i]]; commit(items); draw(); strip.children[j]?.focus();
+      [items[i], items[j]] = [items[j], items[i]]; commit(items); draw(); toks()[j]?.focus();
     }
   });
   find.addEventListener('input', draw);
-  sheet.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) { e.stopPropagation(); close(); } }, true);
 
   let lastFocus = null;
   function open() {
     if (!sheet.hidden) return;
-    const ws0=document.getElementById('workspace-settings'); if(ws0 && !ws0.hidden) ws0.querySelector('[data-command=close]')?.click();
-    lastFocus = document.activeElement; find.value = ''; draw(); sheet.hidden = false;
+    const ws0 = document.getElementById('workspace-settings'); if (ws0 && !ws0.hidden) ws0.querySelector('[data-command=close]')?.click();
+    lastFocus = document.activeElement; find.value = ''; group = 'Built in'; draw(); sheet.hidden = false;
     document.body.classList.add('tbc-open'); sheet.querySelector('.tbc-done').focus();
   }
   function close() { sheet.hidden = true; document.body.classList.remove('tbc-open'); lastFocus?.focus?.(); }
