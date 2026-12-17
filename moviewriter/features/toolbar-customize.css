@@ -1,0 +1,46 @@
+/* Customize Toolbar */
+.tb-off{display:none!important}
+.top.tb-custom .tools{gap:2px}
+.top.tb-custom .tools>.document-tabs,.top.tb-custom .tools>.writing-view{margin:0 4px;flex:none}
+.tb-cmd{flex:none;height:30px;padding:0 10px;border:1px solid var(--hair2);border-radius:8px;background:transparent;color:var(--dim);font:500 11.5px var(--sans);white-space:nowrap;cursor:pointer;transition:background .2s,color .2s}
+.tb-cmd:hover{background:var(--hover);color:var(--text)}
+body.tbc-open .top{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--text) 22%,transparent)}
+
+#toolbar-customize{position:fixed;z-index:60;top:76px;left:50%;transform:translateX(-50%);width:min(820px,calc(100vw - 24px));max-height:calc(100vh - 100px);display:flex;flex-direction:column;gap:10px;padding:20px 22px 16px;border-radius:16px;background:var(--panel-solid);color:var(--text);border:1px solid var(--hair2);box-shadow:0 24px 70px #0005;font-family:var(--sans);animation:tbc-in .28s cubic-bezier(.22,.8,.24,1)}
+body.mac #toolbar-customize{top:64px}
+@keyframes tbc-in{from{opacity:0;transform:translate(-50%,-8px)}}
+#toolbar-customize[hidden]{display:none}
+#toolbar-customize>*{flex:none}
+#toolbar-customize>.tbc-lib{flex:1 1 auto}
+#toolbar-customize header h2{margin:0;font:400 22px/1.1 'Instrument Serif',Georgia,serif;letter-spacing:0}
+#toolbar-customize header p{margin:4px 0 0;font-size:12.5px;color:var(--dim)}
+.tbc-label{font:500 9.5px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
+.tbc-strip{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:46px;padding:7px;border:1px dashed var(--hair2);border-radius:11px;background:var(--hover);transition:border-color .2s,background .2s}
+.tbc-strip.is-target{border-color:var(--text);border-style:solid}
+.tbc-empty{font-size:12px;color:var(--faint);padding:0 6px}
+.tbc-lib-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}
+.tbc-lib-head input{width:220px;font:13px var(--sans);color:var(--text);background:var(--hover);border:1px solid var(--hair2);border-radius:8px;padding:6px 10px;outline:none}
+.tbc-lib-head input:focus{border-color:var(--faint)}
+.tbc-lib{overflow:auto;min-height:120px;padding-right:4px}
+.tbc-group{font:500 9.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin:12px 0 6px}
+.tbc-group:first-child{margin-top:2px}
+.tbc-row{display:flex;flex-wrap:wrap;gap:6px}
+.tbc-chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border:1px solid var(--hair2);border-radius:8px;background:var(--panel-solid);color:var(--text);font:500 12px var(--sans);white-space:nowrap;cursor:grab;touch-action:none;user-select:none}
+.tbc-chip:hover{border-color:var(--faint)}
+.tbc-chip:focus-visible{outline:2px solid var(--text);outline-offset:1px}
+.tbc-chip.is-sep span{color:var(--faint);font-weight:300}
+.tbc-chip i{font-style:normal;color:var(--faint);font-size:14px;line-height:1;margin-right:-4px;cursor:pointer;padding:2px}
+.tbc-chip i:hover{color:var(--text)}
+.tbc-chip.is-in{opacity:.38;cursor:default}
+.tbc-chip.is-dragging{opacity:.25}
+.tbc-ghost{position:fixed;left:0;top:0;z-index:100;pointer-events:none;box-shadow:0 10px 28px #0006;opacity:.95}
+.tbc-ghost.is-out{opacity:.5;text-decoration:line-through}
+.tbc-mark{width:2px;height:28px;border-radius:1px;background:var(--text)}
+body.tbc-dragging,body.tbc-dragging *{cursor:grabbing!important}
+#toolbar-customize footer{display:flex;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--hair2)}
+#toolbar-customize footer span{flex:1}
+#toolbar-customize footer button{font:500 12px var(--sans);color:var(--dim);background:transparent;border:1px solid var(--hair2);border-radius:8px;padding:6px 12px;cursor:pointer}
+#toolbar-customize footer button:hover{color:var(--text);border-color:var(--faint)}
+#toolbar-customize footer .tbc-done{background:var(--text);color:var(--panel-solid);border-color:var(--text)}
+#toolbar-customize footer .tbc-done:hover{color:var(--panel-solid);opacity:.88}
+@media print{#toolbar-customize{display:none!important}}

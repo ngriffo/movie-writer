@@ -25,6 +25,7 @@
     </fieldset>
     ${!mw.NATIVE ? '<fieldset><legend>Panel windows</legend><div class="ws-library"><button data-window="scenes">Scene navigator</button><button data-window="tools">Writing tools</button><button data-window="dock">Element bar</button></div></fieldset>' : ''}
     <details class="ws-controls"><summary>Toolbar &amp; tabs</summary>
+      <button type="button" class="ws-customize" onclick="MW.toolbarCustomize.open()">Customize Toolbar…</button>
       <label for="ws-control">Item</label><select id="ws-control"></select>
       <div class="ws-control-actions"><label><input type="checkbox" id="ws-control-visible">Show</label>
       <button type="button" data-command="earlier" title="Move one position earlier">Move earlier</button>

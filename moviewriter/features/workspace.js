@@ -2,7 +2,7 @@
   const mw=window.MW, body=document.body;
   const parts={rail:document.querySelector('.rail'),tools:document.querySelector('.floating-tools'),dock:document.querySelector('.dock')};
   const key='moviewriter.workspace.v1';
-  const defaults=()=>({side:'left',deskColor:'auto',paperColor:'auto',inkColor:'auto',caretColor:'auto',width:272,height:520,hidden:{rail:false,tools:false,dock:false},positions:{},toolbarOrder:[],tabOrder:[],hiddenControls:[]});
+  const defaults=()=>({side:'left',deskColor:'auto',paperColor:'auto',inkColor:'auto',caretColor:'auto',width:272,height:520,hidden:{rail:false,tools:false,dock:false},positions:{},toolbarOrder:[],tabOrder:[],hiddenControls:[],toolbarCustom:false,toolbarItems:[]});
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(Math.max(hi,lo),v));
   const widthRange=()=>[190,Math.min(520,Math.max(190,innerWidth-390))];
   let model=defaults(), arranging=false, frame=0;
@@ -17,7 +17,8 @@
     if(['left','right','float'].includes(value.side))next.side=value.side;
     if(Number.isFinite(value.width)) next.width=clamp(value.width,190,520);
     if(Number.isFinite(value.height)) next.height=clamp(value.height,160,1800);
-    for(const name of ['toolbarOrder','tabOrder','hiddenControls']){
+    next.toolbarCustom=value.toolbarCustom===true;
+    for(const name of ['toolbarOrder','tabOrder','hiddenControls','toolbarItems']){
       if(Array.isArray(value[name]))next[name]=[...new Set(value[name].filter(id=>typeof id==='string' && id.length<100))];
     }
     for(const id of Object.keys(parts)){
@@ -31,6 +32,7 @@
   const state=()=>({...structuredClone(model),arranging,...(mw.workspacePanels?.snapshot ? {windows:mw.workspacePanels.snapshot()}: {})});
   function customizeControls(){
     for(const [selector,attribute,order,prefix] of [['.top .tools','act',model.toolbarOrder,'tool'],['.tabs','tab',model.tabOrder,'tab']]){
+      if(prefix==='tool' && model.toolbarCustom) continue;
       const container=document.querySelector(selector);const controls=[...container.querySelectorAll(':scope > [data-'+attribute+']')];
       for(const el of controls){
         if(!el.dataset.defaultOrder) el.dataset.defaultOrder=String(controls.indexOf(el)+1);

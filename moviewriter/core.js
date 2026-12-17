@@ -1419,6 +1419,7 @@ const ACTIONS = {
   bold(){ toggleFormat('b'); }, italic(){ toggleFormat('i'); }, underline(){ toggleFormat('u'); },
   glass(){ setOpt('frosted', !state.opts.frosted); toast(state.opts.frosted ? 'Frosted glass' : 'Liquid Glass'); },
   focus(){ setOpt('focus', !state.opts.focus); },
+  sidebar(){ const ws=window.MW&&MW.workspace; if(!ws) return; const h=ws.state().hidden||{}; ws.set({hidden:{...h,rail:!h.rail}}); },
   dim(){ setOpt('dim', !state.opts.dim); },
   typewriter(){ setOpt('typewriter', !state.opts.typewriter); toast('Typewriter scrolling ' + (state.opts.typewriter ? 'on' : 'off')); },
   numbers(){ setOpt('numbers', !state.opts.numbers); },
@@ -1433,6 +1434,7 @@ document.addEventListener('keydown', e => {
   else if(k === '/'){ e.preventDefault(); ACTIONS.keys(); }
   else if(k === 'k' && !e.shiftKey){ e.preventDefault(); $('#palModal').classList.contains('open') ? closeModals() : openPalette(); }
   else if(e.shiftKey && k === 'f'){ e.preventDefault(); ACTIONS.focus(); }
+  else if(k === '\\' && !e.shiftKey){ e.preventDefault(); ACTIONS.sidebar(); }
   else if(e.shiftKey && k === 'd'){ e.preventDefault(); ACTIONS.theme(); }
   else if(e.shiftKey && k === 'g'){ e.preventDefault(); ACTIONS.glass(); }
   else if(!e.shiftKey && !e.altKey && (k === 'b' || k === 'i' || k === 'u') && document.activeElement === ed){ e.preventDefault(); toggleFormat(k); }
@@ -1516,6 +1518,7 @@ addCommand('Italic', () => ACTIONS.italic(), '⌘I', 'Format');
 addCommand('Underline', () => ACTIONS.underline(), '⌘U', 'Format');
 
 addCommand('Focus mode', () => ACTIONS.focus(), '⌘⇧F', 'View', 'focus');
+addCommand('Toggle sidebar', () => ACTIONS.sidebar(), '⌘\\', 'View');
 addCommand('Spotlight current line', () => ACTIONS.dim(), '', 'View', 'dim');
 addCommand('Typewriter scrolling', () => ACTIONS.typewriter(), '', 'View', 'typewriter');
 addCommand('Scene numbers', () => ACTIONS.numbers(), '', 'View', 'numbers');
@@ -1557,6 +1560,8 @@ function zoomWritingPage(command){
 }
 $('#deskZoom').onchange=e=>zoomWritingPage(e.target.value);
 new ResizeObserver(fitDesk).observe($('#desk'));
+// Re-fit whenever the writing area changes width (sidebar shown/hidden, focus mode, window resize).
+new ResizeObserver(()=>{ if(deskChoice==='fit') fitDesk(); }).observe($('#main'));
 document.addEventListener('keydown',e=>{
   if(!(e.metaKey || e.ctrlKey) || e.altKey || e.defaultPrevented)return;
   const cmd=({'+':'in','=':'in','-':'out','0':e.shiftKey?'fit':'100',')':'fit'})[e.key];
