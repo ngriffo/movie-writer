@@ -1463,11 +1463,24 @@ function fuzzy(q, s){
   return qi === q.length ? {score, hits} : null;
 }
 function hl(label, hits){ const set = new Set(hits); return [...label].map((ch, i) => { const e = ch.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m])); return set.has(i) ? '<b>' + e + '</b>' : e; }).join(''); }
+function dropUnder(el, anchor, w){
+  // place a dropdown under its toolbar button; if that button is hidden, under the toolbar's right edge
+  const r = anchor && anchor.getBoundingClientRect(), top = $('.top')?.getBoundingClientRect();
+  const ok = r && r.width && r.height;
+  const right = ok ? r.right : (top ? top.right : innerWidth - 12);
+  el.style.setProperty('--drop-x', Math.round(Math.max(8, Math.min(right - w, innerWidth - w - 8))) + 'px');
+  el.style.setProperty('--drop-y', Math.round((ok ? r.bottom : (top ? top.bottom : 60)) + 8) + 'px');
+  el.style.setProperty('--drop-w', w + 'px');
+}
+window.mwDropUnder = dropUnder;
 function openPalette(){
+  const pm = $('#palModal'); pm.classList.add('drop'); dropUnder(pm, $('#all-tools'), Math.min(440, innerWidth - 16));
   openModal('#palModal'); const inp = $('#palIn'); inp.value = ''; inp.focus(); renderPalette();
 }
 function renderPalette(){
   const q = $('#palIn').value.trim().toLowerCase();
+  const pm = $('#palModal'); pm.classList.toggle('blank', !q);
+  if(!q){ palItems = []; palIdx = 0; $('#palList').innerHTML = ''; return; }
   const items = [];
   COMMANDS.forEach(c => { const m = fuzzy(q, c.label); if(m) items.push({kind:'cmd', c, m}); });
   blocks().filter(isSceneHeading).forEach(b => {

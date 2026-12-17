@@ -131,7 +131,7 @@
 
 <!-- ============ COMMAND BAR ============ -->
 <div class="modal-bg" id="palModal"><div class="palette glass">
-  <div class="pal-in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="palIn" placeholder="Type a command or jump to a scene…" autocomplete="off" spellcheck="false"></div>
+  <div class="pal-in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="palIn" placeholder="Search tools and scenes" autocomplete="off" spellcheck="false"></div>
   <div class="pal-list" id="palList"></div>
   <div class="pal-foot"><span><kbd>↑↓</kbd> navigate</span><span><kbd>↵</kbd> run</span><span><kbd>esc</kbd> close</span></div>
 </div></div>
@@ -207,7 +207,7 @@ if (!MW.NATIVE) {
   toolsButton.querySelector('span').textContent = 'Search';
   toolsButton.title = 'Browse tools or search for a scene';
   document.getElementById('browser-help').hidden = false;
-  document.getElementById('palIn').placeholder = 'Find a tool or scene…';
+  document.getElementById('palIn').placeholder = 'Search tools and scenes';
 }
 </script>
 <script src="features/browser-help.js"></script>

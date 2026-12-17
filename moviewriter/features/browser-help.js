@@ -214,25 +214,25 @@
 
   const style = document.createElement('style');
   style.textContent = `
-    #browser-help-dialog{background:var(--panel-solid);color:var(--text);font-family:var(--sans);border:1px solid var(--hair2);border-radius:14px;padding:0;width:min(640px,calc(100vw - 32px));height:min(86vh,820px);margin:auto;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.35)}
+    #browser-help-dialog{position:fixed;z-index:110;inset:auto;top:var(--drop-y,70px);left:var(--drop-x,auto);right:auto;background:var(--panel-solid);color:var(--text);font-family:var(--sans);border:1px solid var(--hair2);border-radius:14px;padding:0;width:var(--drop-w,420px);height:min(calc(100vh - var(--drop-y,70px) - 16px),640px);margin:0;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.2),0 2px 6px rgba(0,0,0,.06)}
     #browser-help-dialog[open]{display:flex;flex-direction:column}
     #browser-help-dialog::backdrop{background:rgba(0,0,0,.45)}
-    #browser-help-dialog .help-head{padding:22px 26px 14px;border-bottom:1px solid var(--hair2)}
+    #browser-help-dialog .help-head{padding:16px 18px 12px;border-bottom:1px solid var(--hair2)}
     #browser-help-dialog .help-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-    #browser-help-dialog h2{margin:0;font:400 30px/1.1 'Instrument Serif',var(--serif);letter-spacing:-.01em}
-    #browser-help-dialog .help-search{display:block;width:100%;box-sizing:border-box;margin:14px 0 0;padding:8px 12px;border:1px solid var(--hair2);border-radius:8px;background:transparent;color:var(--text);font:14px var(--sans);outline:none}
+    #browser-help-dialog h2{margin:0;font:400 24px/1.1 'Instrument Serif',var(--serif);letter-spacing:-.01em}
+    #browser-help-dialog .help-search{display:block;width:100%;box-sizing:border-box;margin:10px 0 0;padding:6px 10px;border:1px solid var(--hair2);border-radius:8px;background:transparent;color:var(--text);font:14px var(--sans);outline:none}
     #browser-help-dialog .help-search::placeholder{color:var(--faint)}
     #browser-help-dialog .help-search:focus{border-color:var(--dim)}
-    #browser-help-dialog .help-list{flex:1;min-height:0;overflow:auto;padding:6px 26px 22px;overscroll-behavior:contain}
+    #browser-help-dialog .help-list{flex:1;min-height:0;overflow:auto;padding:4px 18px 16px;overscroll-behavior:contain}
     #browser-help-dialog details{border-bottom:1px solid var(--hair2)}
     #browser-help-dialog details:last-of-type{border-bottom:0}
-    #browser-help-dialog summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:13px 2px;font:500 15px/1.3 var(--sans);color:var(--text);border-radius:6px;user-select:none}
+    #browser-help-dialog summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 2px;font:500 13.5px/1.3 var(--sans);color:var(--text);border-radius:6px;user-select:none}
     #browser-help-dialog summary::-webkit-details-marker{display:none}
     #browser-help-dialog summary::before{content:'';flex:none;width:0;height:0;border-left:6px solid var(--dim);border-top:4.5px solid transparent;border-bottom:4.5px solid transparent;transition:transform .15s ease;margin-left:2px}
     #browser-help-dialog details[open]>summary::before{transform:rotate(90deg)}
     #browser-help-dialog summary:hover::before{border-left-color:var(--text)}
     #browser-help-dialog summary:focus-visible{outline:1px solid var(--dim);outline-offset:2px}
-    #browser-help-dialog .help-body{padding:0 4px 16px 20px;font:14px/1.6 var(--sans);color:var(--dim)}
+    #browser-help-dialog .help-body{padding:0 2px 14px 18px;font:13px/1.55 var(--sans);color:var(--dim)}
     #browser-help-dialog .help-body p{margin:0 0 10px}
     #browser-help-dialog .help-body ul,#browser-help-dialog .help-body ol{margin:0 0 10px;padding-left:18px}
     #browser-help-dialog .help-body li{margin:0 0 6px;padding-left:2px}
@@ -301,11 +301,17 @@
     dialog.close();
     action();
   });
-  dialog.addEventListener('keydown', event => event.stopPropagation());
+  dialog.addEventListener('keydown', event => { event.stopPropagation(); if (event.key === 'Escape') { event.preventDefault(); dialog.close(); } });
+  // a dropdown, not a card over the app: click anywhere outside closes it
+  document.addEventListener('pointerdown', event => {
+    if (dialog.open && !dialog.contains(event.target) && !event.target.closest('#browser-help')) dialog.close();
+  }, true);
   dialog.addEventListener('close', () => { if (search.value) { search.value = ''; filter(); } });
 
   document.getElementById('browser-help')?.addEventListener('click', () => {
-    dialog.showModal();
+    if (dialog.open) { dialog.close(); return; }
+    window.mwDropUnder?.(dialog, document.getElementById('browser-help'), Math.min(420, innerWidth - 16));
+    dialog.show();
     dialog.querySelector('.help-list').scrollTop = 0;
     search.focus();
   });
