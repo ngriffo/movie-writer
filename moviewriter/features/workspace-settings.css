@@ -33,3 +33,5 @@
 #ws-control{max-width:calc(100% - 38px);min-width:145px}
 .ws-control-actions{display:flex;align-items:center;gap:5px;margin-top:7px}
 .ws-control-actions label{display:flex;align-items:center;gap:4px;margin-right:auto}
+.ws-controls .ws-customize{display:block;width:100%;margin:8px 0 10px;font:500 12px var(--sans);color:var(--text);background:var(--hover);border:1px solid var(--hair2);border-radius:8px;padding:7px 10px;cursor:pointer}
+.ws-controls .ws-customize:hover{border-color:var(--faint)}
