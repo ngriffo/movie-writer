@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "analytics-20261216k";
+const revision = "insights-labels-20261216l";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
