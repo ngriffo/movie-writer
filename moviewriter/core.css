@@ -429,3 +429,5 @@ body.writing-pages #editor{position:relative}
 .picture-handle{position:fixed;z-index:60;width:14px;height:14px;border-radius:4px;background:#fff;border:2px solid #3b82f6;box-shadow:0 1px 4px #0004;cursor:nwse-resize;touch-action:none}
 .picture-handle[hidden]{display:none}
 body.picture-resizing,body.picture-resizing *{cursor:nwse-resize!important;user-select:none}
+/* sidebar tabs size to their words so "Breakdown" isn't cut off */
+.seg.tabs button{flex:1 1 auto;padding-inline:3px;letter-spacing:.12em}

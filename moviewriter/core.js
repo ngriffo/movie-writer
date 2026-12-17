@@ -661,7 +661,7 @@ function updateActive(){
   const pg = refreshNow.pageOf && refreshNow.pageOf.get(b); if(pg) $('#ftPage').textContent = MW.pagination?.last?.pages[pg-1]?.label || pg;
   // current scene
   let s = b; while(s && s.dataset.t !== 'scene') s = s.previousElementSibling;
-  $('#ftScene').textContent = s ? String(s.dataset.n || '–').padStart(2, '0') : '–';
+  $('#ftScene').textContent = s && s.dataset.n ? String(s.dataset.n).padStart(2, '0') : '–';
   document.querySelectorAll('.scene-item').forEach(x => x.classList.toggle('cur', x._block === s));
 }
 document.addEventListener('selectionchange', () => { if(document.activeElement === ed){ updateActive(); if(sugg.open && curBlock() !== sugg.block) sugg.hide(); } });
@@ -1626,8 +1626,14 @@ function showSample(fresh=false){
   if(movieWriterDemo.extra?.layout && !state.extra?.layout){ state.extra = state.extra || {}; state.extra.layout = structuredClone(movieWriterDemo.extra.layout); try { refresh(); } catch {} }
   MW.board.close();
   MW.insights.close();
-  // "see sample" always starts at the title page
-  requestAnimationFrame(() => requestAnimationFrame(() => { if(state.id === id){ $('#main').scrollTop = 0; const first = ed.firstElementChild; if(first) setCaret(first, 0); } }));
+  // "see sample" always starts at the title page, with the title itself in view (not the blank top of the page)
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if(state.id !== id) return;
+    const main = $('#main'); const first = ed.firstElementChild; if(first) setCaret(first, 0);
+    main.scrollTop = 0;
+    const title = [...document.querySelectorAll('#titlePage *')].find(el => !el.children.length && el.textContent.trim() && el.getBoundingClientRect().height);
+    if(title){ const m = main.getBoundingClientRect(), r = title.getBoundingClientRect(); main.scrollTop = Math.max(0, r.top - m.top - m.height * 0.38); }
+  }));
 }
 function startWriting(){
   const blank = Object.entries(lib()).find(([,d]) => (d.name || 'Untitled') === 'Untitled' && !d.source && (d.blocks || []).every(b => !(b.x || '').trim()));
