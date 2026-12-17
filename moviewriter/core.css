@@ -232,13 +232,13 @@ body.paper .modal-bg{background:rgba(180,186,196,.45)}
 .field label{margin-bottom:6px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .modal input,.modal textarea{width:100%;border:1px solid var(--hair2);background:var(--hover);border-radius:10px;padding:9px 11px;outline:none;transition:border-color .2s,box-shadow .2s}
-.modal input:focus,.modal textarea:focus{border-color:color-mix(in srgb,var(--accent) 60%,transparent);box-shadow:0 0 0 3px var(--accent-soft)}
+.modal input:focus,.modal textarea:focus,.modal select:focus{border-color:var(--text);box-shadow:none;outline:none}
 .modal textarea{min-height:76px;resize:vertical}
 .row{display:flex;gap:8px;align-items:center;margin-top:20px}
 .btn{height:34px;padding:0 14px;border-radius:9px;border:1px solid var(--hair2);background:var(--hover);font-weight:500;transition:all .2s}
 .btn:hover{border-color:var(--faint)}
-.btn.primary{background:var(--accent);border-color:transparent;color:#fff;box-shadow:none}
-.btn.primary:hover{filter:brightness(1.08)}
+.btn.primary{background:var(--text);border-color:var(--text);color:var(--panel-solid);box-shadow:none}
+.btn.primary:hover{border-color:var(--text);opacity:.88}
 .btn.ghost{border-color:transparent;background:none;color:var(--faint)}
 .btn.ghost:hover{color:var(--accent)}
 

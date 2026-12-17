@@ -435,7 +435,7 @@
     '<label class="prod-find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input placeholder="Filter" spellcheck="false"></label>' +
     '<button class="btn" data-r="csv">Export CSV</button><button class="btn" data-r="strip">Stripboard CSV</button><button class="prod-x" data-r="close" title="Close  esc">×</button></header>' +
     '<div class="prod-kpis"></div><div class="prod-c-body"></div>' +
-    '<footer class="prod-c-foot"><span><kbd>click</kbd> row to jump</span><span><kbd>click</kbd> header to sort</span><span><kbd>←→</kbd> switch report</span><span><kbd>esc</kbd> close</span></footer></div>';
+    '<footer class="prod-c-foot"><span><kbd>click</kbd> row to jump</span><span data-hint="sort"><kbd>click</kbd> header to sort</span><span><kbd>←→</kbd> switch report</span><span><kbd>esc</kbd> close</span></footer></div>';
   document.body.appendChild(rep);
   rep.addEventListener('mousedown', e => { if(e.target === rep) MW.closeModals(); });
   const TABS = [['scenes','Scenes'],['chars','Characters'],['locs','Locations'],['sheets','Breakdown sheets']];
@@ -453,12 +453,12 @@
       {k:'heading', l:'Heading', w:'34%', v:s => s.heading, csv:s => s.omit ? 'OMITTED' : s.heading, r:s => s.omit ? '<span class="omit">OMITTED</span>' : '<span class="hd">' + h(s.heading) + '</span>' + (s.rev ? '<i class="revdot" title="Revised"></i>' : '')},
       {k:'ie', l:'I/E', v:s => s.ie, r:s => iePill(s.ie), w:'86px'},
       {k:'dn', l:'D/N', v:s => s.dn, csv:s => s.dn, r:s => dnPill(s.dn), w:'100px'},
-      {k:'page', l:'Page', v:s => s.page, num:1, w:'60px'},
+      {k:'page', l:'Page', v:s => s.page, num:1, w:'64px'},
       {k:'e8', l:'Length', v:s => s.e8, csv:s => fmt8(s.e8), num:1, r:s => '<span class="e8"><span>' + fmt8(s.e8) + '</span><i style="width:' + Math.min(100, s.e8 / 16 * 100) + '%"></i></span>', w:'110px'},
       {k:'cast', l:'Cast', v:s => s.cast.size, csv:s => castNames(s, A).join('; '), r:s => '<span class="cast">' + castNames(s, A).map(n => '<span><i>' + A.castId.get(n) + '</i>' + h(n) + '</span>').join('') + '</span>'},
     ];
     if(tab === 'chars') return [
-      {k:'id', l:'ID', v:c => c.id, num:1, w:'52px', r:c => '<b class="sn">' + c.id + '</b>'},
+      {k:'id', l:'ID', v:c => c.id, num:1, csvOnly:1},
       {k:'name', l:'Character', v:c => c.name, r:c => '<span class="hd">' + h(c.name) + '</span>'},
       {k:'lines', l:'Lines', v:c => c.lines, num:1, w:'130px', r:c => '<span class="e8"><span>' + c.lines + '</span><i style="width:' + (c.lines / rData.maxLines * 100) + '%"></i></span>'},
       {k:'words', l:'Words', v:c => c.words, num:1, w:'80px', r:c => c.words.toLocaleString()},
@@ -472,7 +472,7 @@
       {k:'scenes', l:'Scenes', v:l => l.list.length, num:1, w:'76px'},
       {k:'dn', l:'Day / Night', v:l => l.d - l.n, csv:l => l.d + ' D / ' + l.n + ' N' + (l.o ? ' / ' + l.o + ' other' : ''), r:l => '<span class="dnbar"><i class="day" style="flex:' + l.d + '"></i><i class="dusk" style="flex:' + l.o + '"></i><i class="night" style="flex:' + l.n + '"></i></span><span class="dnct">' + l.d + 'D · ' + l.n + 'N</span>', w:'170px'},
       {k:'e8', l:'Length', v:l => l.e8, csv:l => fmt8(l.e8), num:1, w:'90px', r:l => fmt8(l.e8)},
-      {k:'first', l:'Pages', v:l => l.first, csv:l => l.first + (l.last !== l.first ? '-' + l.last : ''), w:'90px', r:l => l.first + (l.last !== l.first ? '–' + l.last : '')},
+      {k:'first', l:'Pages', v:l => l.first, num:1, csv:l => l.first + (l.last !== l.first ? '-' + l.last : ''), w:'90px', r:l => l.first + (l.last !== l.first ? '–' + l.last : '')},
       {k:'scs', l:'Scene nos.', v:l => l.list[0].idx, csv:l => l.list.map(s => s.label).join(' '), r:l => '<span class="scs">' + l.list.map(s => h(s.label)).join(' ') + '</span>'},
     ];
     return [];
@@ -513,15 +513,16 @@
       k('Pages', MW.pages || 1, fmt8(e8) + ' eighths') +
       k('Speaking', A.chars.size, 'roles') + k('Locations', locs, '') +
       k('Int / Ext', ints + '<i>/</i>' + exts, live.length - ints - exts ? (live.length - ints - exts) + ' mixed' : '') +
-      k('Day / Night', day + '<i>/</i>' + night, live.length - day - night ? (live.length - day - night) + ' other' : '') +
+      k('Day / Night scenes', day + '<i>/</i>' + night, live.length - day - night ? (live.length - day - night) + ' other' : '') +
       k('Tagged', tagged, 'elements') +
       k('Revision', revs()?.summary().name || 'None', revs()?.summary().pages ? revs().summary().pages + ' pages changed' : '');
   }
   function renderReport(){
     const A = rData.A; const body = rep.querySelector('.prod-c-body');
     rep.querySelectorAll('.prod-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === rTab));
+    const hint = rep.querySelector('[data-hint=sort]'); if(hint) hint.hidden = rTab === 'sheets';
     if(rTab === 'sheets'){ renderSheets(A, body); return; }
-    const cols = columns(rTab, A); const st = sortState[rTab];
+    const cols = columns(rTab, A).filter(c => !c.csvOnly); const st = sortState[rTab];
     const list = sorted(rTab, rows(rTab, A), cols).filter(o => matches(o, cols));
     let html = '<table class="prod-table"><colgroup>' + cols.map(c => '<col' + (c.w ? ' style="width:' + c.w + '"' : '') + '>').join('') + '</colgroup><thead><tr>' +
       cols.map(c => '<th data-k="' + c.k + '" class="' + (c.num ? 'num ' : '') + (st.k === c.k ? 'sorted ' + (st.d > 0 ? 'asc' : 'desc') : '') + '">' + c.l + '<i></i></th>').join('') + '</tr></thead><tbody>';
@@ -537,13 +538,13 @@
     let html = '<div class="prod-sheets">';
     list.forEach((s, i) => {
       const cls = s.dn === 'D' ? 'day' : s.dn === 'N' ? 'night' : s.dn ? 'dusk' : '';
-      html += '<article class="prod-sheet ' + cls + '" data-i="' + i + '"><header><b>' + h(s.label) + '</b><div><span class="hd">' + h(s.heading) + '</span><span class="meta">' + iePill(s.ie) + dnPill(s.dn) + '<span>PG ' + s.page + '</span><span>' + fmt8(s.e8) + (s.e8 > 8 ? ' PGS' : ' PG') + '</span></span></div></header><div class="prod-sheet-grid">';
+      html += '<article class="prod-sheet ' + cls + '" data-i="' + i + '"><header><b>' + h(s.label) + '</b><div><span class="hd">' + h(s.heading) + '</span><span class="meta">' + iePill(s.ie) + dnPill(s.dn) + '<span>p. ' + s.page + '</span><span>' + fmt8(s.e8) + ' pg</span></span></div></header>';
+      const cells = [];
       const cast = castNames(s, A);
       const cell = (c, items) => '<div class="prod-cell" style="--cc:' + c.c + '"><label><i></i>' + c.label + '</label>' + items + '</div>';
-      if(cast.length) html += cell(CAT.cast, cast.map(n => '<span><em>' + A.castId.get(n) + '</em>' + h(n) + '</span>').join(''));
-      CATS.forEach(c => { if(c.id === 'cast') return; const m = s.tags[c.id]; if(m && m.size) html += cell(c, [...m.values()].map(x => '<span>' + h(x) + '</span>').join('')); });
-      if(!cast.length && !Object.keys(s.tags).length) html += '<div class="prod-cell empty">No elements tagged</div>';
-      html += '</div></article>';
+      if(cast.length) cells.push(cell(CAT.cast, cast.map(n => '<span><em>' + A.castId.get(n) + '</em>' + h(n) + '</span>').join('')));
+      CATS.forEach(c => { if(c.id === 'cast') return; const m = s.tags[c.id]; if(m && m.size) cells.push(cell(c, [...m.values()].map(x => '<span>' + h(x) + '</span>').join(''))); });
+      html += (cells.length ? '<div class="prod-sheet-grid">' + cells.join('') + '</div>' : '<div class="prod-sheet-none">No elements tagged</div>') + '</article>';
     });
     if(!list.length) html += '<div class="empty-note">No scenes' + (rFilter ? ' match “' + h(rFilter) + '”' : '') + '</div>';
     body.innerHTML = html + '</div>'; body._list = list; body.scrollTop = 0;
