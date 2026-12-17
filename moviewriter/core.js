@@ -1528,20 +1528,22 @@ TYPES.forEach((t, i) => addCommand('Element: ' + LABEL[t], () => { const b = cur
 /* ---------- fit page to window ---------- */
 const deskSteps=[50,75,100,125,150,175,200];
 const deskZoomKey='moviewriter.writingZoom';
-let deskChoice=localStorage.getItem(deskZoomKey) || '100', deskScale=1;
+// No saved choice: open at 100%, but fall back to Fit when 100% would not fit the window.
+let deskAuto=!localStorage.getItem(deskZoomKey), deskChoice=localStorage.getItem(deskZoomKey) || '100', deskScale=1;
 if(deskChoice!=='fit' && !deskSteps.includes(+deskChoice)) deskChoice='100';
 function fitDesk(){
   const main=$('#main'),desk=$('#desk'),extent=$('#deskExtent');
   const cs=getComputedStyle(main),width=desk.offsetWidth;
   if(!width) return;
   const available=main.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
-  deskScale=deskChoice==='fit' ? Math.max(.25,Math.min(2,available/width)) : +deskChoice/100;
+  const fit=deskChoice==='fit' || (deskAuto && available<width);
+  deskScale=fit ? Math.max(.25,Math.min(2,available/width)) : +deskChoice/100;
   desk.style.transform='scale('+deskScale+')';
   extent.style.width=width*deskScale+'px';
   extent.style.height=desk.offsetHeight*deskScale+'px';
   const selector=$('#deskZoom');
-  selector.options[0].textContent=deskChoice==='fit'?'Fit · '+Math.round(deskScale*100)+'%':'Fit to Width';
-  selector.value=deskChoice;
+  selector.options[0].textContent=fit?'Fit · '+Math.round(deskScale*100)+'%':'Fit to Width';
+  selector.value=fit?'fit':deskChoice;
 }
 function zoomWritingPage(command){
   if(MW.pagination?.zoomCommand(command)) return;
@@ -1554,14 +1556,14 @@ function zoomWritingPage(command){
   else if(command==='out') deskChoice=String([...deskSteps].reverse().find(n=>n<percent) || 50);
   else if(command==='fit' || deskSteps.includes(+command)) deskChoice=String(command);
   else return;
-  localStorage.setItem(deskZoomKey,deskChoice);fitDesk();
+  deskAuto=false;localStorage.setItem(deskZoomKey,deskChoice);fitDesk();
   const next=extent.getBoundingClientRect();
   main.scrollLeft+=next.left+anchorX*deskScale-x; main.scrollTop+=next.top+anchorY*deskScale-y;
 }
 $('#deskZoom').onchange=e=>zoomWritingPage(e.target.value);
 new ResizeObserver(fitDesk).observe($('#desk'));
 // Re-fit whenever the writing area changes width (sidebar shown/hidden, focus mode, window resize).
-new ResizeObserver(()=>{ if(deskChoice==='fit') fitDesk(); }).observe($('#main'));
+new ResizeObserver(()=>{ if(deskChoice==='fit' || deskAuto) fitDesk(); }).observe($('#main'));
 document.addEventListener('keydown',e=>{
   if(!(e.metaKey || e.ctrlKey) || e.altKey || e.defaultPrevented)return;
   const cmd=({'+':'in','=':'in','-':'out','0':e.shiftKey?'fit':'100',')':'fit'})[e.key];

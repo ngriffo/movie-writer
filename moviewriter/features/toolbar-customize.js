@@ -78,10 +78,10 @@
   sheet.id = 'toolbar-customize'; sheet.hidden = true;
   sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-labelledby', 'tbc-title');
   sheet.innerHTML = `
-    <header><h2 id="tbc-title">Customize Toolbar</h2><p>Drag anything into your toolbar. Drag it out to remove it. Leave it empty if you like.</p></header>
+    <header><h2 id="tbc-title">Customize Toolbar</h2><p>Click a tool to turn it on or off. Drag to place it exactly. Leave the bar empty if you like.</p></header>
     <div class="tbc-label">Your toolbar</div>
     <div class="tbc-strip" aria-label="Your toolbar items" role="list"></div>
-    <div class="tbc-lib-head"><div class="tbc-label">Add</div><input type="search" placeholder="Find a tool" aria-label="Find a tool" spellcheck="false"></div>
+    <div class="tbc-lib-head"><div class="tbc-label">All tools</div><input type="search" placeholder="Find a tool" aria-label="Find a tool" spellcheck="false"></div>
     <div class="tbc-lib"></div>
     <footer><button type="button" data-tbc="defaults">Restore defaults</button><button type="button" data-tbc="clear">Remove all</button><span></span><button type="button" data-tbc="done" class="tbc-done">Done</button></footer>`;
   document.body.append(sheet);
@@ -108,7 +108,7 @@
     for (const [g, ids] of groups) {
       const h = document.createElement('div'); h.className = 'tbc-group'; h.textContent = g;
       const row = document.createElement('div'); row.className = 'tbc-row';
-      ids.forEach(id => { const c = chip(id, 'lib'); if (items.includes(id)) c.classList.add('is-in'); row.append(c); });
+      ids.forEach(id => { const c = chip(id, 'lib'); if (items.includes(id)) { c.classList.add('is-in'); c.title = 'In your toolbar. Click to remove ' + nameOf(id); } c.setAttribute('aria-pressed', items.includes(id) ? 'true' : 'false'); row.append(c); });
       lib.append(h, row);
     }
   }
@@ -164,7 +164,7 @@
     if (sheet.dataset.justDragged) return;
     const c = e.target.closest('.tbc-chip');
     if (c && e.target.closest('i')) return remove(c.dataset.id);
-    if (c?.dataset.where === 'lib') { if (!c.classList.contains('is-in') || c.dataset.id === 'sep:new') insert(c.dataset.id, current().length); return; }
+    if (c?.dataset.where === 'lib') { if (c.classList.contains('is-in')) remove(c.dataset.id); else insert(c.dataset.id, current().length); return; }
     const cmd = e.target.closest('[data-tbc]')?.dataset.tbc;
     if (cmd === 'defaults') { mw.workspace.set({ toolbarCustom: false, toolbarItems: [] }); draw(); }
     else if (cmd === 'clear') { commit([]); draw(); }

@@ -323,3 +323,70 @@ body.paper .ins-top{background:linear-gradient(var(--panel-solid) 70%,transparen
 .ins-me.on{background:hsl(var(--h,210) 70% 50%);color:#fff}
 #editor .b.ins-mine{outline:2px solid hsl(var(--ins-h,210) 70% 55%);outline-offset:4px;border-radius:3px}
 #editor .b.ins-hidden-line{filter:blur(6px);user-select:none}
+
+/* ---------- character page ---------- */
+.ins-char{padding:22px 26px 30px}
+.ins-char .ch-top{margin-bottom:6px}
+.ins-char .ch-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:6px 0 20px}
+.ins-char .ch-name{display:flex;align-items:center;gap:16px;min-width:0}
+.ins-char .ch-name>i{flex:none;width:12px;height:12px;border-radius:50%;background:hsl(var(--h) 62% 56%);box-shadow:0 0 0 4px hsl(var(--h) 62% 56% / .16)}
+.ins-char .ch-name label,.ins-char .ch-block>label,.ins-char .ch-dhead label{display:block;font:400 8.5px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--faint)}
+.ins-char .ch-name h2{margin:4px 0 2px;font:400 44px/1 'Instrument Serif',var(--serif,Georgia),serif;letter-spacing:-.005em;overflow-wrap:anywhere}
+.ins-char .ch-name p{margin:4px 0 0;font:12.5px var(--sans);color:var(--dim)}
+.ins-char .ch-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ins-char .ch-actions .btn{height:34px;padding:0 14px;border-radius:9px;font:500 12.5px var(--sans)}
+.ins-char .ch-primary{background:var(--text);color:var(--panel-solid);border-color:var(--text)}
+.ins-char .ch-primary:hover{opacity:.88;color:var(--panel-solid)}
+.ins-char .ch-kpis{margin-bottom:22px}
+.ins-char .ch-kpis .ins-kpi b{font-size:30px}
+.ins-char .ch-block{margin:0 0 24px}
+.ins-char .ch-block>label{margin-bottom:9px}
+.ins-char .ch-strip{position:relative;height:30px;border-radius:7px;background:var(--hover);border:1px solid var(--hair);overflow:hidden}
+.ins-char .ch-strip i{position:absolute;top:5px;bottom:5px;border-radius:2px;cursor:pointer;transition:filter .15s}
+.ins-char .ch-strip i.sp{background:hsl(var(--h) 62% 52%)}
+.ins-char .ch-strip i.nm{background:transparent;box-shadow:inset 0 0 0 1.5px hsl(var(--h) 55% 55% / .8)}
+.ins-char .ch-strip i:hover{filter:brightness(1.25);z-index:1}
+.ins-char .ch-legend{display:flex;gap:16px;margin-top:7px;font:400 8.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--faint);align-items:center}
+.ins-char .ch-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.ins-char .ch-legend i.sp{background:hsl(var(--h) 62% 52%)}
+.ins-char .ch-legend i.nm{box-shadow:inset 0 0 0 1.5px hsl(var(--h) 55% 55%)}
+.ins-char .ch-ends{margin-left:auto;display:flex;gap:10px}.ins-char .ch-ends b{font-weight:400}
+.ins-char .ch-opt{display:flex;gap:8px;align-items:center;margin:-10px 0 22px;font:12.5px var(--sans);color:var(--dim);cursor:pointer}
+.ins-char .ch-co{display:flex;flex-wrap:wrap;gap:6px}
+.ins-char .ch-chip{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 10px;border:1px solid var(--hair2);border-radius:8px;background:transparent;color:var(--text);font:500 12px var(--sans);cursor:pointer}
+.ins-char .ch-chip:hover{border-color:var(--faint)}
+.ins-char .ch-chip i{width:7px;height:7px;border-radius:50%;background:hsl(var(--h) 62% 56%)}
+.ins-char .ch-chip em{font:400 10px var(--mono);font-style:normal;color:var(--faint)}
+.ins-char .ch-table{width:100%;border-collapse:collapse;font-size:13px}
+.ins-char .ch-table :is(th,td){text-align:left;border-bottom:1px solid var(--hair);padding:7px 6px}
+.ins-char .ch-table th{font:400 8.5px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
+.ins-char .ch-table td:nth-child(n+2){white-space:nowrap;color:var(--dim);font-variant-numeric:tabular-nums}
+.ins-char .ch-table tr.nm td{color:var(--faint)}.ins-char .ch-table em{font-style:normal}
+.ins-char .ch-dhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.ins-char .ch-dhead .ins-link{font:12px var(--sans);color:var(--dim)}
+.ins-char .ch-sc{border-top:1px solid var(--hair)}
+.ins-char .ch-sc:last-of-type{border-bottom:1px solid var(--hair)}
+.ins-char .ch-sc summary{display:flex;gap:12px;align-items:baseline;padding:10px 4px;cursor:pointer;list-style:none;font:13px var(--sans)}
+.ins-char .ch-sc summary::-webkit-details-marker{display:none}
+.ins-char .ch-sc summary::before{content:'';flex:none;width:0;height:0;border:4.5px solid transparent;border-left:6px solid var(--faint);transform:translateY(-1px);transition:transform .18s}
+.ins-char .ch-sc[open] summary::before{transform:translate(-2px,1px) rotate(90deg)}
+.ins-char .ch-sc summary span{flex:none;width:52px;font:400 10px var(--mono);letter-spacing:.08em;color:var(--faint)}
+.ins-char .ch-sc summary b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ins-char .ch-sc summary em{margin-left:auto;font-style:normal;font:400 10px var(--mono);color:var(--faint);white-space:nowrap}
+.ins-char .ch-lines{padding:4px 0 16px 72px;font:13px/1.5 var(--courier,'Courier Prime',Courier,monospace);max-width:520px}
+.ins-char .ch-cue{margin:12px 0 0 2in;margin-left:min(2in,30%);text-transform:uppercase}
+.ins-char .ch-lines p{margin:0}
+.ins-char .ch-goto{margin-top:12px;font:12px var(--sans);color:var(--dim)}
+@media(max-width:900px){.ins-char .ch-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ins-char .ch-lines{padding-left:8px}}
+
+/* sides PDF pages (measured off-screen, never shown) */
+.mw-sides .pagination-sheet{background:#fff;color:#000}
+.mw-sides .mw-x{color:#000}
+.mw-sides-head{position:absolute;left:1in;top:.42in;font:9pt Helvetica,Arial,sans-serif;color:#000}
+.mw-sides-mark{position:absolute;left:.18in;font:bold 7pt Helvetica,Arial,sans-serif;color:#000}
+.mw-sides-cover{padding:1.6in 1in 1in}
+.mw-sides-cover .k{font:bold 11pt Helvetica,Arial,sans-serif;letter-spacing:.3em}
+.mw-sides-cover .n{margin-top:.3in;font:bold 30pt Helvetica,Arial,sans-serif}
+.mw-sides-cover .t{margin-top:.12in;font:italic 16pt 'Times New Roman',Times,serif}
+.mw-sides-cover .l{margin-top:.5in;font:10pt/16pt Courier,monospace;white-space:pre}
+.mw-sides-cover .f{position:absolute;left:1in;bottom:.8in;font:9pt Helvetica,Arial,sans-serif}
