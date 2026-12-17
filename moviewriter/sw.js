@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "friend-notes-20261216i";
+const revision = "save-note-20261216j";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
