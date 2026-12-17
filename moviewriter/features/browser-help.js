@@ -2,80 +2,311 @@
   const mw = window.MW;
   if (mw.NATIVE) return;
 
-  const dialog = document.createElement('dialog');
-  dialog.id = 'browser-help-dialog';
-  dialog.setAttribute('aria-labelledby', 'browser-help-title');
-  const style = document.createElement('style');
-  style.textContent = `
-    #browser-help-dialog{background:var(--panel-solid);color:var(--text);font-family:var(--sans);border:1px solid var(--hair2);border-radius:16px;padding:24px;width:min(480px,calc(100vw - 24px));max-height:85vh;overflow:auto;margin:auto}
-    #browser-help-dialog::backdrop{background:rgba(0,0,0,.5)}
-    #browser-help-dialog header,#browser-help-dialog .actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-    #browser-help-dialog header{justify-content:space-between}
-    #browser-help-dialog h2{margin:0;font:italic 30px var(--serif)}
-    #browser-help-dialog h3{font:600 14px var(--sans);margin:20px 0 8px}
-    #browser-help-dialog p{margin:8px 0;font:14px/1.5 var(--sans);color:var(--dim)}
-    #browser-help-dialog a{color:inherit}
-  `;
-  document.head.append(style);
-  dialog.innerHTML = `<header><h2 id="browser-help-title">Using Movie Writer</h2>
-    <button type="button" class="btn" data-help="close" autofocus>Done</button></header>
-    <p>Choose New script and type a scene heading. Press Return on Mac or Enter on Windows to write the action. Use the bottom bar to choose Character or Dialogue.</p>
-    <h3>Scripts</h3><div class="actions" data-group="scripts"></div>
-    <p>Drafts save automatically in this browser. Clearing site data removes them. Save a project file to keep a backup or move to another computer.</p>
-    <h3>Explore the draft</h3><div class="actions" data-group="views"></div>
-    <p>Insights measures scenes and dialogue. Double-click a scene heading on the Board to open it. Table Read uses your browser’s voices or follows the text silently.</p>
-    <h3>Save and export</h3><div class="actions" data-group="exports"></div>
-    <p>Scripts save automatically; ⌘S on Mac or Ctrl+S on Windows confirms it. To send a script, choose File → Save as Final Draft (.fdx) or File → Export PDF.</p>
-    <section data-cowrite><h3>Write together</h3><div class="actions" data-group="pair"></div>
-    <p>On the same Wi-Fi, choose Invite a writer and send the invitation privately. Your partner chooses Join a writer and sends an answer back. Both of you will have a copy of the project.</p></section>
-    <h3>More tools</h3><div class="actions" data-group="tools"></div>
-    <p>In Workspace settings, find Panel windows and choose a panel to open it separately. Choose it again to return it to the editor. In Safari on Mac, choose File → Add to Dock for a separate app window. <a href="/watch">Watch the walkthrough</a>.</p>`;
-  document.body.append(dialog);
-  const actions = new Map([['close', () => {}]]);
-  const groups = {
-    scripts: [['Library', mw.ACTIONS.library], ['New script', mw.ACTIONS.new], ['Open a file…', mw.ACTIONS.import],
-      ['Open PENETRATION', () => {
-        mw.showSample();
-      }]],
-    views: [['Insights', mw.ACTIONS.insights], ['Scene Board', () => mw.board.open('cards')], ['Table Read', () => mw.insights.read()]],
-    exports: [['Save project', () => mw.saveProject(true)], ['Fountain', mw.ACTIONS.exportFountain], ['Final Draft', mw.ACTIONS.exportFdx], ['Print / PDF', mw.ACTIONS.print]],
-    pair: [['Invite a writer', () => mw.runCommand('Start shared writing session…')], ['Join a writer', () => mw.runCommand('Join shared writing session…')]],
-    tools: [['Workspace settings', () => mw.runCommand('Workspace settings')], ['Search commands', mw.ACTIONS.palette], ['Keyboard shortcuts', mw.ACTIONS.keys]]
-  };
-  if(window.isSecureContext && location.protocol !== 'file:' && 'serviceWorker' in navigator){
-    groups.tools.push(['Enable offline writing', async () => {
+  /* Movie Writer Help: one list of topics. Each topic is a disclosure row
+     (details/summary) that opens to short how-to text, in the manner of the
+     classic Mac OS Help Viewer. A filter field at the top narrows the list. */
+
+  const k = s => '<kbd>' + s + '</kbd>';
+  const menu = s => '<b>' + s + '</b>';
+
+  const topics = [
+    {id: 'start', title: 'Getting started', body: `
+      <p>Choose ${menu('File → New Script')} and type a scene heading, such as INT. KITCHEN - NIGHT. Press Return and keep writing. Movie Writer formats the page for you.</p>
+      <p>To open a script you already have, press ${k('⌘O')} or choose ${menu('File → Open')}. Movie Writer reads Final Draft (.fdx), Fade In, Fountain, Highland and Movie Writer files. You can also drop a file on the window.</p>
+      <p>To bring in many scripts at once, choose ${menu('File → Import Folder')}.</p>
+      <p>Every script you open or start is kept under ${menu('File → Scripts')}. Click one to switch to it.</p>
+      <p>Want to look around first? Open the sample screenplay, PENETRATION. It always opens as the original, so you can play with it freely. ${menu('Help → Quick Start')} opens a one page guide written as a script.</p>`,
+      actions: [['New script', mw.ACTIONS.new], ['Open a file…', mw.ACTIONS.import], ['Scripts', mw.ACTIONS.library],
+        ['Open the sample', () => mw.showSample()], ['Quick Start', () => mw.runCommand('Quick Start')]]},
+
+    {id: 'saving', title: 'Saving and backing up', body: `
+      <p>Your work saves automatically as you type. On the web, scripts are kept in this browser on this computer. Clearing your browser's site data removes them, so keep a file of anything that matters.</p>
+      <p>${k('⌘S')} saves right away and keeps a draft snapshot you can return to later.</p>
+      <p>To keep a copy outside the browser:</p>
+      <ul>
+        <li>${menu('File → Save Movie Writer Project…')} saves this script as one .moviewriter file, with everything in it.</li>
+        <li>${menu('File → Back Up All Scripts…')} saves every script in one file.</li>
+        <li>${menu('File → Restore from Backup…')} brings a backup back in.</li>
+      </ul>
+      <p>To move to another computer, save a project or backup file and open it there.</p>`,
+      actions: [['Save project', () => mw.saveProject(true)], ['Back up all scripts', mw.ACTIONS.backupAll], ['Restore from backup', mw.ACTIONS.restoreBackup]]},
+
+    {id: 'writing', title: 'Writing a scene', body: `
+      <p>A screenplay is made of elements: Scene Heading, Action, Character, Parenthetical, Dialogue, Transition and Shot. The current element shows in the Element bar at the bottom of the window.</p>
+      <ul>
+        <li>${k('Return')} moves to the element that usually comes next, as in Final Draft. Scene Heading goes to Action. Character goes to Dialogue. Dialogue goes to the next Character.</li>
+        <li>${k('Return')} on an empty line changes it. An empty Action becomes Character. An empty Character becomes Action.</li>
+        <li>${k('Tab')} on an Action line makes a Character. After a character name, Tab makes a Parenthetical. Tab on an empty Character makes a Transition.</li>
+        <li>Type ( on an empty dialogue line to start a parenthetical.</li>
+        <li>Type INT. or EXT. at the start of an action line and it becomes a Scene Heading.</li>
+        <li>${k('⌘1')} to ${k('⌘7')} set the element directly, in the order above. Or click a name in the Element bar.</li>
+      </ul>
+      <p>As you type, Movie Writer suggests character names, locations, times of day and transitions it has already seen. Use ${k('↑')} ${k('↓')} to choose and ${k('Tab')} or ${k('Return')} to accept.</p>
+      <p>${k('⌘B')} bold, ${k('⌘I')} italic and ${k('⌘U')} underline work on selected text. Drag the Element bar to move it.</p>`},
+
+    {id: 'find', title: 'Find, notes, drafts and goals', body: `
+      <ul>
+        <li>${k('⌘F')} finds text. ${k('⌥⌘F')} finds and replaces.</li>
+        <li>${k('⌘K')} searches every command and every scene by name. Try “title page” or a location.</li>
+        <li>${k('⌘⇧M')} adds a note to the current line. Choose ${menu('Show notes')} to see them all.</li>
+        <li>${k('⌘⇧S')} saves a draft snapshot. ${menu('Drafts: compare & restore')} shows what changed and lets you go back.</li>
+        <li>${menu('Writing goals')} sets a daily target in words or pages.</li>
+        <li>${menu('Scene takes…')} keeps other versions of a scene. Try a take, then choose Use in script for the one you want.</li>
+      </ul>
+      <p>All of these are in the ${menu('Tools')} menu and the command bar.</p>`,
+      actions: [['Search commands', mw.ACTIONS.palette], ['Find & replace', () => mw.runCommand('Find & replace')], ['Drafts', () => mw.runCommand('Drafts: compare & restore')]]},
+
+    {id: 'pages', title: 'Pages, PDF and Final Draft files', body: `
+      <p>At the top of the window, ${menu('Continuous')} shows the script as one long page for writing. ${menu('Pages')} shows real pages with page breaks, exactly as they will print.</p>
+      <p>Zoom with ${k('⌘+')} and ${k('⌘−')}. ${k('⌘0')} is actual size and ${k('⌘⇧0')} fits the page to the window. The zoom menu is also at the bottom right. ${menu('Go to writing page…')} jumps to a page number.</p>
+      <p>To send a script:</p>
+      <ul>
+        <li>${menu('File → Export PDF…')} makes a PDF.</li>
+        <li>${menu('File → Save as Final Draft (.fdx)…')} makes a file that opens in Final Draft.</li>
+        <li>${menu('File → Export Fountain…')} makes a plain text Fountain file.</li>
+        <li>${k('⌘P')} prints. Turn on ${menu('File → Print in color')} to keep colors on paper.</li>
+      </ul>
+      <p>Scene numbers are in the ${menu('Format')} menu. ${menu('Auto (CONT\'D) in print')} turns automatic (CONT'D) on or off in print and Page view.</p>
+      <p>If you opened a Final Draft script and also have its PDF, ${menu('File → Use Original PDF Page Breaks…')} matches your pages to that PDF. ${menu('File → Compare with Original PDF…')} shows the two side by side.</p>`,
+      actions: [['Export PDF', mw.ACTIONS.exportPdf], ['Save as Final Draft', mw.ACTIONS.exportFdx], ['Export Fountain', mw.ACTIONS.exportFountain], ['Print', mw.ACTIONS.print]]},
+
+    {id: 'title', title: 'Title page', body: `
+      <p>Choose ${menu('File → Title Page…')} to write the title, credit, author and contact details. Click a line on the page to change it.</p>
+      <p>The title page is saved with the script and prints before page one.</p>`,
+      actions: [['Edit title page', mw.ACTIONS.titlepage]]},
+
+    {id: 'pictures', title: 'Pictures', body: `
+      <p>Choose ${menu('Format → Insert picture…')} to place a PNG, JPEG or GIF at the cursor. You can also drop a picture on the page.</p>
+      <p>Select a picture and choose ${menu('Format → Format picture…')} to change its alignment and size.</p>`},
+
+    {id: 'dual', title: 'Dual dialogue', body: `
+      <p>Dual dialogue puts two speeches side by side, for characters talking at the same time.</p>
+      <ol>
+        <li>Write the two speeches one after the other.</li>
+        <li>Put the cursor in the second speech, or select both.</li>
+        <li>Press ${k('⌘D')} or choose ${menu('Format → Dual Dialogue')}.</li>
+      </ol>
+      <p>Do the same again to put them back.</p>`},
+
+    {id: 'revisions', title: 'Revisions and locked pages', body: `
+      <p>Once a script goes out, use revisions so everyone can see what changed. These commands use Final Draft's names and are in the ${menu('Tools')} menu.</p>
+      <ul>
+        <li>${menu('Lock Pages')} keeps page numbers fixed. New material gets A pages, such as 12A, instead of pushing every page down.</li>
+        <li>${menu('Lock scene numbers')} does the same for scenes. ${menu('Omit scene')} marks a cut scene as OMITTED and keeps its number.</li>
+        <li>${menu('Start Revision')} begins marking changes in the first color, Blue. Changed lines get a mark in the margin.</li>
+        <li>${menu('Issue Revision / Next Color')} finishes the current color and starts the next one.</li>
+        <li>${menu('Print Revised Pages…')} prints only the pages that changed.</li>
+        <li>${menu('Revisions…')} shows every revision, its color and its date.</li>
+      </ul>`,
+      actions: [['Revisions', () => mw.runCommand('Revisions…')], ['Lock pages', () => mw.runCommand('Lock Pages')]]},
+
+    {id: 'board', title: 'Scene Board', body: `
+      <p>The Board shows your scenes as index cards. Open it with ${k('⌘⇧B')}, the Board tab at the top, or ${menu('View → Scene Board')}.</p>
+      <ul>
+        <li>Drag a card to move the scene in the script.</li>
+        <li>Double-click a card to open that scene in the script.</li>
+        <li>Switch between Cards, Outline and Beats at the top of the Board. Beats is a free canvas for story beats.</li>
+        <li>${menu('Board: Apply three-act structure')} splits the scenes into acts. ${menu('Board: New beat')} adds a story beat.</li>
+      </ul>`,
+      actions: [['Open the Board', () => mw.board.open('cards')]]},
+
+    {id: 'insights', title: 'Insights and character pages', body: `
+      <p>Insights reads your whole script and shows it at a glance: page count and running time, scene lengths, who is on screen and when, day and night, and how long each character goes missing. Open it with ${k('⌘⇧I')} or the Insights tab.</p>
+      <p>Click any number, bar or name to see the detail behind it. Click a scene to jump to it in the script.</p>
+      <p>Click any name to open that character's page: how many scenes and lines they have, where they show up across the script, who they share scenes with, and all their dialogue, scene by scene.</p>
+      <p>${menu('Export sides')} downloads a PDF of their scenes on the real script pages, with page numbers kept. Other scenes on those pages are crossed out, and START and END mark where each scene begins and ends. A checkbox adds scenes where the character is named but silent.</p>
+      <p>${menu('Practice this part')} starts a table read with you reading that role. Location pages can export a location list the same way.</p>`,
+      actions: [['Open Insights', mw.ACTIONS.insights]]},
+
+    {id: 'tableread', title: 'Table read', body: `
+      <p>A table read plays the script aloud with your computer's voices. If no voices are available, it follows along silently so you can read at speed.</p>
+      <ul>
+        <li>${k('⌘⇧R')} starts reading from the cursor.</li>
+        <li>${menu('Table read: cast voices')} lets you choose a voice for each character.</li>
+      </ul>
+      <p>To practice your lines, open ${menu('Table read: cast voices')} and press ${menu('Me')} next to your character. The table read voices everyone else and waits for you on your lines. Press Space to go on.</p>`,
+      actions: [['Table read', () => mw.insights.read()], ['Cast voices', () => mw.runCommand('Table read: cast voices')]]},
+
+    {id: 'production', title: 'Breakdown and reports', body: `
+      <p>Select a word such as a prop or a costume and press ${k('⌘⇧T')} or ${k('⌥T')} to tag it for the breakdown. Some browsers keep ⌘⇧T for themselves, so use ⌥T there.</p>
+      <p>${menu('Reports')} lists scenes, characters and locations, with breakdown sheets for each scene. ${menu('Export stripboard CSV')} saves a file you can open in a scheduling program or spreadsheet.</p>`,
+      actions: [['Reports', () => mw.runCommand('Reports')]]},
+
+    {id: 'workspace', title: 'Workspace and appearance', body: `
+      <ul>
+        <li>${k('⌘\\')} shows or hides the sidebar. Click a scene there to jump to it. Drag its edge to resize it.</li>
+        <li>${k('⌘⇧F')} is Focus mode, with just the page. Spotlight current line and Typewriter scrolling are in the ${menu('View')} menu.</li>
+        <li>Appearance can be Light, Dark, or Black Desk with a light page. Choose it from the appearance button in the toolbar, or press ${k('⌘⇧D')} to cycle through them. Workspace settings has more choices for the desk and paper.</li>
+        <li>The ${menu('View')} menu can color scene headings by time of day and color character names.</li>
+        <li>Right-click the toolbar to customize it. Add, remove or reorder its buttons. ${menu('View → Customize Toolbar…')} does the same.</li>
+        <li>In Workspace settings, under Panel windows, choose a panel to open it in its own window. Choose it again to bring it back.</li>
+        <li>In Safari on a Mac, choose ${menu('File → Add to Dock')} to use Movie Writer in its own app window.</li>
+      </ul>`,
+      actions: [['Workspace settings', () => mw.runCommand('Workspace settings')], ['Customize toolbar', () => mw.runCommand('Customize Toolbar…')],
+        ['Watch the walkthrough', () => window.open('/watch', '_blank', 'noopener')]]},
+
+    {id: 'cowrite', title: 'Writing together', cowrite: true, body: `
+      <p>Two writers on the same Wi-Fi can work on one script.</p>
+      <ol>
+        <li>One writer chooses ${menu('Start shared writing session…')} and sends the invitation privately.</li>
+        <li>The partner chooses ${menu('Join shared writing session…')} and sends an answer back.</li>
+      </ol>
+      <p>Both of you keep a copy of the project. Choose ${menu('Leave shared writing session')} when you are done.</p>`,
+      actions: [['Invite a writer', () => mw.runCommand('Start shared writing session…')], ['Join a writer', () => mw.runCommand('Join shared writing session…')]]},
+
+    {id: 'keys', title: 'Keyboard shortcuts', body: `
+      <p>On Windows, use Ctrl where you see ${k('⌘')}, Alt where you see ${k('⌥')}, and Enter where you see Return.</p>
+      <dl class="help-keys">
+        <dt>${k('⌘O')}</dt><dd>Open a file</dd>
+        <dt>${k('⌘S')}</dt><dd>Save now</dd>
+        <dt>${k('⌘P')}</dt><dd>Print</dd>
+        <dt>${k('⌘Z')} ${k('⌘⇧Z')}</dt><dd>Undo, redo</dd>
+        <dt>${k('⌘1')} to ${k('⌘7')}</dt><dd>Scene Heading, Action, Character, Parenthetical, Dialogue, Transition, Shot</dd>
+        <dt>${k('⌘B')} ${k('⌘I')} ${k('⌘U')}</dt><dd>Bold, italic, underline</dd>
+        <dt>${k('⌘D')}</dt><dd>Dual dialogue</dd>
+        <dt>${k('⌘K')}</dt><dd>Search commands and scenes</dd>
+        <dt>${k('⌘F')} ${k('⌥⌘F')}</dt><dd>Find, find and replace</dd>
+        <dt>${k('⌘⇧M')}</dt><dd>Add a note</dd>
+        <dt>${k('⌘⇧S')}</dt><dd>Save a draft snapshot</dd>
+        <dt>${k('⌥T')}</dt><dd>Tag for breakdown</dd>
+        <dt>${k('⌘⇧P')}</dt><dd>Page view</dd>
+        <dt>${k('⌘⇧B')}</dt><dd>Scene Board</dd>
+        <dt>${k('⌘⇧I')}</dt><dd>Insights</dd>
+        <dt>${k('⌘⇧R')}</dt><dd>Table read from the cursor</dd>
+        <dt>${k('⌘\\')}</dt><dd>Show or hide the sidebar</dd>
+        <dt>${k('⌘⇧F')}</dt><dd>Focus mode</dd>
+        <dt>${k('⌘⇧D')}</dt><dd>Change appearance</dd>
+        <dt>${k('⌘+')} ${k('⌘−')} ${k('⌘0')}</dt><dd>Zoom in, zoom out, actual size</dd>
+        <dt>${k('⌘/')}</dt><dd>Keyboard reference card</dd>
+      </dl>`,
+      actions: [['Keyboard reference', mw.ACTIONS.keys]]},
+
+    {id: 'feedback', title: 'Send feedback', body: `
+      <p>Found a problem, or something you wish Movie Writer did? Choose ${menu('Help → Send Feedback')}. It opens an email with your browser and page count filled in. Write what happened and send it.</p>`,
+      actions: [['Send feedback', () => sendFeedback()]]}
+  ];
+
+  function sendFeedback() {
+    const ua = navigator.userAgent;
+    const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
+    const os = /Mac/.test(ua) ? 'Mac' : /Win/.test(ua) ? 'Windows' : /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : 'Other';
+    const body = 'What happened, or what would make Movie Writer better?\n\n\n\n---\n' + br + ' on ' + os + ' · ' + (mw.pages || '?') + ' pages · Movie Writer web';
+    location.href = 'mailto:nicholasgriffo@icloud.com?subject=' + encodeURIComponent('Movie Writer feedback') + '&body=' + encodeURIComponent(body);
+  }
+
+  if (window.isSecureContext && location.protocol !== 'file:' && 'serviceWorker' in navigator) {
+    const saving = topics.find(t => t.id === 'saving');
+    saving.body += '<p>Want to write without a connection? Choose Enable offline writing below once, while you are online.</p>';
+    saving.actions.push(['Enable offline writing', async () => {
       mw.toast('Preparing offline writing…');
       let timeout;
       try {
         await navigator.serviceWorker.register('/sw.js');
-        await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject) => {
-          timeout=setTimeout(() => reject(new Error('timeout')),20000);
+        await Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) => {
+          timeout = setTimeout(() => reject(new Error('timeout')), 20000);
         })]);
         mw.toast('Offline writing is ready in this browser.');
-      }catch{
-        mw.toast('Offline writing could not be enabled. Check your connection and try again.',6000);
-      }finally{ clearTimeout(timeout); }
+      } catch {
+        mw.toast('Offline writing could not be enabled. Check your connection and try again.', 6000);
+      } finally { clearTimeout(timeout); }
     }]);
   }
-  dialog.querySelector('[data-cowrite]').hidden = !mw.coWrite;
-  for (const [group, entries] of Object.entries(groups)) {
-    const host = dialog.querySelector('[data-group="' + group + '"]');
-    for (const [label, action] of entries) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'btn';
-      button.textContent = label;
-      button.dataset.help = label;
-      host.append(button);
-      actions.set(label, action);
+
+  const style = document.createElement('style');
+  style.textContent = `
+    #browser-help-dialog{background:var(--panel-solid);color:var(--text);font-family:var(--sans);border:1px solid var(--hair2);border-radius:14px;padding:0;width:min(640px,calc(100vw - 32px));height:min(86vh,820px);margin:auto;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.35)}
+    #browser-help-dialog[open]{display:flex;flex-direction:column}
+    #browser-help-dialog::backdrop{background:rgba(0,0,0,.45)}
+    #browser-help-dialog .help-head{padding:22px 26px 14px;border-bottom:1px solid var(--hair2)}
+    #browser-help-dialog .help-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+    #browser-help-dialog h2{margin:0;font:400 30px/1.1 'Instrument Serif',var(--serif);letter-spacing:-.01em}
+    #browser-help-dialog .help-search{display:block;width:100%;box-sizing:border-box;margin:14px 0 0;padding:8px 12px;border:1px solid var(--hair2);border-radius:8px;background:transparent;color:var(--text);font:14px var(--sans);outline:none}
+    #browser-help-dialog .help-search::placeholder{color:var(--faint)}
+    #browser-help-dialog .help-search:focus{border-color:var(--dim)}
+    #browser-help-dialog .help-list{flex:1;min-height:0;overflow:auto;padding:6px 26px 22px;overscroll-behavior:contain}
+    #browser-help-dialog details{border-bottom:1px solid var(--hair2)}
+    #browser-help-dialog details:last-of-type{border-bottom:0}
+    #browser-help-dialog summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:13px 2px;font:500 15px/1.3 var(--sans);color:var(--text);border-radius:6px;user-select:none}
+    #browser-help-dialog summary::-webkit-details-marker{display:none}
+    #browser-help-dialog summary::before{content:'';flex:none;width:0;height:0;border-left:6px solid var(--dim);border-top:4.5px solid transparent;border-bottom:4.5px solid transparent;transition:transform .15s ease;margin-left:2px}
+    #browser-help-dialog details[open]>summary::before{transform:rotate(90deg)}
+    #browser-help-dialog summary:hover::before{border-left-color:var(--text)}
+    #browser-help-dialog summary:focus-visible{outline:1px solid var(--dim);outline-offset:2px}
+    #browser-help-dialog .help-body{padding:0 4px 16px 20px;font:14px/1.6 var(--sans);color:var(--dim)}
+    #browser-help-dialog .help-body p{margin:0 0 10px}
+    #browser-help-dialog .help-body ul,#browser-help-dialog .help-body ol{margin:0 0 10px;padding-left:18px}
+    #browser-help-dialog .help-body li{margin:0 0 6px;padding-left:2px}
+    #browser-help-dialog .help-body b{font-weight:500;color:var(--text)}
+    #browser-help-dialog kbd{font:11px/1 var(--mono);color:var(--text);border:1px solid var(--hair2);border-radius:4px;padding:2px 5px;white-space:nowrap;background:transparent}
+    #browser-help-dialog .help-keys{display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;margin:4px 0 12px;align-items:baseline}
+    #browser-help-dialog .help-keys dt{white-space:nowrap}
+    #browser-help-dialog .help-keys dd{margin:0}
+    #browser-help-dialog .help-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+    #browser-help-dialog .help-actions button{font:500 12.5px var(--sans);color:var(--text);background:transparent;border:1px solid var(--hair2);border-radius:999px;padding:5px 12px;cursor:pointer}
+    #browser-help-dialog .help-actions button:hover{border-color:var(--dim)}
+    #browser-help-dialog .help-empty{padding:18px 2px;color:var(--faint);font:14px var(--sans)}
+    #browser-help-dialog .help-foot{margin:14px 0 0;font:12px/1.5 var(--sans);color:var(--faint)}
+    #browser-help-dialog .help-foot a{color:inherit}
+  `;
+  document.head.append(style);
+
+  const dialog = document.createElement('dialog');
+  dialog.id = 'browser-help-dialog';
+  dialog.setAttribute('aria-labelledby', 'browser-help-title');
+  const shown = topics.filter(t => !t.cowrite || mw.coWrite);
+  dialog.innerHTML = `<div class="help-head"><div class="help-top"><h2 id="browser-help-title">Movie Writer Help</h2>
+      <button type="button" class="btn" data-help-close>Done</button></div>
+      <input type="text" class="help-search" placeholder="Search help" aria-label="Search help" autocomplete="off" spellcheck="false"></div>
+    <div class="help-list">${shown.map(t => `<details data-topic="${t.id}"><summary>${t.title}</summary><div class="help-body">${t.body}${
+      t.actions ? '<div class="help-actions">' + t.actions.map((a, i) => `<button type="button" data-help-run="${t.id}:${i}">${a[0]}</button>`).join('') + '</div>' : ''
+    }</div></details>`).join('')}
+      <p class="help-empty" hidden>No topics match. Try a shorter word.</p>
+      <p class="help-foot">Every command is also in the menus at the top, and in the command bar (⌘K). <a href="/watch" target="_blank" rel="noopener">Watch the walkthrough</a>.</p></div>`;
+  document.body.append(dialog);
+
+  const search = dialog.querySelector('.help-search');
+  const rows = [...dialog.querySelectorAll('details')];
+  const empty = dialog.querySelector('.help-empty');
+  const words = new Map(rows.map(d => [d, d.textContent.toLowerCase()]));
+  let manual = null; // which topics the reader had open before searching
+
+  function filter() {
+    const q = search.value.trim().toLowerCase();
+    if (!q) {
+      rows.forEach(d => { d.hidden = false; if (manual) d.open = manual.has(d); });
+      manual = null;
+      empty.hidden = true;
+      return;
     }
+    if (!manual) manual = new Set(rows.filter(d => d.open));
+    const terms = q.split(/\s+/);
+    let any = false;
+    for (const d of rows) {
+      const hit = terms.every(term => words.get(d).includes(term));
+      d.hidden = !hit;
+      d.open = hit;
+      any ||= hit;
+    }
+    empty.hidden = any;
   }
+  search.addEventListener('input', filter);
+
   dialog.addEventListener('click', event => {
-    const button = event.target.closest('button[data-help]');
-    if (!button) return;
+    if (event.target === dialog) { dialog.close(); return; }
+    if (event.target.closest('[data-help-close]')) { dialog.close(); return; }
+    const run = event.target.closest('[data-help-run]');
+    if (!run) return;
+    const [id, i] = run.dataset.helpRun.split(':');
+    const action = topics.find(t => t.id === id).actions[+i][1];
     dialog.close();
-    actions.get(button.dataset.help)();
+    action();
   });
   dialog.addEventListener('keydown', event => event.stopPropagation());
-  document.getElementById('browser-help')?.addEventListener('click', () => dialog.showModal());
+  dialog.addEventListener('close', () => { if (search.value) { search.value = ''; filter(); } });
+
+  document.getElementById('browser-help')?.addEventListener('click', () => {
+    dialog.showModal();
+    dialog.querySelector('.help-list').scrollTop = 0;
+    search.focus();
+  });
 })();

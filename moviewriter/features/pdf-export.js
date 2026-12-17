@@ -146,6 +146,7 @@
         stream += 'q ' + im.w.toFixed(2) + ' 0 0 ' + im.h.toFixed(2) + ' ' + im.x.toFixed(2) + ' ' + (792 - im.y - im.h).toFixed(2) + ' cm /Im' + k + ' Do Q\n';
       });
       stream += pageStream(pg.items);
+      for (const [x1, y1, x2, y2] of pg.lines || []) stream += '0.62 0.62 0.62 RG 0.8 w ' + x1.toFixed(2) + ' ' + (792 - y1).toFixed(2) + ' m ' + x2.toFixed(2) + ' ' + (792 - y2).toFixed(2) + ' l S 0 0 0 RG\n';
       const content = add('<< /Length ' + stream.length + ' >>\nstream\n' + stream + 'endstream');
       kids.push(add('<< /Type /Page /Parent ' + pagesObj + ' 0 R /MediaBox [0 0 612 792] /Resources << /Font ' + fontRes + (xo ? ' /XObject << ' + xo + '>>' : '') + ' >> /Contents ' + content + ' 0 R >>'));
     }
@@ -191,7 +192,7 @@
     }
   }
   mw.ACTIONS.exportPdf = exportPdf;
-  mw.pdfExport = {exportPdf, readSheet, writePdf};
+  mw.pdfExport = {exportPdf, readSheet, readImages, writePdf};
 
   /* ---------- backups ---------- */
   const SAMPLE = d => !!d && typeof movieWriterDemo !== 'undefined' && d.source === movieWriterDemo.source;

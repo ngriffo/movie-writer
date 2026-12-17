@@ -31,7 +31,10 @@ body.mac #toolbar-customize{top:64px}
 .tbc-chip.is-sep span{color:var(--faint);font-weight:300}
 .tbc-chip i{font-style:normal;color:var(--faint);font-size:14px;line-height:1;margin-right:-4px;cursor:pointer;padding:2px}
 .tbc-chip i:hover{color:var(--text)}
-.tbc-chip.is-in{opacity:.38;cursor:default}
+.tbc-chip[data-where=lib]{cursor:pointer}
+.tbc-chip.is-in{background:var(--text);color:var(--panel-solid);border-color:var(--text)}
+.tbc-chip.is-in span::before{content:'✓';margin-right:6px;font-weight:600}
+.tbc-chip.is-in:hover{opacity:.85;border-color:var(--text)}
 .tbc-chip.is-dragging{opacity:.25}
 .tbc-ghost{position:fixed;left:0;top:0;z-index:100;pointer-events:none;box-shadow:0 10px 28px #0006;opacity:.95}
 .tbc-ghost.is-out{opacity:.5;text-decoration:line-through}

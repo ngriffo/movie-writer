@@ -78,7 +78,7 @@
       if(it.t === 'character'){
         speaker = cleanName(it.x);
         if(!speaker){ speech = null; return; }
-        const c = chars[speaker] || (chars[speaker] = {name: speaker, words: 0, lines: [], cues: 0, scenes: new Set(), mentions: new Set(), first: i});
+        const c = chars[speaker] || (chars[speaker] = {name: speaker, words: 0, lines: [], cues: 0, scenes: new Set(), mentions: new Set(), named: new Set(), first: i});
         c.cues++; c.scenes.add(si); sc.present.add(speaker);
         speech = {name: speaker, i, words: 0, text: '', scene: sc.n, si};
         speeches.push(speech);
@@ -109,11 +109,19 @@
     const names = Object.keys(chars);
     const keyOf = Object.create(null);
     names.forEach(nm => { const k = nm.trim(); if(k.length >= 2) keyOf[nm] = new RegExp('(^|[^A-Za-z])' + k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g, '\\s+') + '(?![A-Za-z])', 'i'); });
+    // stricter: the name written the way names are written (KEVIN or Kevin), so BABY doesn't match "the baby"
+    const asName = Object.create(null), rx = x => x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g, '\\s+');
+    names.forEach(nm => { const k = nm.trim(); if(k.length < 2) return;
+      const title = k.toLowerCase().replace(/(^|[\s.'’-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+      asName[nm] = new RegExp('(^|[^A-Za-z])(?:' + rx(k) + '|' + rx(title) + ')(?![A-Za-z])'); });
     si = -1;
     items.forEach((it, i) => {
       while(si + 1 < scenes.length && sceneStarts[si + 1] <= i) si++;
       if(si < 0 || (it.t !== 'action' && it.t !== 'shot')) return;
-      names.forEach(nm => { if(keyOf[nm] && keyOf[nm].test(it.x) && !chars[nm].scenes.has(si)){ chars[nm].mentions.add(si); scenes[si].present.add(nm); } });
+      names.forEach(nm => {
+        if(keyOf[nm] && keyOf[nm].test(it.x) && !chars[nm].scenes.has(si)){ chars[nm].mentions.add(si); scenes[si].present.add(nm); }
+        if(asName[nm] && !chars[nm].scenes.has(si) && asName[nm].test(it.x)) chars[nm].named.add(si);
+      });
     });
     const totalDlg = names.reduce((a, nm) => a + chars[nm].words, 0);
     const cast = names.map(nm => chars[nm]).sort((a, b) => (b.words - a.words) || (b.cues - a.cues));
@@ -687,12 +695,17 @@
       MW.jumpTo(block);
     }
     dash.addEventListener('change', e => {
+      if(e.target.matches('[data-ch=named]')){ sidesNamed=e.target.checked; return; }
       if(e.target.matches('.ins-jump') && e.target.value !== '') jumpToBlock(Number(e.target.value));
     });
     dash.addEventListener('click', e => {
       if(e.target.closest('[data-x=board]')){ closeDash(); MW.board.open('cards'); return; }
       if(e.target.closest('[data-x=close]')){ closeDash(); return; }
       if(e.target.closest('[data-x=read]')){ closeDash(); setTimeout(startRead, 60); return; }
+      const pr=e.target.closest('[data-ch=practice]');
+      if(pr){ const st=settings(); st.me=pr.dataset.value; persist(); mapScenes(); closeDash(); MW.toast('You’re reading '+st.me+'. The read waits for you on their lines. Press Space to go on.',4500); setTimeout(startRead, 60); return; }
+      const all=e.target.closest('[data-ch=all]');
+      if(all){ const open=all.dataset.open!=='1'; dash.querySelectorAll('.ch-sc').forEach(d=>d.open=open); all.dataset.open=open?'1':'0'; all.textContent=open?'Close all':'Open all'; return; }
       const nearest=e.target.closest('[data-bi],[data-report]');
       const control=nearest?.hasAttribute('data-report')?nearest:null;
       if(control){const {report,value}=control.dataset;
@@ -724,7 +737,7 @@
     window.addEventListener('resize', () => { if(dash.classList.contains('open')){ clearTimeout(rz); rz = setTimeout(renderDash, 120); } });
     return dash;
   }
-  let detail=null,expanded=false;
+  let detail=null,expanded=false,sidesNamed=true;
   function openDash(){
     detail=null;expanded=false;
     MW.board.close();
@@ -855,14 +868,47 @@
   function splitText(list){
     return ['day','dusk','night',''].map(k=>{const matches=list.filter(s=>s.tod===k);return matches.length?todLabel(k)+' '+matches.length+' ('+pageText(matches.reduce((n,s)=>n+s.len,0))+')':'';}).filter(Boolean).join(' · ');
   }
+  const ordinal=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
+  function characterPage(D,c){
+    const speak=[...c.scenes].sort((a,b)=>a-b), named=[...(c.named||[])].filter(k=>!c.scenes.has(k)).sort((a,b)=>a-b);
+    const all=[...new Set([...speak,...named])].sort((a,b)=>a-b);
+    const rank=D.cast.indexOf(c)+1, sc=k=>D.scenes[k], first=sc(all[0]), last=sc(all.at(-1));
+    const lines=new Map(); c.lines.forEach(l=>{if(!lines.has(l.si))lines.set(l.si,[]);lines.get(l.si).push(l);});
+    const onPages=all.reduce((n,k)=>n+sc(k).len,0), total=D.total||1;
+    const pageOf=s=>s.pg||Math.floor(s.p0)+1;
+    const co=D.cast.filter(o=>o!==c).map(o=>({o,n:speak.filter(k=>o.scenes.has(k)).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n).slice(0,8);
+    const role=rank===1?'Lead speaking role':ordinal(rank)+' of '+D.cast.length+' speaking roles';
+    const strip=all.map(k=>{const s=sc(k),spk=c.scenes.has(k);
+      return '<i class="'+(spk?'sp':'nm')+'" data-bi="'+s.i+'" style="left:'+(s.p0/total*100).toFixed(3)+'%;width:max(3px,'+(s.len/total*100).toFixed(3)+'%)" data-tip="'+escH(scn(s)+' · '+s.head+'\n'+(spk?(lines.get(k)||[]).length+' lines':'Named, does not speak')+' · p '+pageOf(s))+'"></i>';}).join('');
+    const rows=all.map(k=>{const s=sc(k),n=(lines.get(k)||[]).length;
+      return '<tr'+(n?'':' class="nm"')+'><td>'+sceneButton(s)+'</td><td>'+pageOf(s)+'</td><td>'+pageText(s.len)+'</td><td>'+(n?n+' '+(n===1?'line':'lines'):'<em>named only</em>')+'</td></tr>';}).join('');
+    const dialog=speak.map(k=>{const s=sc(k),L=lines.get(k)||[];if(!L.length)return '';
+      return '<details class="ch-sc"><summary><span>'+escH(scn(s))+'</span><b>'+escH(s.head)+'</b><em>'+L.length+' '+(L.length===1?'line':'lines')+'</em></summary><div class="ch-lines">'+
+        L.map(l=>'<div class="ch-cue">'+escH(c.name)+'</div><p>'+escH(l.text)+'</p>').join('')+'<button class="ins-link ch-goto" data-bi="'+s.i+'">Go to this scene in the script ›</button></div></details>';}).join('');
+    return '<section class="ins-wide ins-card ins-report ins-char" style="--h:'+c.hue+'">'+
+      '<div class="ch-top">'+reportButton('back','','‹ Insights')+'</div>'+
+      '<div class="ch-head"><div class="ch-name"><i></i><div><label>Character</label><h2>'+escH(c.name)+'</h2><p>'+role+' · '+Math.round(c.share*100)+'% of all dialogue</p></div></div>'+
+      '<div class="ch-actions"><button class="btn" data-ch="practice" data-value="'+escH(c.name)+'" title="Table read with you reading this part">Practice this part</button>'+
+      '<button class="btn ch-primary" data-report="export" data-value="sides">Export sides</button></div></div>'+
+      '<div class="ins-kpis ch-kpis">'+
+        kpi('Scenes',speak.length,named.length?'+'+named.length+' named, silent':'all speaking')+
+        kpi('Speeches',c.cues,c.lines.length+' dialogue lines')+
+        kpi('Words',c.words.toLocaleString(),(c.words/(c.cues||1)).toFixed(1)+' per speech')+
+        kpi('On screen',Number(onPages.toFixed(1)),'pages in their scenes','pg')+
+        kpi('First seen','p '+pageOf(first),scn(first)+' · '+first.head)+
+        kpi('Last seen','p '+pageOf(last),scn(last)+' · '+last.head)+'</div>'+
+      '<div class="ch-block"><label>Where they are in the script</label><div class="ch-strip">'+strip+'</div><div class="ch-legend"><span><i class="sp"></i>speaks</span>'+(named.length?'<span><i class="nm"></i>named, silent</span>':'')+'<span class="ch-ends"><b>p 1</b><b>p '+Math.ceil(total)+'</b></span></div></div>'+
+      (named.length?'<label class="ch-opt"><input type="checkbox" data-ch="named"'+(sidesNamed?' checked':'')+'> Include the '+named.length+' scene'+(named.length===1?'':'s')+' where '+escH(c.name)+' is named but silent in the sides</label>':'')+
+      (co.length?'<div class="ch-block"><label>Shares scenes with</label><div class="ch-co">'+co.map(x=>'<button class="ch-chip" data-report="character" data-value="'+escH(x.o.name)+'" style="--h:'+x.o.hue+'"><i></i>'+escH(x.o.name)+'<em>'+x.n+'</em></button>').join('')+'</div></div>':'')+
+      '<div class="ch-block"><label>Scenes</label><table class="ch-table"><thead><tr><th>Scene</th><th>Page</th><th>Length</th><th>Lines</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+      (dialog?'<div class="ch-block"><div class="ch-dhead"><label>Dialogue, scene by scene</label><button class="ins-link" data-ch="all">Open all</button></div>'+dialog+'</div>':'')+
+    '</section>';
+  }
   function renderDetail(root,D,name,pages){
     const {type,value}=detail;let title='',body='';
     if(type==='character'){
       const c=D.cast.find(c=>c.name===value);if(!c){detail=null;renderDash();return;}
-      const scenes=D.scenes.filter(s=>s.present.has(c.name));title=c.name;
-      body=reportButton('export','sides','Export sides')+'<p>'+c.lines.length+' dialogue lines · '+c.words+' spoken words · '+(c.words/(c.lines.length||1)).toFixed(1)+' words per line</p>'+
-        '<p>First appearance '+sceneButton(scenes[0])+'<br>Last appearance '+sceneButton(scenes.at(-1))+'</p>'+sceneRows(scenes)+'<h3>Dialogue in script order</h3>'+
-        c.lines.map(l=>'<p>'+sceneButton(D.scenes[l.si])+'<br>'+escH(l.text)+'</p>').join('');
+      root.innerHTML=head(name,pages)+characterPage(D,c);return;
     }else if(type==='cast'){
       title='Speaking roles';body=D.cast.map(c=>reportButton('character',c.name,c.name+' · '+c.words+' words')).join(' ');
     }else if(type==='location'||type==='locations'){
@@ -900,33 +946,87 @@
     const go=()=>{w.focus();w.print();};
     w.addEventListener('load',()=>setTimeout(go,300));
   }
+  // Sides: the real script pages for this character's scenes, page numbers intact, other scenes crossed out. Downloads a PDF.
+  async function exportSides(name){
+    const D=dashData,c=D?.cast.find(x=>x.name===name);if(!c)return;
+    const script=MW.state.name||'Screenplay';
+    const want=new Set([...c.scenes,...(sidesNamed?[...(c.named||[])]:[])]);
+    const keep=new Map();
+    D.scenes.forEach((s,k)=>{if(!want.has(k))return;for(let i=s.i;i<(D.scenes[k+1]?.i??dashBlocks.length);i++)keep.set(dashBlocks[i],s);});
+    if(!keep.size)return;
+    MW.toast('Making sides…',4000);await new Promise(r=>setTimeout(r,30));
+    const host=document.createElement('div');host.className='pagination-print mw-sides';
+    host.style.cssText='display:block;position:fixed;left:-20000px;top:0;zoom:1;transform:none';
+    document.body.appendChild(host);
+    try{
+      try{await document.fonts?.ready;}catch{}
+      const layout=MW.pagination.layout(dashBlocks,{contd:MW.pagination.contd});
+      const edges=new Map();
+      for(const pg of layout.pages)for(const r of pg.rows){const sc=keep.get(r.b);if(!sc)continue;if(!edges.has(sc))edges.set(sc,{first:r});edges.get(sc).last=r;}
+      const list=[...want].sort((a,b)=>a-b).map(k=>D.scenes[k]);
+      // cover
+      const cover=document.createElement('div');cover.className='pagination-sheet mw-sides-cover';
+      const date=new Date().toLocaleDateString([], {year:'numeric',month:'long',day:'numeric'});
+      cover.innerHTML='<div class="k">SIDES</div><div class="n"></div><div class="t"></div><div class="l"></div><div class="f"></div>';
+      cover.querySelector('.n').textContent=c.name;cover.querySelector('.t').textContent=script;
+      cover.querySelector('.l').innerHTML=list.map(s=>'<div></div>').join('');
+      [...cover.querySelectorAll('.l div')].forEach((d,k)=>{const s=list[k];d.textContent=(s.opening?'Opening':'Sc '+s.n)+'   '+s.head.slice(0,52)+'   p '+(s.pg||Math.floor(s.p0)+1)+(c.scenes.has(D.scenes.indexOf(s))?'':'   (named, silent)');});
+      cover.querySelector('.f').textContent=list.length+' scenes · '+date;
+      host.appendChild(cover);
+      for(const pg of layout.pages){
+        if(!pg.rows.some(r=>r.b&&keep.has(r.b)))continue;
+        for(const r of pg.rows)if(keep.has(r.b)&&r.t==='scene')r.sn=r.b.dataset.n||keep.get(r.b).n;
+        const rows=pg.rows;let prevKept=false;
+        const page=MW.pagination.sheet({...pg,rows},true);
+        if(pg.n===1&&!page.querySelector('.pagination-num')){const num=document.createElement('div');num.className='pagination-num';num.textContent=(pg.label||1)+'.';page.append(num);}
+        // pair each row with the div(s) sheet() made for it
+        const kids=[...page.children].filter(d=>d.classList.contains('pagination-r'));let q=0;
+        const runs=[],rowDiv=new Map();let run=null;
+        for(const r of rows){
+          const d=kids[q++];if(!d)break;const extra=[];if(r.sn&&!r.picture)extra.push(kids[q++],kids[q++]);
+          // (MORE) and repeated CONT'D cues have no block of their own: they belong to the nearest real line (next one at a page top)
+          rowDiv.set(r,d);const ri=rows.indexOf(r),near=r.b?r:(ri===0||!rows[ri-1]?.b&&!prevKept?rows.slice(ri+1).find(x=>x.b):null);
+          const kept=near?keep.has(near.b):prevKept;prevKept=kept;
+          if(!kept){d.classList.add('mw-x');extra.forEach(x=>x?.classList.add('mw-x'));(run||(run={els:[]},runs.push(run),run)).els.push(d,...extra);}
+          else run=null;
+        }
+        const h=document.createElement('div');h.className='mw-sides-head';h.textContent=script+'  ·  '+c.name+'  ·  Sides';page.prepend(h);
+        host.appendChild(page);
+        for(const r of rows){
+          const sc=keep.get(r.b),edge=sc&&edges.get(sc);if(!edge)continue;
+          const tag=[r===edge.first?'START':'',r===edge.last?'END':''].filter(Boolean).join(' / ');if(!tag)continue;
+          const m=document.createElement('div');m.className='mw-sides-mark';m.textContent=tag;m.style.top=rowDiv.get(r)?.style.top||'0';page.append(m);
+        }
+        page._runs=runs;
+      }
+      // measure crossed-out regions
+      const out=[];
+      for(const sh of host.querySelectorAll('.pagination-sheet')){
+        const items=MW.pdfExport.readSheet(sh),box=sh.getBoundingClientRect(),K=.75,lines=[],gray=[];
+        for(const run of sh._runs||[]){
+          const rs=run.els.filter(Boolean).map(e=>e.getBoundingClientRect()).filter(r=>r.height);if(!rs.length)continue;
+          const top=(Math.min(...rs.map(r=>r.top))-box.top)*K-3,bot=(Math.max(...rs.map(r=>r.bottom))-box.top)*K+3,L=72,R=540;
+          if(bot-top<8)continue;
+          lines.push([L,top,R,bot],[L,bot,R,top]);gray.push([top+5,bot]);
+        }
+        items.forEach(it=>{if(gray.some(([a,b])=>it.y>a&&it.y<b))it.ink='0.60 0.60 0.60';});
+        out.push({items,images:MW.pdfExport.readImages?.(sh)||[],lines});
+      }
+      const bytes=MW.pdfExport.writePdf(out,script+' · '+c.name+' · Sides');
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+      const safe=x=>String(x).replace(/[\\/:*?"<>|]+/g,'').trim();
+      a.download=safe(script)+' - '+safe(c.name)+' sides.pdf';document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      MW.toast('Sides saved to your Downloads · '+(out.length-1)+' pages',3500);
+    }catch(err){console.error(err);MW.toast('Could not make the sides PDF.',4000);}
+    finally{host.remove();}
+  }
   function exportReport(kind){
     if(kind==='summary'){exportDashboard();return;}
     const D=dashData,script=MW.state.name||'Screenplay';
     let title,html='';
-    if(kind==='sides'){
-      const name=detail?.value,list=D.scenes.filter(s=>s.present.has(name));if(!list.length)return;
-      title=name+' · Sides';const keep=new Map();
-      D.scenes.forEach((s,k)=>{if(!s.present.has(name))return;for(let i=s.i;i<(D.scenes[k+1]?.i??dashBlocks.length);i++)keep.set(dashBlocks[i],s);});
-      const layout=MW.pagination.layout(dashBlocks,{contd:MW.pagination.contd});
-      const edges=new Map();
-      for(const pg of layout.pages)for(const r of pg.rows){const s=keep.get(r.b);if(!s)continue;if(!edges.has(s))edges.set(s,{first:r});edges.get(s).last=r;}
-      for(const pg of layout.pages){
-        const rows=pg.rows.filter(r=>keep.has(r.b)).map(r=>({...r,sn:r.t==='scene'?(r.b.dataset.n||keep.get(r.b).n):r.sn}));
-        if(!rows.length)continue;
-        const page=MW.pagination.sheet({...pg,rows},true);
-        const h=document.createElement('header');h.textContent=script+' · '+name+' · Sides';page.prepend(h);
-        if(pg.n===1){const num=document.createElement('div');num.className='pagination-num';num.textContent=(pg.label||1)+'.';page.append(num);}
-        for(const row of pg.rows){
-          const edge=edges.get(keep.get(row.b));if(!edge)continue;
-          const tags=[row===edge.first?'START':'',row===edge.last?'END':''].filter(Boolean);
-          if(!tags.length)continue;
-          const marker=document.createElement('small');marker.textContent=tags.join(' / ');
-          marker.style.top=(row.pointY!=null?row.pointY-row.size*.8:72+row.y*12)+'pt';page.append(marker);
-        }
-        html+=page.outerHTML;
-      }
-    }else if(kind==='locations'){
+    if(kind==='sides'){exportSides(detail?.value);return;}
+    if(kind==='locations'){
       title=detail?.type==='location'?detail.value+' · Location list':'Location list';
       const groups=new Map();for(const s of D.realScenes){const loc=siteFor(s);if(detail?.type==='location'&&loc.name!==detail.value)continue;
         const key=loc.kind+' · '+todLabel(s.tod);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s);}

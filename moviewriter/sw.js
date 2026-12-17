@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "zoom100-20261216p";
+const revision = "charpages-20261216q";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
