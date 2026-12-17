@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "workspace-useful-20261217e";
+const revision = "sweep-board-dialogs-20261217f";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",

@@ -364,10 +364,10 @@ function render(){
   const body = dlg.querySelector('.rev-body');
   body.innerHTML =
     (locked ? '' : '<p class="rev-note">Pages are not locked, so page numbers will move as you edit. Lock pages before issuing revisions. <button class="btn ghost" data-act="lock">Lock pages</button></p>') +
-    (rows ? '<div class="rev-sets">' + rows + '</div>' : '<p class="rev-note">No revisions yet. Start the first revision to mark every change with an asterisk.</p>') +
+    (rows ? '<div class="rev-sets">' + rows + '</div>' : '<p class="rev-note">No revisions yet.</p>') +
     '<div class="rev-row"><label>' + (cur ? 'This revision' : 'Next revision') + '</label><select data-color>' + options + '</select>' +
     (cur ? '<label class="prod-switch"><input type="checkbox" data-on' + (rs.on ? ' checked' : '') + '><i></i><span>Mark changes</span></label>'
-         : '<button class="btn primary" data-act="start">Start revision</button>') + '</div>' +
+         : '<button class="btn" data-act="start">Start revision</button>') + '</div>' +
     (cur ? '<div class="rev-row"><button class="btn" data-act="issue">Issue ' + h(cur.name) + ' and start ' + h(next) + '</button></div>' : '') +
     '<div class="rev-row"><label>Asterisks</label><select data-show><option value="current"' + (rs.show !== 'all' ? ' selected' : '') + '>Current revision only</option><option value="all"' + (rs.show === 'all' ? ' selected' : '') + '>All revisions</option></select>' +
     '<label class="prod-switch"><input type="checkbox" data-paper' + (rs.paper ? ' checked' : '') + '><i></i><span>Print on colored pages</span></label></div>' +

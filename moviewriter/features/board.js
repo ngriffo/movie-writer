@@ -120,7 +120,7 @@ function build(){
   const right = el('div', 'board-right');
   const search = el('label', 'board-search');
   search.innerHTML = ICON.search;
-  const si = el('input'); si.placeholder = 'Filter scenes, cast, synopses'; si.spellcheck = false; si.setAttribute('aria-label', 'Filter scenes');
+  const si = el('input'); si.placeholder = 'Filter'; si.spellcheck = false; si.setAttribute('aria-label', 'Filter scenes');
   const sc = el('span', 'board-search-ct');
   si.addEventListener('input', () => { filter = si.value.trim().toLowerCase(); applyFilter(); });
   si._esc = () => { if(si.value){ si.value = ''; filter = ''; applyFilter(); } else si.blur(); };
@@ -143,7 +143,7 @@ function renderBar(m){
   const stat = (v, l) => { const s = el('span'); s.append(el('b', '', v), el('em', '', l)); st.appendChild(s); };
   stat(m.scenes.length, m.scenes.length === 1 ? 'scene' : 'scenes');
   if(acts) stat(acts, acts === 1 ? 'act' : 'acts');
-  stat(MW.pages || Math.max(1, Math.round(m.total / (MW.PAGE_H || 888))), 'pp');
+  stat(MW.pages || Math.max(1, Math.round(m.total / (MW.PAGE_H || 888))), 'pages');
   if(m.scenes.length) stat(fmt8(m.total / m.scenes.length), 'avg');
   if(mode === 'beats') stat(store().beats.length, 'beats');
 }
@@ -262,7 +262,7 @@ function item(s, v, k){
     if(s.ie) top.append(el('span', 'board-ie', s.ie));
     top.append(el('span', 'board-sp'), len);
     const foot = el('div', 'board-foot');
-    foot.append(chips(s.chars, 3), el('span', 'board-sp'), el('span', 'board-pg', s.page ? 'p' + s.page : ''));
+    foot.append(chips(s.chars, 2), el('span', 'board-sp'), el('span', 'board-pg', s.page ? 'p' + s.page : ''));
     it.append(el('i', 'board-edge'), top, head, synField(s), foot, tools(s, it));
   } else if(v === 'row'){
     const tick = el('i', 'board-tick');
@@ -278,7 +278,7 @@ function item(s, v, k){
 
 function chips(names, max){
   const w = el('span', 'board-chips');
-  names.slice(0, max).forEach(n => { const c = el('span', 'board-chip', n); c.style.setProperty('--h', hue(n)); c.title=n;c.onclick=e=>{e.stopPropagation();MW.insights.character(n);};w.appendChild(c); });
+  names.slice(0, max).forEach(n => { const c = el('span', 'board-chip'); c.appendChild(el('span', '', n)); c.style.setProperty('--h', hue(n)); c.title=n;c.onclick=e=>{e.stopPropagation();MW.insights.character(n);};w.appendChild(c); });
   if(names.length > max){ const more = el('span', 'board-chip board-more', '+' + (names.length - max)); more.dataset.tip = names.slice(max).join(', '); w.appendChild(more); }
   return w;
 }

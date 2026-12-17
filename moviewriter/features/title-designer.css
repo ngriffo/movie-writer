@@ -70,3 +70,11 @@ body.editing-title-pages .cover-object[contenteditable]{cursor:text;touch-action
 #title-inspector [data-modes] button[aria-pressed=true]{outline:none;background:var(--hover);font-weight:600}
 #title-inspector section{padding-bottom:14px;border-bottom:1px solid var(--hair)}
 #title-inspector [role=group]{flex-wrap:wrap}
+/* Inspector in the app's dialog language: mono eyebrow labels, no resize grips, equal buttons. */
+#title-inspector header strong{font:400 22px/1 var(--serif);letter-spacing:-.01em;font-weight:400}
+#title-inspector label:not(:has(>input[type=checkbox])){font:400 8.5px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--faint);gap:6px}
+#title-inspector label :is(input,select,textarea){font:13px var(--sans);letter-spacing:0;text-transform:none;color:var(--text)}
+#title-inspector textarea,#title-inspector section textarea{resize:none;line-height:1.35;padding:6px 8px}
+#title-inspector :is(input:not([type=checkbox]),select,textarea):focus{outline:none;border-color:var(--text)}
+#title-inspector :is([data-picture],[data-addpage],[data-remove]){display:block;width:100%;height:32px;padding:0 10px;text-align:center;font:500 12.5px var(--sans);background:var(--hover)}
+#title-inspector :is([data-picture],[data-addpage],[data-remove]):hover{border-color:var(--faint)}
