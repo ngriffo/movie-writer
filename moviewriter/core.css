@@ -426,3 +426,6 @@ body.writing-pages #editor{position:relative}
   .script-scene-colors #editor [data-t=scene]{color:color-mix(in srgb,var(--scene-color,var(--page-ink)) 48%,var(--page-ink))}
   .script-character-colors #editor [data-t=character]{color:color-mix(in srgb,var(--speaker-color,var(--page-ink)) 48%,var(--page-ink))}
 }
+.picture-handle{position:fixed;z-index:60;width:14px;height:14px;border-radius:4px;background:#fff;border:2px solid #3b82f6;box-shadow:0 1px 4px #0004;cursor:nwse-resize;touch-action:none}
+.picture-handle[hidden]{display:none}
+body.picture-resizing,body.picture-resizing *{cursor:nwse-resize!important;user-select:none}
