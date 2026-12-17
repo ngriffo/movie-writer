@@ -47,7 +47,7 @@
     {id: 'find', title: 'Find, notes, drafts and goals', body: `
       <ul>
         <li>${k('⌘F')} finds text. ${k('⌥⌘F')} finds and replaces.</li>
-        <li>${k('⌘K')} searches every command and every scene by name. Try “title page” or a location.</li>
+        <li>${k('⌘K')} opens Search. Type to find any command or scene by name. Try “title page” or a location.</li>
         <li>${k('⌘⇧M')} adds a note to the current line. Choose ${menu('Show notes')} to see them all.</li>
         <li>${k('⌘⇧S')} saves a draft snapshot. ${menu('Drafts: compare & restore')} shows what changed and lets you go back.</li>
         <li>${menu('Writing goals')} sets a daily target in words or pages.</li>
@@ -135,11 +135,11 @@
     {id: 'workspace', title: 'Workspace and appearance', body: `
       <ul>
         <li>${k('⌘\\')} shows or hides the sidebar. Click a scene there to jump to it. Drag its edge to resize it.</li>
-        <li>${k('⌘⇧F')} is Focus mode, with just the page. Spotlight current line and Typewriter scrolling are in the ${menu('View')} menu.</li>
+        <li>${k('⌘⇧F')} is Focus mode, with just the page.</li>
+        <li>Workspace settings (the panel button in the toolbar) puts the everyday choices in one place: separate pages, scene numbers, how scene headings look, centering the typing line, spotlighting the current line, typing suggestions, and which panels show.</li>
         <li>Appearance can be Light, Dark, or Black Desk with a light page. Choose it from the appearance button in the toolbar, or press ${k('⌘⇧D')} to cycle through them. Workspace settings has more choices for the desk and paper.</li>
-        <li>The ${menu('View')} menu can color scene headings by time of day and color character names.</li>
-        <li>Right-click the toolbar to customize it. Add, remove or reorder its buttons. ${menu('View → Customize Toolbar…')} does the same.</li>
-        <li>In Workspace settings, under Panel windows, choose a panel to open it in its own window. Choose it again to bring it back.</li>
+        <li>Right-click the toolbar to customize it. Add, remove or reorder its buttons, including Bold, Italic, Underline, an Element picker and Dual Dialogue. Or tick Text tools in the toolbar in Workspace settings. ${menu('View → Customize Toolbar…')} does the same.</li>
+        <li>In Workspace settings, under Layouts and sidebar tabs, you can save a layout, reorder sidebar tabs, or open a panel in its own window.</li>
         <li>In Safari on a Mac, choose ${menu('File → Add to Dock')} to use Movie Writer in its own app window.</li>
       </ul>`,
       actions: [['Workspace settings', () => mw.runCommand('Workspace settings')], ['Customize toolbar', () => mw.runCommand('Customize Toolbar…')],

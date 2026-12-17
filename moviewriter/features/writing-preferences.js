@@ -11,11 +11,10 @@
     controls.set(key,{box,enabledByDefault});
     box.addEventListener('change',()=>m.setOpt(key,box.checked));
   }
-  option('typewriter','Center the typing line',false);
   option('suggestCharacters','Suggest character names',true);
   option('suggestScenes','Suggest scene headings',true);
   option('suggestSpeaker','Suggest the next speaker',false);
-  const before=panel.querySelector('.ws-controls') || panel.querySelector('footer');
+  const before=panel.querySelector('.ws-show') || panel.querySelector('.ws-controls') || panel.querySelector('footer');
   panel.insertBefore(group,before);
   function sync(){
     for(const [key,{box,enabledByDefault}] of controls){

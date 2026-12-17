@@ -7,31 +7,44 @@
   panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','workspace-heading');
   panel.innerHTML=`
     <header><h2 id="workspace-heading">Workspace</h2><button type="button" data-command="close" aria-label="Close workspace settings">×</button></header>
-    <div class="ws-row"><label for="ws-layout">Layout</label><select id="ws-layout"><option value="">Current layout</option></select></div>
-    <div class="ws-library"><button type="button" data-command="save">Save layout…</button><button type="button" data-command="delete" disabled>Delete…</button></div>
-    <form class="ws-name" hidden><label for="ws-name">Layout name</label><input id="ws-name" maxlength="64" required autocomplete="off"><button>Save</button><button type="button" data-command="cancel">Cancel</button></form>
-    <fieldset><legend>Writing colors</legend>
-      <div class="ws-row"><label for="ws-desk">Background</label><select id="ws-desk"><option value="auto">Match appearance</option><option value="black">Black</option><option value="graphite">Graphite</option><option value="gray">Light gray</option></select></div>
-      <div class="ws-row"><label for="ws-paper">Paper</label><select id="ws-paper"><option value="auto">Match appearance</option><option value="white">White</option><option value="ivory">Warm off-white</option><option value="night">Night</option></select></div>
+    <fieldset class="ws-writing"><legend>Page</legend>
+      <label><input type="checkbox" data-opt="writingPages">Separate pages</label>
+      <label><input type="checkbox" data-opt="numbers">Scene numbers</label>
+      <label><input type="checkbox" data-opt="plainHeadings" data-invert>Bold scene headings</label>
+      <label><input type="checkbox" data-opt="underlineHeadings">Underline scene headings</label>
+      <label><input type="checkbox" data-opt="sceneColors">Color scene headings by time of day</label>
+      <label><input type="checkbox" data-opt="characterColors">Color character names</label>
     </fieldset>
-    <fieldset><legend>Navigator</legend>
+    <fieldset class="ws-focus"><legend>Focus</legend>
+      <label><input type="checkbox" data-opt="typewriter">Center the typing line</label>
+      <label><input type="checkbox" data-opt="dim">Spotlight the current line</label>
+    </fieldset>
+    <fieldset class="ws-show"><legend>Show</legend>
+      <label><input type="checkbox" data-part="rail">Scene navigator</label>
+      <label><input type="checkbox" data-part="dock">Element bar</label>
+      <label><input type="checkbox" data-part="tools">Floating tools</label>
+      <label><input type="checkbox" id="ws-texttools">Text tools in the toolbar</label>
       <div class="ws-segment" role="group" aria-label="Navigator position"><button data-side="left">Left</button><button data-side="right">Right</button><button data-side="float">Float</button></div>
       <div class="ws-row"><label for="ws-width">Width</label><input type="range" min="180" max="480" step="1" id="ws-width"><output for="ws-width"></output></div>
-    </fieldset>
-    <fieldset><legend>Visible panels</legend>
-      <label><input type="checkbox" data-part="rail">Scene navigator</label>
-      <label><input type="checkbox" data-part="tools">Floating tools</label>
-      <label><input type="checkbox" data-part="dock">Element bar</label>
-    </fieldset>
-    ${!mw.NATIVE ? '<fieldset><legend>Panel windows</legend><div class="ws-library"><button data-window="scenes">Scene navigator</button><button data-window="tools">Writing tools</button><button data-window="dock">Element bar</button></div></fieldset>' : ''}
-    <details class="ws-controls"><summary>Toolbar &amp; tabs</summary>
       <button type="button" class="ws-customize" onclick="MW.toolbarCustomize.open()">Customize Toolbar…</button>
+    </fieldset>
+    <details class="ws-more ws-colors"><summary>Colors</summary>
+      <fieldset><legend>Writing colors</legend>
+      <div class="ws-row"><label for="ws-desk">Background</label><select id="ws-desk"><option value="auto">Match appearance</option><option value="black">Black</option><option value="graphite">Graphite</option><option value="gray">Light gray</option></select></div>
+      <div class="ws-row"><label for="ws-paper">Paper</label><select id="ws-paper"><option value="auto">Match appearance</option><option value="white">White</option><option value="ivory">Warm off-white</option><option value="night">Night</option></select></div>
+      </fieldset>
+    </details>
+    <details class="ws-more ws-controls"><summary>Layouts and sidebar tabs</summary>
+      <div class="ws-row"><label for="ws-layout">Layout</label><select id="ws-layout"><option value="">Current layout</option></select></div>
+      <div class="ws-library"><button type="button" data-command="save">Save layout…</button><button type="button" data-command="delete" disabled>Delete…</button></div>
+      <form class="ws-name" hidden><label for="ws-name">Layout name</label><input id="ws-name" maxlength="64" required autocomplete="off"><button>Save</button><button type="button" data-command="cancel">Cancel</button></form>
       <label for="ws-control">Item</label><select id="ws-control"></select>
       <div class="ws-control-actions"><label><input type="checkbox" id="ws-control-visible">Show</label>
       <button type="button" data-command="earlier" title="Move one position earlier">Move earlier</button>
       <button type="button" data-command="later" title="Move one position later">Move later</button></div>
+      ${!mw.NATIVE ? '<div class="ws-library ws-windows"><button data-window="scenes">Detach navigator</button><button data-window="tools">Detach tools</button><button data-window="dock">Detach element bar</button></div>' : ''}
+      <footer><button type="button" data-command="reset">Reset layout</button><button type="button" data-command="arrange">Arrange panels</button></footer>
     </details>
-    <footer><button type="button" data-command="reset">Reset layout</button><button type="button" data-command="arrange">Arrange panels</button></footer>
     <span role="status" class="ws-status"></span>`;
   document.body.append(panel);
   const $=selector=>panel.querySelector(selector), layout=$('#ws-layout'),width=$('#ws-width'),nameForm=$('.ws-name'),name=$('#ws-name');
@@ -148,7 +161,21 @@
     [keys[index],keys[next]]=[keys[next],keys[index]];
     mw.workspace.set({[type.key]:keys});changed();
   }
+  const TEXT_TOOLS=['cmd:Bold','cmd:Italic','cmd:Underline','element','cmd:Dual Dialogue'];
+  function optSync(){
+    const o=mw.state.opts;
+    panel.querySelectorAll('[data-opt]').forEach(cb=>{const v=!!o[cb.dataset.opt];cb.checked='invert' in cb.dataset?!v:v;});
+    const tt=$('#ws-texttools'), items=mw.toolbarCustomize?.current?.()||[];
+    if(tt) tt.checked=TEXT_TOOLS.every(id=>items.includes(id));
+  }
+  panel.querySelectorAll('[data-opt]').forEach(cb=>cb.onchange=()=>{
+    const key=cb.dataset.opt, v='invert' in cb.dataset?!cb.checked:cb.checked;
+    if(key==='writingPages' && mw.writingPages) mw.writingPages.choose(v); else mw.setOpt(key,v);
+  });
+  $('#ws-texttools').onchange=e=>{ mw.toolbarCustomize?.textTools?.(e.target.checked); optSync(); };
+  mw.on?.('opts',optSync);
   function sync(){
+    optSync();
     for(const el of panel.querySelectorAll('[data-window]')){
       const isOpen=!!mw.workspacePanels?.snapshot()[el.dataset.window]?.open;
       el.setAttribute('aria-pressed',String(isOpen));
@@ -173,7 +200,7 @@
     panel.querySelectorAll('[data-side]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.side===state.side)));
     panel.querySelectorAll('[data-part]').forEach(el=>{el.checked=!state.hidden?.[el.dataset.part];});
     const [minimum,maximum]=mw.workspace.widthRange();width.min=minimum;width.max=maximum;
-    width.value=state.width;$('output').textContent=state.width+' pt';
+    width.value=state.width;$('#ws-width + output, output').textContent=state.width+' pt';
     const label=arranging()?'Done arranging':'Workspace';
     button.title=label;button.setAttribute('aria-label',label);
     button.classList.toggle('ws-arranging',arranging());

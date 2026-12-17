@@ -48,3 +48,7 @@
 #welcome-card .welcome-lines{list-style:none;padding:0;margin:16px 0 20px}
 #welcome-card .welcome-lines li{margin:0;padding:3px 0;font:italic 400 21px/1.35 var(--serif);color:var(--text)}
 #welcome-card .welcome-lines li::before,#welcome-card .welcome-lines li::marker{content:none}
+#welcome-card footer{margin-top:22px}
+#welcome-card footer .btn.primary{background:var(--text);color:var(--panel-solid);border-color:var(--text)}
+#welcome-card footer .btn.primary:hover{filter:none;opacity:.88}
+#welcome-card footer .btn:focus-visible{outline:2px solid var(--text);outline-offset:2px}
