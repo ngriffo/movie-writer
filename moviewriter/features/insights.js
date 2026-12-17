@@ -453,7 +453,7 @@
     if(!TR.on) return;
     TR.silent = !hasTTS || !v.length;
     if(TR.silent) MW.toast('No speech voices available. Running a silent read-along', 2600);
-    else if(basicVoicesOnly() && !sessionStorage.getItem('mw.voiceTip')){ sessionStorage.setItem('mw.voiceTip', '1'); MW.toast(VOICE_TIP, 9000); }
+    else if(basicVoicesOnly() && !sessionStorage.getItem('mw.voiceTip')){ sessionStorage.setItem('mw.voiceTip', '1'); MW.toast('Voices sound robotic? Open the cast list (people button) for how to get better ones.', 5000); }
     syncBar();
     speakBlock(readable(b) ? b : (nextReadable(b, 1) || b));
   }
