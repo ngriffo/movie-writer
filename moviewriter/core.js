@@ -1445,6 +1445,14 @@ function chooseAppearance(mode){
   setOpt('paper',mode==='light');
 }
 $('#appearanceChoice').addEventListener('change',e=>chooseAppearance(e.target.value));
+/* one click cycles Light → Dark → Black Desk; no list */
+function cycleAppearance(){
+  const next=appearanceIds[(appearanceIds.indexOf(appearanceMode())+1)%appearanceIds.length];
+  chooseAppearance(next);
+  toast({light:'Light',dark:'Dark',mixed:'Black Desk · Light Page'}[next]);
+}
+$('#appearanceChoice').addEventListener('mousedown',e=>{e.preventDefault();cycleAppearance();});
+$('#appearanceChoice').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '||e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();cycleAppearance();}});
 window.addEventListener('workspacechange',syncAppearance);
 function setOpt(k, v){
   state.opts[k] = v; localStorage.setItem('moviewriter.opts', JSON.stringify(state.opts));
@@ -1475,7 +1483,7 @@ const ACTIONS = {
   exportPdf(){ saveNow(); toast('In the print window, set Destination to “Save as PDF”, Paper size to US Letter, and turn off Headers and footers.', 9000); setTimeout(() => window.print(), 700); },
   titlepage: openTitleDesigner,
   keys(){ openModal('#keysModal'); },
-  theme(){ chooseAppearance(appearanceIds[(appearanceIds.indexOf(appearanceMode())+1)%appearanceIds.length]); },
+  theme(){ cycleAppearance(); },
   palette(){ openPalette(); },
   bold(){ toggleFormat('b'); }, italic(){ toggleFormat('i'); }, underline(){ toggleFormat('u'); },
   glass(){ setOpt('frosted', !state.opts.frosted); toast(state.opts.frosted ? 'Frosted glass' : 'Liquid Glass'); },
