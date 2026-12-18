@@ -46,7 +46,8 @@
     event.preventDefault();
     window.webkit.messageHandlers.mw.postMessage({type:'floatingMenu'});
   });
-  mw.floatingTools = {toggle,get visible(){return choices.visible;}};
+  mw.floatingTools = {toggle,get visible(){return choices.visible;},get:id=>!!choices[id]&&choices.visible,
+    set(id,on){ if(on && !choices.visible){ choices.visible=true; } choices[id]=!!on; try { localStorage.setItem(key, JSON.stringify(choices)); } catch {} apply(); }};
   for(const [id, label] of Object.entries({visible:'all floating tools',note:'floating margin note',proof:'floating page proof',read:'floating table read'})) {
     mw.addCommand('Show / hide '+label, () => toggle(id), '', 'View');
   }

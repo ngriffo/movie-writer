@@ -22,11 +22,15 @@
     };
     input.click();
   },'','File');
+  // already in another menu under its own name
+  const VIEW_ELSEWHERE = new Set(['Insights dashboard','Board','Board: Index cards','Workspace settings','Scene numbers','Keyboard reference']);
+  const TOOL_GROUPS = new Set(['production','writers’ room',"writers' room",'tools','collaboration','scenes','navigation']);
+  const TOOLS_ELSEWHERE = new Set(['Find','Find & replace','Print Revised Pages…']);
   const menus = {
     File: () => [act('New Script','new'),act('Open…  ⌘O','import'),act('Scripts…','library'),command('Import Folder…'),
       ['Save  ⌘S',()=>mw.saveWithSnapshot()],act('Save as Final Draft (.fdx)…','exportFdx'),act('Export PDF…','exportPdf'),
       ['Save Movie Writer Project…',()=>mw.saveProject(true)],act('Back Up All Scripts…','backupAll'),act('Restore from Backup…','restoreBackup'),act('Export Fountain…','exportFountain'),
-      act('Title Page…','titlepage'),command('Use Original PDF Page Breaks…'),command('Compare with Original PDF…'),['Print in color',()=>mw.setOpt('printColors',!mw.state.opts.printColors),!!mw.state.opts.printColors],act('Print…  ⌘P','print'),
+      command('Use Original PDF Page Breaks…'),command('Compare with Original PDF…'),['Print in color',()=>mw.setOpt('printColors',!mw.state.opts.printColors),!!mw.state.opts.printColors],act('Print…  ⌘P','print'),
       /* revisions menu item (features/revisions.js) */ command('Print Revised Pages…')],
     Edit: () => [['Undo',()=>titleContext?mw.coverDesigner.undoTitle():mw.doUndo()],['Redo',()=>titleContext?mw.coverDesigner.undoTitle(true):mw.doRedo()],['Select All Script Text',()=>{
       const range=document.createRange();range.selectNodeContents(mw.ed);const s=getSelection();s.removeAllRanges();s.addRange(range);
@@ -38,8 +42,9 @@
     View: () => [['Insights',()=>mw.insights.open()],['Scene Board',()=>mw.board.open('cards')],
       ...[['Color scene headings by time of day','sceneColors'],['Color character names','characterColors']].map(([name,key])=>[name,()=>mw.setOpt(key,!mw.state.opts[key]),!!mw.state.opts[key]]),
       ['Workspace Settings…',()=>mw.workspaceSettings.open()],act('Search Commands…','palette'),
-      ['Separate Writing Pages',()=>mw.writingPages.choose(!mw.state.opts.writingPages)],...group('view')],
-    Tools: () => mw.commandList().map(c=>command(c.label)),
+      ['Separate Writing Pages',()=>mw.writingPages.choose(!mw.state.opts.writingPages)],...group('view').filter(([l])=>!VIEW_ELSEWHERE.has(l))],
+    /* Tools holds only what has no other menu; Search (⌘K) still finds every command */
+    Tools: () => mw.commandList().filter(c=>TOOL_GROUPS.has(c.group.toLowerCase())&&!TOOLS_ELSEWHERE.has(c.label)).map(c=>command(c.label)),
     Help: () => [['Movie Writer Help',()=>document.getElementById('browser-help').click()],['Send Feedback…',()=>{const ua=navigator.userAgent,br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'Browser',os=/Mac/.test(ua)?'Mac':/Win/.test(ua)?'Windows':/iPhone|iPad/.test(ua)?'iOS':/Android/.test(ua)?'Android':'Other';const body='What happened, or what would make Movie Writer better?\n\n\n\n---\n'+br+' on '+os+' · '+(mw.pages||'?')+' pages · Movie Writer web';location.href='mailto:nicholasgriffo@icloud.com?subject='+encodeURIComponent('Movie Writer feedback')+'&body='+encodeURIComponent(body);}],act('Keyboard Shortcuts','keys'),
       ['Watch the walkthrough',()=>window.open('/watch','_blank','noopener')]]
   };

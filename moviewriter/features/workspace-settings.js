@@ -22,11 +22,16 @@
     <fieldset class="ws-show"><legend>Show</legend>
       <label><input type="checkbox" data-part="rail">Scene navigator</label>
       <label><input type="checkbox" data-part="dock">Element bar</label>
-      <label><input type="checkbox" data-part="tools">Floating tools</label>
       <label><input type="checkbox" id="ws-texttools">Text tools in the toolbar</label>
       <div class="ws-segment" role="group" aria-label="Navigator position"><button data-side="left">Left</button><button data-side="right">Right</button><button data-side="float">Float</button></div>
       <div class="ws-row"><label for="ws-width">Width</label><input type="range" min="180" max="480" step="1" id="ws-width"><output for="ws-width"></output></div>
       <button type="button" class="ws-customize" onclick="MW.toolbarCustomize.open()">Customize Toolbar…</button>
+    </fieldset>
+    <fieldset class="ws-float"><legend>Floating tools</legend>
+      <label><input type="checkbox" data-float="vision">Vision<kbd>⌥⌘V</kbd></label>
+      <label><input type="checkbox" data-float="note">Margin note</label>
+      <label><input type="checkbox" data-float="proof">Page proof</label>
+      <label><input type="checkbox" data-float="read">Table read</label>
     </fieldset>
     <details class="ws-more ws-colors"><summary>Colors</summary>
       <fieldset><legend>Writing colors</legend>
@@ -199,6 +204,7 @@
     }
     panel.querySelectorAll('[data-side]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.side===state.side)));
     panel.querySelectorAll('[data-part]').forEach(el=>{el.checked=!state.hidden?.[el.dataset.part];});
+    syncFloat();
     const [minimum,maximum]=mw.workspace.widthRange();width.min=minimum;width.max=maximum;
     width.value=state.width;$('#ws-width + output, output').textContent=state.width+' pt';
     const label=arranging()?'Done arranging':'Workspace';
@@ -279,6 +285,15 @@
   window.addEventListener('workspacechange',sync);
   window.addEventListener('mw-panels-changed',sync);
   window.addEventListener('storage',e=>{if(e.key===storageKey && !panel.hidden){named(layout.value);sync();}});
+  function syncFloat(){
+    panel.querySelectorAll('[data-float]').forEach(el=>{const id=el.dataset.float;el.checked=id==='vision'?!!mw.vision?.isOpen:!!mw.floatingTools?.get(id);});
+  }
+  panel.querySelectorAll('[data-float]').forEach(el=>el.onchange=()=>{
+    const id=el.dataset.float;
+    if(id==='vision')mw.vision?.toggle(el.checked);else mw.floatingTools?.set(id,el.checked);
+    syncFloat();
+  });
+  window.addEventListener('mw-vision',syncFloat);window.addEventListener('floatingvisibility',syncFloat);
   mw.workspaceSettings={open};
   mw.addCommand('Workspace settings',open,'','View');
   sync();
