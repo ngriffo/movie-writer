@@ -717,7 +717,7 @@ function track(){
   // keep 120 days of history
   const keys = Object.keys(G.days).sort(); while(keys.length > 120) delete G.days[keys.shift()];
   saveG(); renderPill();
-  if(!was && dayVal(t) >= goalVal()){ pill.classList.add('hit'); MW.toast('Daily goal hit. ' + streak().cur + '-day streak'); }
+  
 }
 function streak(){
   const g = goalVal(); let cur = 0, best = 0, run = 0;
@@ -738,7 +738,7 @@ const pill = h('button', 'room-goal glass');
 pill.title = 'Writing goals';
 pill.innerHTML = `<svg class="room-ring" viewBox="0 0 36 36"><circle class="trk" cx="18" cy="18" r="14"/><circle class="val" cx="18" cy="18" r="14" pathLength="100"/></svg>
   <span class="room-goal-n"><b></b><s></s></span><span class="room-goal-u"></span><span class="room-goal-st" title="Day streak"></span>`;
-document.body.appendChild(pill);
+/* daily goals pill removed 12-17: not shown */
 const gp = h('div', 'room-gp glass');
 document.body.appendChild(gp);
 function renderPill(){
@@ -813,7 +813,6 @@ cmd('Writers’ room', 'Add note to current line', noteForCurrent, '⌘⇧M');
 cmd('Writers’ room', 'Show notes', () => { const t = document.querySelector('.tabs button[data-tab=notes]'); if(t) t.click(); });
 cmd('Writers’ room', 'Save draft snapshot', openSnap, '⌘⇧S');
 cmd('Writers’ room', 'Drafts: compare & restore', openDrafts);
-cmd('Writers’ room', 'Writing goals', () => { gp.classList.add('open'); renderGoalsPop(); });
 
 MW.room = {openFind, closeFind, openDrafts, openSnap, takeSnapshot, restoreSnapshot, diffScripts, noteForCurrent, openNotePop, renderMarks, goals:() => G};
 })();

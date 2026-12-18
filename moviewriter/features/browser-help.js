@@ -44,13 +44,12 @@
       <p>As you type, Movie Writer suggests character names, locations, times of day and transitions it has already seen. Use ${k('↑')} ${k('↓')} to choose and ${k('Tab')} or ${k('Return')} to accept.</p>
       <p>${k('⌘B')} bold, ${k('⌘I')} italic and ${k('⌘U')} underline work on selected text. Drag the Element bar to move it.</p>`},
 
-    {id: 'find', title: 'Find, notes, drafts and goals', body: `
+    {id: 'find', title: 'Find, notes and drafts', body: `
       <ul>
         <li>${k('⌘F')} finds text. ${k('⌥⌘F')} finds and replaces.</li>
         <li>${k('⌘K')} opens Search. Type to find any command or scene by name. Try “title page” or a location.</li>
         <li>${k('⌘⇧M')} adds a note to the current line. Choose ${menu('Show notes')} to see them all.</li>
         <li>${k('⌘⇧S')} saves a draft snapshot. ${menu('Drafts: compare & restore')} shows what changed and lets you go back.</li>
-        <li>${menu('Writing goals')} sets a daily target in words or pages.</li>
         <li>${menu('Scene takes…')} keeps other versions of a scene. Try a take, then choose Use in script for the one you want.</li>
       </ul>
       <p>All of these are in the ${menu('Tools')} menu and the command bar.</p>`,

@@ -13,8 +13,8 @@
   shelf.className = 'floating-tools';
   shelf.setAttribute('aria-label','Floating tools');
   document.body.append(shelf);
-  const tools = {goal:document.querySelector('.room-goal')};
-  shelf.append(tools.goal);
+  const tools = {};
+  choices.goal = false; // daily goals removed
   function button(id, text, title, action) {
     const el = document.createElement('button');
     el.type = 'button';
@@ -47,7 +47,7 @@
     window.webkit.messageHandlers.mw.postMessage({type:'floatingMenu'});
   });
   mw.floatingTools = {toggle,get visible(){return choices.visible;}};
-  for(const [id, label] of Object.entries({visible:'all floating tools',goal:'floating daily progress',note:'floating margin note',proof:'floating page proof',read:'floating table read'})) {
+  for(const [id, label] of Object.entries({visible:'all floating tools',note:'floating margin note',proof:'floating page proof',read:'floating table read'})) {
     mw.addCommand('Show / hide '+label, () => toggle(id), '', 'View');
   }
   apply();
