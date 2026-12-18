@@ -25,6 +25,8 @@
       <label><input type="checkbox" id="ws-texttools">Text tools in the toolbar</label>
       <div class="ws-segment" role="group" aria-label="Navigator position"><button data-side="left">Left</button><button data-side="right">Right</button><button data-side="float">Float</button></div>
       <div class="ws-row"><label for="ws-width">Width</label><input type="range" min="180" max="480" step="1" id="ws-width"><output for="ws-width"></output></div>
+      <div class="ws-row ws-glass"><label for="ws-glass">Glass</label><input type="range" min="0" max="100" step="1" id="ws-glass" title="Clear to solid"><output for="ws-glass"></output></div>
+      <div class="ws-row ws-glass-edge-row"><label><input type="checkbox" id="ws-glass-edge">Glass outlines</label><button type="button" class="ws-glass-reset" title="Glass back to the default">Reset glass</button></div>
       <button type="button" class="ws-customize" onclick="MW.toolbarCustomize.open()">Customize Toolbar…</button>
     </fieldset>
     <fieldset class="ws-float"><legend>Floating tools</legend>
@@ -294,6 +296,21 @@
     syncFloat();
   });
   window.addEventListener('mw-vision',syncFloat);window.addEventListener('floatingvisibility',syncFloat);
+  /* glass: opacity from clear (0) to solid (100), and an outline switch. Unset = the built-in look. */
+  const GLASS_KEY='moviewriter.glassOpacity',EDGE_KEY='moviewriter.glassOutline',glass=$('#ws-glass'),glassOut=panel.querySelector('output[for=ws-glass]'),edge=$('#ws-glass-edge');
+  const store=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch{}};
+  const load=k=>{try{return localStorage.getItem(k);}catch{return null;}};
+  function applyGlass(){
+    const v=load(GLASS_KEY),b=document.body.style;
+    if(v===null||v===''){b.removeProperty('--chrome-alpha');b.removeProperty('--panel');
+      glass.value=Math.round(parseFloat(getComputedStyle(document.body).getPropertyValue('--chrome-alpha'))*100)||78;glassOut.textContent='Default';}
+    else{b.setProperty('--chrome-alpha',String(v/100));b.setProperty('--panel','color-mix(in srgb, var(--panel-solid) '+(+v)+'%, transparent)');glass.value=v;glassOut.textContent=v+'%';}
+    const off=load(EDGE_KEY)==='off';document.body.classList.toggle('no-glass-edge',off);edge.checked=!off;
+  }
+  glass.oninput=()=>{store(GLASS_KEY,glass.value);applyGlass();};
+  $('.ws-glass-reset').onclick=()=>{store(GLASS_KEY,null);applyGlass();};
+  edge.onchange=()=>{store(EDGE_KEY,edge.checked?null:'off');applyGlass();};
+  applyGlass();mw.on&&mw.on('opts',applyGlass);
   mw.workspaceSettings={open};
   mw.addCommand('Workspace settings',open,'','View');
   sync();

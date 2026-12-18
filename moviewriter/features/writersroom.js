@@ -359,7 +359,7 @@ function addNote(){
   const ta = $('.room-pop-in', pop); const text = ta.value.trim(); const b = popBlock;
   if(!text || !b) return closeNotePop();
   setNotes(b, [...notesOf(b), {id:uid(), text, ts:Date.now(), done:false}]);
-  closeNotePop(); pulseMark(b); MW.toast('Note added');
+  closeNotePop(); pulseMark(b);
 }
 pop.addEventListener('click', e => {
   const btn = e.target.closest('[data-p]'); if(!btn || !popBlock) return;

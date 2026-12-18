@@ -675,7 +675,7 @@ function castColorPicker(name, anchor){
   function done(){ box.remove(); castPick = null; scheduleSave(); refresh(); }
   setTimeout(() => document.addEventListener('pointerdown', function off(e){ if(!box.contains(e.target)){ box.remove(); castPick = null; document.removeEventListener('pointerdown', off, true); } }, true));
 }
-function shuffleCastColors(){ state.extra = state.extra || {}; state.extra.castSeed = ((state.extra.castSeed || 0) + 1); paletteFor = null; scheduleSave(); refresh(); toast && toast('Character colors shuffled'); }
+function shuffleCastColors(){ state.extra = state.extra || {}; state.extra.castSeed = ((state.extra.castSeed || 0) + 1); paletteFor = null; scheduleSave(); refresh(); }
 function hexHue(h){ if(h[0] !== '#') return +(h.match(/hsl\((\d+)/) || [0, 0])[1]; const r = parseInt(h.slice(1,3),16)/255, g = parseInt(h.slice(3,5),16)/255, b = parseInt(h.slice(5,7),16)/255, mx = Math.max(r,g,b), mn = Math.min(r,g,b), d = mx - mn; if(!d) return 0; let x = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return Math.round((x * 60 + 360) % 360); }
 function hueOf(name){ const own = castCustom()[name]; if(own) return hexHue(own); const i = castMap()[name]; if(i != null) return hexHue(castSlotColor(i)); let h = 0; for(const c of name) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
 let dragScene = null;
@@ -691,7 +691,7 @@ function moveScene(src, before){
   if(before && part.includes(before)) return;
   const frag = document.createDocumentFragment(); part.forEach(x => frag.appendChild(x));
   if(before) ed.insertBefore(frag, before); else ed.appendChild(frag);
-  refreshNow(); commit(); scheduleSave(); toast('Scene moved');
+  refreshNow(); commit(); scheduleSave();
 }
 function jumpTo(b){
   ed.focus(); setCaret(b, 0);
@@ -1422,7 +1422,14 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModals);
 document.querySelectorAll('.modal-bg').forEach(m => m.addEventListener('mousedown', e => { if(e.target === m) closeModals(); }));
 document.querySelectorAll('[data-menu]').forEach(b => b.onclick = e => { e.stopPropagation(); const m = b.parentElement; const was = m.classList.contains('open'); closeMenus(); if(!was) m.classList.add('open'); });
 document.addEventListener('click', closeMenus);
-function toast(msg, ms=2000){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms); }
+function toastTone(t){
+  // read what is actually behind the message so it is always legible
+  t.style.visibility = 'hidden'; let el = document.elementFromPoint(innerWidth / 2, 104); t.style.visibility = '';
+  let lum = 1;
+  while(el && el !== document.documentElement){ const c = getComputedStyle(el).backgroundColor.match(/[\d.]+/g); if(c && (c[3] === undefined || +c[3] > .5)){ lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255; break; } el = el.parentElement; }
+  t.classList.toggle('on-dark', lum < .5);
+}
+function toast(msg, ms=2600){ const t = $('#toast'); t.textContent = msg; toastTone(t); t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms); }
 
 const appearanceIds=['light','dark','mixed'];
 function appearanceMode(){
@@ -1449,7 +1456,6 @@ $('#appearanceChoice').addEventListener('change',e=>chooseAppearance(e.target.va
 function cycleAppearance(){
   const next=appearanceIds[(appearanceIds.indexOf(appearanceMode())+1)%appearanceIds.length];
   chooseAppearance(next);
-  toast({light:'Light',dark:'Dark',mixed:'Black Desk · Light Page'}[next]);
 }
 $('#appearanceChoice').addEventListener('mousedown',e=>{e.preventDefault();cycleAppearance();});
 $('#appearanceChoice').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '||e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();cycleAppearance();}});
@@ -1474,7 +1480,7 @@ function setOpt(k, v){
 const ACTIONS = {
   insights(){ MW.insights.open(); },
   library(){ renderLib(); openModal('#libModal'); },
-  new(){ closeModals(); newScript(); toast('New script'); },
+  new(){ closeModals(); newScript(); },
   import(){ $('#fileIn').click(); },
   save: saveToDisk,
   exportFountain(){ download(safeName()+'.fountain',toFountain(serialize(),state.title)); },

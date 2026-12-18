@@ -740,7 +740,6 @@ function beatEl(bt){
     const bs = store().beats; const i = bs.indexOf(bt); if(i < 0) return;
     bs.splice(i, 1); MW.scheduleSave();
     d.animate([{opacity: 1, transform: 'scale(1)'}, {opacity: 0, transform: 'scale(.9)'}], {duration: 160, easing: 'ease-in'}).onfinish = () => { renderBeats(); renderBar(lastModel || model()); };
-    MW.toast('Beat deleted');
   };
   [del, sw].forEach(n => n.addEventListener('pointerdown', e => e.stopPropagation()));
   d.append(grip, tx, sw);
