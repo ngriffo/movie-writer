@@ -148,7 +148,7 @@ win.querySelector('[data-a=add]').onclick = () => picker(f => addFiles(f, view =
 win.querySelector('[data-a=board]').onclick = openBoard;
 dropTarget(win, () => view === 'scene' ? here() : undefined);
 win.addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if(f.length){ e.preventDefault(); addFiles(f, view === 'scene' ? here() : null); } });
-function toggle(on = win.hidden){ win.hidden = !on; if(on){ renderWin(); win.focus(); } }
+function toggle(on = win.hidden){ win.hidden = !on; if(on){ renderWin(); win.focus(); } window.dispatchEvent(new Event('mw-vision')); }
 function renderWin(){
   if(win.hidden) return;
   const seg = win.querySelector('.vz-seg'); seg.innerHTML = '';
@@ -249,5 +249,5 @@ mw.on('load', () => changed());
 mw.addMenuItem && mw.addMenuItem('View', 'Vision', () => toggle(), '⌥⌘V');
 mw.addMenuItem && mw.addMenuItem('View', 'Vision board', openBoard);
 document.addEventListener('keydown', e => { if(e.altKey && e.metaKey && e.code === 'KeyV'){ e.preventDefault(); toggle(); } });
-mw.vision = {toggle, open: openBoard, close: closeBoard, add: addFiles, tether, ids, pool, sceneFor};
+mw.vision = {get isOpen(){ return !win.hidden; }, toggle, open: openBoard, close: closeBoard, add: addFiles, tether, ids, pool, sceneFor};
 })();

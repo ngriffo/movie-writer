@@ -52,7 +52,7 @@
         <li>${k('⌘⇧S')} saves a draft snapshot. ${menu('Drafts: compare & restore')} shows what changed and lets you go back.</li>
         <li>${menu('Scene takes…')} keeps other versions of a scene. Try a take, then choose Use in script for the one you want.</li>
       </ul>
-      <p>All of these are in the ${menu('Tools')} menu and the command bar.</p>`,
+      <p>Find is in the ${menu('Edit')} menu. Notes, drafts and takes are in the ${menu('Tools')} menu. Search finds them all.</p>`,
       actions: [['Search commands', mw.ACTIONS.palette], ['Find & replace', () => mw.runCommand('Find & replace')], ['Drafts', () => mw.runCommand('Drafts: compare & restore')]]},
 
     {id: 'pages', title: 'Pages, PDF and Final Draft files', body: `

@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "colors-20261217i";
+const revision = "menus-float-20261217j";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
