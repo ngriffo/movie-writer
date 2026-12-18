@@ -277,7 +277,7 @@ function summary(){
 function changed(msg){ seed(); MW.scheduleSave(); MW.refreshNow(); updateLabels(); MW.emit('revisions'); if(dlg.classList.contains('open')) render(); if(msg) MW.toast(msg, 3200); }
 function start(name){
   const rs = st();
-  if(current()){ rs.on = true; changed('Marking ' + rs.current + ' revisions'); return; }
+  if(current()){ rs.on = true; changed(); MW.toast('Revisions on'); return; }
   name = name || nextName();
   rs.sets.push({name, date:today(), issued:false, base:snapshot(draftPages())});
   rs.current = name; rs.on = true;
@@ -285,7 +285,7 @@ function start(name){
 }
 function setMarking(on){
   if(on && !current()) return start();
-  st().on = !!on; changed(on ? 'Marking ' + st().current + ' revisions' : 'Revision marks paused');
+  st().on = !!on; changed(); MW.toast(on ? 'Revisions on' : 'Revisions off');
 }
 function issue(){
   const cur = current();
