@@ -129,7 +129,6 @@ function toggle(){
   MW.setMeta(target, {dual: on || undefined});
   MW.commit();
   MW.scheduleSave(); MW.refreshNow();
-  MW.toast(on ? 'Dual Dialogue' : 'Dual Dialogue off');
 }
 
 MW.addCommand('Dual Dialogue', toggle, '⌘D', 'Format');
