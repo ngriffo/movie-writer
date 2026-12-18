@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "mac-release-1.4.1-56";
+const revision = "insights-tab-cache-142";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",

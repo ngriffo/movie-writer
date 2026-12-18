@@ -11,7 +11,7 @@
   }
   narrow.addEventListener('change', placePageMode);
   placePageMode();
-  const views = [() => { MW.board.close(); MW.insights.close(); }, () => MW.board.open(undefined, false), () => MW.insights.open()];
+  const views = [() => { MW.board.close(); MW.insights.close(); }, () => MW.board.open(undefined, false), () => MW.insights.open(false)];
   tabs.forEach((tab, index) => {
     tab.onclick = () => { if(document.activeElement!==tab)tab.focus({preventScroll:true}); views[index](); };
     tab.onkeydown = event => {

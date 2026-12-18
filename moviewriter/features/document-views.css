@@ -24,10 +24,11 @@
 }
 #welcome-card .dismiss { position:absolute; right:10px; top:8px; width:30px; height:30px; font-size:21px; background:transparent; color:var(--muted); border:0; cursor:pointer; }
 @media screen {
-  body .ins-dash,body.paper .ins-dash { display:none; inset:88px 0 0; padding:0; z-index:2; background:var(--panel-solid); backdrop-filter:none; -webkit-backdrop-filter:none; }
+  body .ins-dash,body.paper .ins-dash { display:block; inset:88px 0 0; padding:0; z-index:2; background:var(--panel-solid); backdrop-filter:none; -webkit-backdrop-filter:none; }
   body .ins-dash.open { display:block; }
-  .ins-dash .ins-shell { border:0; border-radius:0; box-shadow:none; }
-  body.ins-dash-on :is(#main,.rail,.floating-tools,.dock) { visibility:hidden; }
+  .ins-dash .ins-shell { transform:none; transition:none; border:0; border-radius:0; box-shadow:none; }
+  body.ins-dash-on #main { opacity:0; pointer-events:none; }
+  body.ins-dash-on :is(.rail,.floating-tools,.dock) { visibility:hidden; }
   body.ins-dash-on .top { opacity:1; }
   @media(max-width:600px){
     body .ins-dash,body.paper .ins-dash { top:118px; }
