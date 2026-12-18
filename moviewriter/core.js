@@ -480,7 +480,9 @@ function runtimeLabel(seconds){
   return mins >= 60 ? Math.floor(mins/60) + 'h ' + (mins%60) + 'm' : mins + 'm';
 }
 const blockStats = new WeakMap();
+function refreshIfPending(){ if(refreshTimer !== null) refreshNow(); }
 function refreshNow(){
+  clearTimeout(refreshTimer); refreshTimer = null;
   const bl = blocks();
   // placeholders and scene numbers
   let sn = 0;
@@ -1792,7 +1794,7 @@ window.MW = {
   screenSeconds, runtimeLabel,
   get ed(){ return ed; }, get state(){ return state; }, TYPES, LABEL, UPPER, SCENE_RE, PX_PER_IN, PAGE_H,
   renderTitle, drawCover, pictureElement, blocks, isSceneHeading, mk, textOf, setText, setRich, runsOf, toggleFormat, syncAttrs, serialize, load, normalize, caret, setCaret, curBlock, getMeta, setMeta, setType,
-  commit, doUndo, doRedo, refresh, refreshNow, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
+  commit, doUndo, doRedo, refresh, refreshNow, refreshIfPending, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
   parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, jumpTo, keepInView,
   characters, locations, cleanChar, sceneRange, openModal, closeModals, closeMenus, ACTIONS, on, emit,
   addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, sceneTime, hueOf, colorOf, shuffleCastColors, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, saveWithSnapshot, boot,

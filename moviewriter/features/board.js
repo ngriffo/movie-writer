@@ -71,7 +71,15 @@ let scroller = null;             // current scrollable scene area
 let railScroller = null, canvas = null, world = null;
 let pending = null, drag = null; // pointer state
 let pendingRender = false, pendingFlip = null, flashBlock = null;
-let lastModel = null;
+let lastModel = null, cachedMode = '', dirty = true, warmTimer;
+let barKey = '', groupKeys = [], stripNodes = new Map();
+function prepareLater(){
+  dirty = true;
+  clearTimeout(warmTimer);
+  warmTimer = setTimeout(() => {
+    if(!open && dirty && MW.pageMetrics){ if(!root) build(); render(); }
+  }, 180);
+}
 const scrollMemo = {};
 
 /* ---------- model ---------- */
@@ -105,7 +113,7 @@ function model(){
 
 /* ---------- build shell ---------- */
 function build(){
-  root = el('div', 'board-root'); root.tabIndex = -1; root.id = 'board-panel'; root.setAttribute('role', 'tabpanel'); root.setAttribute('aria-labelledby', 'board-tab');
+  root = el('div', 'board-root'); root.tabIndex = -1; root.inert=true; root.id = 'board-panel'; root.setAttribute('role', 'tabpanel'); root.setAttribute('aria-labelledby', 'board-tab');
   bar = el('header', 'board-bar');
   const brand = el('div', 'board-brand');
   brand.append(el('span', 'board-kicker', 'Board'), el('span', 'board-name'));
@@ -150,29 +158,69 @@ function renderBar(m){
 }
 
 function renderStrip(m){
-  strip.innerHTML = '';
+  const next = new Map();
   strip.hidden = !m.scenes.length;
-  m.scenes.forEach(s => {
-    const seg = el('i', 'board-ss');
+  m.scenes.forEach((s,i) => {
+    let seg = stripNodes.get(s.b);
+    if(!seg){
+      seg = el('i','board-ss');
+      seg.onmouseenter = () => {
+        const scene = seg._scene;
+        showTip(seg.getBoundingClientRect(),'SC '+pad(scene.n)+' · '+scene.len+' pg'+(scene.g.label?' · '+scene.g.label:''),scene.h||'Untitled scene','below',scene.syn);
+      };
+      seg.onmouseleave = hideTip;
+      seg.onclick = () => reveal(s.b);
+    }
+    next.set(s.b,seg); seg._scene=s;
+    if(strip.children[i]!==seg) strip.insertBefore(seg,strip.children[i]||null);
+    const key = JSON.stringify([Math.round(s.px),s.tod,s.color,s.g.first===s && !!s.g.label]);
+    if(seg._key===key) return;
+    seg._key=key; seg.className='board-ss'; delete seg.dataset.tod;
     seg.style.flexGrow = Math.max(1, Math.round(s.px));
     if(s.tod) seg.dataset.tod = s.tod;
     if(s.color) seg.classList.add('board-c-' + s.color, 'board-has-c');
     if(s.g.first === s && s.g.label) seg.classList.add('board-ss-act');
-    seg.addEventListener('mouseenter', () => showTip(seg.getBoundingClientRect(), 'SC ' + pad(s.n) + ' · ' + s.len + ' pg' + (s.g.label ? ' · ' + s.g.label : ''), s.h || 'Untitled scene', 'below', s.syn));
-    seg.addEventListener('mouseleave', hideTip);
-    seg.addEventListener('click', () => reveal(s.b));
-    strip.appendChild(seg);
   });
+  for(const [block,node] of stripNodes) if(!next.has(block)) node.remove();
+  stripNodes=next;
 }
 
 /* ---------- render ---------- */
 function render(firsts){
-  if(!open) return;
+  if(!root)return;
+  dirty = false;
   pendingRender = false;
   if(scroller) scrollMemo[scroller.dataset.v] = scroller.scrollTop;
   closePop();
-  const m = lastModel = model();
-  renderBar(m); renderStrip(m);
+  const prev=lastModel, m=model();
+  lastModel=m;
+  const nextBar=JSON.stringify([MW.state.name,MW.pages,m.total,m.scenes.length,m.groups.filter(g=>g.label).length,mode,mode==='beats' && store().beats.length]);
+  if(nextBar!==barKey){renderBar(m);barKey=nextBar;}
+  renderStrip(m);
+  const keys=m.groups.map(g=>JSON.stringify([g.label,g.scenes.length,fmt8(g.px),Math.round(100*g.px/m.total)]));
+  const sameStructure=prev && cachedMode===mode && prev.scenes.length===m.scenes.length &&
+    prev.scenes.every((s,i)=>s.b===m.scenes[i].b && s.g.i===m.scenes[i].g.i);
+  if(sameStructure && scroller){
+    const lanes=scroller.querySelectorAll('.board-lane');
+    m.groups.forEach((g,i)=>{
+      lanes[i]._g=g;
+      const section=lanes[i].parentNode, header=section.querySelector('.board-act-head');
+      if(keys[i]!==groupKeys[i] || section.querySelector('.board-act-input')){
+        header?.remove();
+        if(g.label || m.groups.length>1)section.prepend(actHead(g,i,m,scroller.dataset.v));
+      }
+      for(const scene of g.scenes){
+        const old=itemOf.get(scene.b);
+        if(old._key!==cardKey(scene))old.replaceWith(item(scene,old.dataset.variant));
+      }
+    });
+    groupKeys=keys;
+    if(filter)applyFilter();
+    if(firsts)flipFrom(firsts);
+    return;
+  }
+  const reusable=cachedMode===mode ? itemOf : new Map();
+  cachedMode=mode; groupKeys=keys;
   body.innerHTML = ''; itemOf = new Map(); railScroller = null; canvas = null; world = null;
   if(mode === 'beats'){
     const split = el('div', 'board-split');
@@ -181,14 +229,14 @@ function render(firsts){
     const rh = el('div', 'board-rail-head');
     rh.append(el('span', 'board-kicker', 'Script'), el('span', 'board-rail-hint', 'Drop a beat between scenes to write it in'));
     scroller = railScroller = el('div', 'board-scroll board-v-compact'); scroller.dataset.v = 'compact';
-    renderLanes(scroller, m, 'compact');
+    renderLanes(scroller, m, 'compact', reusable);
     rail.append(rh, scroller);
     split.appendChild(rail);
     body.appendChild(split);
     renderBeats();
   } else {
     scroller = el('div', 'board-scroll board-v-' + mode); scroller.dataset.v = mode;
-    renderLanes(scroller, m, mode === 'cards' ? 'card' : 'row');
+    renderLanes(scroller, m, mode === 'cards' ? 'card' : 'row', reusable);
     body.appendChild(scroller);
   }
   scroller.scrollTop = scrollMemo[scroller.dataset.v] || 0;
@@ -197,7 +245,7 @@ function render(firsts){
   if(flashBlock){ const it = itemOf.get(flashBlock); flashBlock = null; if(it){ it.scrollIntoView({block: 'nearest'}); flash(it); } }
 }
 
-function renderLanes(sc, m, v){
+function renderLanes(sc, m, v, reusable){
   if(!m.scenes.length){
     const sec = el('section', 'board-act');
     const lane = el('div', 'board-lane');
@@ -212,7 +260,12 @@ function renderLanes(sc, m, v){
     const sec = el('section', 'board-act');
     const lane = el('div', 'board-lane'); lane._g = g;
     if(g.label || m.groups.length > 1) sec.appendChild(actHead(g, gi, m, v));
-    g.scenes.forEach((s, k) => lane.appendChild(item(s, v, k)));
+    for(const scene of g.scenes){
+      const old = reusable.get(scene.b);
+      const card = old && old._key===cardKey(scene) ? old : item(scene,v);
+      itemOf.set(scene.b,card);
+      lane.appendChild(card);
+    }
     if(v !== 'compact') lane.appendChild(addCard(lane));
     sec.appendChild(lane); sc.appendChild(sec);
   });
@@ -245,9 +298,12 @@ function actHead(g, gi, m, v){
   return h;
 }
 
-function item(s, v, k){
+function cardKey(s){
+  return JSON.stringify([s.h,s.n,s.i,s.len,s.page,s.color,s.tod,s.syn,s.g.first===s && !!s.g.label,s.chars,s.chars.slice(0,2).map(n=>MW.colorOf?.(n))]);
+}
+function item(s, v){
   const it = el('div', 'board-item board-' + v);
-  it._b = s.b; it._s = s;
+  it._b = s.b; it._s = s; it._key=cardKey(s); it.dataset.variant=v;
   if(s.tod) it.dataset.tod = s.tod;
   if(s.color) it.classList.add('board-c-' + s.color, 'board-has-c');
   it.style.setProperty('--i', Math.min(s.i, 40));
@@ -354,7 +410,7 @@ function colorPop(btn, s){
       s.color = c;
       const it = itemOf.get(s.b);
       if(it){ COLORS.forEach(k => it.classList.remove('board-c-' + k)); it.classList.toggle('board-has-c', !!c); if(c) it.classList.add('board-c-' + c); }
-      if(lastModel) renderStrip(lastModel), applyFilter();
+      render();
       closePop();
     };
     pop.appendChild(sw);
@@ -793,21 +849,20 @@ function setMode(m, rerender = true){
   seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
   if(open && rerender){ scroller = null; render(); root.focus({preventScroll: true}); }
 }
-function openBoard(m){
+function openBoard(m, focusBoard = true){
   MW.insights.close();
-  MW.refreshNow();
+  MW.refreshIfPending();
   if(!root) build();
   if(m && m !== mode) setMode(m, false);
-  if(open){ render(); root.focus({preventScroll: true}); return; }
+  if(open){ if(dirty || cachedMode!==mode)render(); if(focusBoard)root.focus({preventScroll:true}); return; }
   open = true;
   MW.closeModals && MW.closeModals();
   if(D.activeElement === MW.ed) MW.ed.blur();
   D.body.classList.add('board-open'); MW.emit('document-view', 'board');
-  root.classList.add('open', 'board-entering');
-  clearTimeout(openBoard.t); openBoard.t = setTimeout(() => root && root.classList.remove('board-entering'), 1100);
-  scroller = null;
-  render();
-  root.focus({preventScroll: true});
+  root.inert=false; root.classList.add('open');
+  if(dirty || cachedMode!==mode)render();
+  root.querySelector('.board-cur')?.classList.remove('board-cur');
+  if(focusBoard)root.focus({preventScroll: true});
   const cur = MW.curBlock && MW.curBlock();
   if(cur){ let s = cur; while(s && !MW.isSceneHeading(s)) s = s.previousElementSibling; const it = s && itemOf.get(s); if(it){ it.classList.add('board-cur'); it.scrollIntoView({block: 'center'}); } }
 }
@@ -816,7 +871,7 @@ function closeBoard(){
   cancelDrag(); closePop(); hideTip();
   if(isEditable(D.activeElement) && root.contains(D.activeElement)) D.activeElement.blur();
   open = false;
-  root.classList.remove('open', 'board-entering');
+  root.inert=true; root.classList.remove('open');
   D.body.classList.remove('board-open'); MW.emit('document-view', 'script');
 }
 function toggleBoard(){ open ? closeBoard() : openBoard(); }
@@ -856,14 +911,19 @@ window.addEventListener('keydown', e => {
 D.addEventListener('pointerdown', e => { if(pop && !pop.contains(e.target)) closePop(); }, true);
 
 /* ---------- core hooks ---------- */
+MW.on('change', () => { if(!open)prepareLater(); });
 MW.on('refresh', () => {
   decorateScenesPanel();
-  if(!open) return;
+  if(!open){prepareLater();return;}
   if(drag || editingField()){ pendingRender = true; return; }
   const f = pendingFlip; pendingFlip = null;
   render(f || undefined);
 });
-MW.on('load', () => { if(open){ scrollMemo.cards = scrollMemo.outline = scrollMemo.compact = 0; scroller = null; closeBoard(); } });
+MW.on('load', () => {
+  if(open)closeBoard();
+  lastModel=null; cachedMode=''; barKey=''; scrollMemo.cards=scrollMemo.outline=scrollMemo.compact=0;
+  scroller=null; prepareLater();
+});
 
 // scene-panel synopsis tooltip
 function decorateScenesPanel(){
