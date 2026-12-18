@@ -1450,7 +1450,15 @@ function toastTone(t){
   while(el && el !== document.documentElement){ const c = getComputedStyle(el).backgroundColor.match(/[\d.]+/g); if(c && (c[3] === undefined || +c[3] > .5)){ lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255; break; } el = el.parentElement; }
   t.classList.toggle('on-dark', lum < .5);
 }
-function toast(msg, ms=1300){ const t = $('#toast'); t.textContent = msg; toastTone(t); t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms); }
+function toast(msg, ms=1300){
+  const t = $('#toast');
+  toast.animation?.cancel();
+  t.textContent = msg;
+  toastTone(t);
+  toast.animation = t.animate([{opacity:1}, {opacity:0}], {
+    duration: ms, easing: 'linear', fill: 'backwards'
+  });
+}
 
 const appearanceIds=['light','dark','mixed'];
 function appearanceMode(){
