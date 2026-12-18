@@ -482,9 +482,9 @@ function openSnap(){
   setTimeout(() => { snapName.focus(); snapName.select(); }, 30);
 }
 function saveSnapFromModal(){
-  const s = takeSnapshot(snapName.value.trim());
+  takeSnapshot(snapName.value.trim());
   snapModal.classList.remove('open'); ed().focus();
-  MW.toast('Snapshot saved: ' + s.name);
+  MW.toast('Version saved');
 }
 snapModal.addEventListener('mousedown', e => { if(e.target === snapModal) snapModal.classList.remove('open'); });
 snapModal.addEventListener('click', e => {
@@ -675,7 +675,7 @@ dm.addEventListener('click', e => {
   const btn = e.target.closest('[data-d]'); const item = e.target.closest('.room-dl-item');
   const d = btn && btn.dataset.d;
   if(d === 'close'){ dm.classList.remove('open'); return; }
-  if(d === 'snap'){ takeSnapshot(); dSel = room().snapshots[room().snapshots.length - 1].id; renderDraftList(); renderCompare(); MW.toast('Snapshot saved'); return; }
+  if(d === 'snap'){ takeSnapshot(); dSel = room().snapshots[room().snapshots.length - 1].id; renderDraftList(); renderCompare(); MW.toast('Version saved'); return; }
   if(item && (d === 'restore' || d === 'del')){
     if(armed !== btn){ disarm(); armed = btn; btn.classList.add('armed'); $('span', btn).textContent = d === 'restore' ? 'Confirm' : 'Really?'; clearTimeout(armTimer); armTimer = setTimeout(disarm, 3200); return; }
     disarm();

@@ -189,7 +189,7 @@ function saveWithSnapshot(){
       kept = true;
     }
   } catch {}
-  toast(kept ? 'Saved. A copy of this version is in Drafts.' : 'Saved.', 2600);
+  toast(kept ? 'Version saved' : 'Saved.');
 }
 function snapshot(){
   const c = caret();
@@ -1479,6 +1479,7 @@ function chooseAppearance(mode){
   if(!appearanceIds.includes(mode)) return;
   MW.workspace.set({deskColor:mode==='mixed'?'black':'auto',paperColor:mode==='mixed'?'white':'auto',inkColor:'auto'});
   setOpt('paper',mode==='light');
+  toast({light:'Light',dark:'Dark',mixed:'Black Desk'}[mode]);
 }
 $('#appearanceChoice').addEventListener('change',e=>chooseAppearance(e.target.value));
 /* one click cycles Light → Dark → Black Desk; no list */
@@ -1505,6 +1506,11 @@ function setOpt(k, v){
   });
   native({type:'viewStates',values:{writingPages:!!state.opts.writingPages,paper:!!state.opts.paper,focus:!!state.opts.focus,liquid:!state.opts.frosted,frosted:!!state.opts.frosted,dim:!!state.opts.dim,typewriter:!!state.opts.typewriter,numbers:!!state.opts.numbers}});
   native({type:'theme', paper: !!state.opts.paper}); native({type:'glass', style: state.opts.frosted ? 'frosted' : 'liquid'}); emit('opts', state.opts);
+  if(changed && k === 'writingPages') toast(v ? 'Page View' : 'Continuous');
+  if(changed && k === 'dim') toast(v ? 'Spotlight' : 'Spotlight off');
+  if(changed && k === 'numbers') toast(v ? 'Scene numbers on' : 'Scene numbers off');
+  if(changed && k === 'sceneColors') toast(v ? 'Scene colors on' : 'Scene colors off');
+  if(changed && k === 'characterColors') toast(v ? 'Character colors on' : 'Character colors off');
   if(changed && k === 'focus') toast(v ? 'Focus' : 'Focus off');
   if(changed && k === 'frosted') toast(v ? 'Frosted glass' : 'Liquid Glass');
   setTimeout(refreshNow, 480);
@@ -1678,6 +1684,7 @@ function zoomWritingPage(command){
   else if(command==='fit' || deskSteps.includes(+command)) deskChoice=String(command);
   else return;
   deskAuto=false;localStorage.setItem(deskZoomKey,deskChoice);fitDesk();
+  toast(deskChoice==='fit' ? 'Fit to window' : Math.round(deskScale*100)+'%');
   const next=extent.getBoundingClientRect();
   main.scrollLeft+=next.left+anchorX*deskScale-x; main.scrollTop+=next.top+anchorY*deskScale-y;
 }

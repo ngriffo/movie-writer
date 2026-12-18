@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "instant-toast-fade-147";
+const revision = "mode-feedback-148";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
