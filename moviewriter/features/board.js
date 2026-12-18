@@ -857,14 +857,20 @@ function openBoard(m, focusBoard = true){
   if(open){ if(dirty || cachedMode!==mode)render(); if(focusBoard)root.focus({preventScroll:true}); return; }
   open = true;
   MW.closeModals && MW.closeModals();
-  if(D.activeElement === MW.ed) MW.ed.blur();
+  if(dirty || cachedMode!==mode)render();
+  const previous = root.querySelector('.board-cur');
+  let scene = MW.curBlock();
+  while(scene && !MW.isSceneHeading(scene)) scene = scene.previousElementSibling;
+  const current = itemOf.get(scene);
+  // Center the card while the cached layout is still valid.
+  if(current && current!==previous)current.scrollIntoView({block:'center'});
+  if(previous!==current){
+    previous?.classList.remove('board-cur');
+    current?.classList.add('board-cur');
+  }
   D.body.classList.add('board-open'); MW.emit('document-view', 'board');
   root.inert=false; root.classList.add('open');
-  if(dirty || cachedMode!==mode)render();
-  root.querySelector('.board-cur')?.classList.remove('board-cur');
   if(focusBoard)root.focus({preventScroll: true});
-  const cur = MW.curBlock && MW.curBlock();
-  if(cur){ let s = cur; while(s && !MW.isSceneHeading(s)) s = s.previousElementSibling; const it = s && itemOf.get(s); if(it){ it.classList.add('board-cur'); it.scrollIntoView({block: 'center'}); } }
 }
 function closeBoard(){
   if(!open) return;
