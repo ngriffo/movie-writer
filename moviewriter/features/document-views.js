@@ -13,21 +13,35 @@
   placePageMode();
   const views = [() => { MW.board.close(); MW.insights.close(); }, () => MW.board.open(undefined, false), () => MW.insights.open(false)];
   tabs.forEach((tab, index) => {
-    tab.onclick = () => { if(document.activeElement!==tab)tab.focus({preventScroll:true}); views[index](); };
+    tab.onclick = views[index];
     tab.onkeydown = event => {
       if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
       event.preventDefault();
       const next = (index + (event.key === 'ArrowLeft' ? -1 : 1) + tabs.length) % tabs.length;
-      tabs[event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : next].click();
+      const target = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : next];
+      target.focus({preventScroll:true});
+      target.click();
     };
   });
+  let focusFrame;
   MW.on('document-view', view => {
     tabs.forEach(tab => {
       const active = tab.id === view + '-tab';
       tab.setAttribute('aria-selected', String(active));
-      tab.tabIndex = active ? 0 : -1;
     });
-    document.getElementById('main').inert = view !== 'script';
+    const main = document.getElementById('main');
+    if(main.inert !== (view !== 'script')) main.inert = view !== 'script';
+    // Chrome forces a synchronous layout when changing the focused tab's tabIndex.
+    // Coalesce intermediate views and let the new panel paint first.
+    cancelAnimationFrame(focusFrame);
+    focusFrame = requestAnimationFrame(() => {
+      focusFrame = requestAnimationFrame(() => {
+        for(const tab of tabs){
+          const index = tab.getAttribute('aria-selected') === 'true' ? 0 : -1;
+          if(tab.tabIndex !== index) tab.tabIndex = index;
+        }
+      });
+    });
   });
   MW.on('load', () => {
     credit.hidden = MW.lib()[MW.state.id]?.source !== movieWriterDemo.source;

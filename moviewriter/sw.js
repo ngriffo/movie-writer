@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "editor-input-143";
+const revision = "web-tab-focus-144";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
