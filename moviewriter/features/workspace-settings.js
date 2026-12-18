@@ -305,11 +305,11 @@
     if(v===null||v===''){b.removeProperty('--chrome-alpha');b.removeProperty('--panel');
       glass.value=Math.round(parseFloat(getComputedStyle(document.body).getPropertyValue('--chrome-alpha'))*100)||78;glassOut.textContent='Default';}
     else{b.setProperty('--chrome-alpha',String(v/100));b.setProperty('--panel','color-mix(in srgb, var(--panel-solid) '+(+v)+'%, transparent)');glass.value=v;glassOut.textContent=v+'%';}
-    const off=load(EDGE_KEY)==='off';document.body.classList.toggle('no-glass-edge',off);edge.checked=!off;
+    const off=load(EDGE_KEY)!=='on';document.body.classList.toggle('no-glass-edge',off);edge.checked=!off;
   }
   glass.oninput=()=>{store(GLASS_KEY,glass.value);applyGlass();};
   $('.ws-glass-reset').onclick=()=>{store(GLASS_KEY,null);applyGlass();};
-  edge.onchange=()=>{store(EDGE_KEY,edge.checked?null:'off');applyGlass();};
+  edge.onchange=()=>{store(EDGE_KEY,edge.checked?'on':null);applyGlass();};
   applyGlass();mw.on&&mw.on('opts',applyGlass);
   mw.workspaceSettings={open};
   mw.addCommand('Workspace settings',open,'','View');
