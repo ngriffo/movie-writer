@@ -62,7 +62,7 @@ async function addFiles(files, tetherTo){
   for(const f of imgs){ try { const id = await store(f); p.push(id); added.push(id); } catch(e){ console.warn('[vision]', e); } }
   setPool(p);
   if(tetherTo) setIds(tetherTo, ids(tetherTo).concat(added));
-  changed(); mw.toast && mw.toast(added.length === 1 ? 'Image added' : added.length + ' images added');
+  changed();
 }
 function tether(id, b){ const from = sceneFor(id); if(from === b) return; if(from) setIds(from, ids(from).filter(x => x !== id)); if(b) setIds(b, ids(b).concat(id)); changed(); }
 function removeImg(id){ const from = sceneFor(id); if(from) setIds(from, ids(from).filter(x => x !== id)); setPool(pool().filter(x => x !== id)); changed(); }

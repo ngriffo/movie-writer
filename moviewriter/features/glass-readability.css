@@ -92,3 +92,7 @@
 @media screen and (prefers-reduced-transparency:reduce), screen and (prefers-contrast:more) {
   body[data-desk-color="black"]:not(.paper) {--chrome-alpha:1}
 }
+
+/* Workspace › Glass outlines off: no hairline edge on glass panels */
+body.no-glass-edge{--chrome-edge:transparent;--chrome-line:transparent}
+body.no-glass-edge :is(.glass,#workspace-settings,.room-pop,.room-gp,.room-find){border-color:transparent!important}
