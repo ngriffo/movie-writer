@@ -21,6 +21,7 @@
   --day:#ffb547;
   --night:#6c9dff;
   --dusk:#c58bff;
+  --dawn:#ff8f7a;
   --page:#0f1115;
   --page-ink:#e7e4dc;
   --page-edge:rgba(255,255,255,.06);
@@ -112,7 +113,7 @@ body.paper .glass{box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 18px 40px -22p
 .scene-item{--tod:var(--faint);position:relative;display:grid;grid-template-columns:30px 1fr;gap:2px 8px;padding:8px 10px 9px 8px;border-radius:10px;cursor:pointer}
 .scene-item[data-tod=day]{--tod:var(--day)}
 .scene-item[data-tod=night]{--tod:var(--night)}
-.scene-item[data-tod=dusk]{--tod:var(--dusk)}
+.scene-item[data-tod=dusk]{--tod:var(--dusk)}.scene-item[data-tod=dawn]{--tod:var(--dawn)}
 .scene-item:hover{background:var(--hover)}
 .scene-item.cur{background:var(--hover);box-shadow:inset 0 0 0 1px var(--hair2)}
 .scene-item.cur::before{content:"";position:absolute;left:-8px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--accent);box-shadow:var(--accent-glow)}
@@ -254,7 +255,7 @@ body.paper .modal-bg{background:rgba(180,186,196,.45)}
 .pal-item .lbl.mono{font:500 12px var(--sans);letter-spacing:.04em;text-transform:uppercase;font-variation-settings:'wdth' 88}
 .pal-item .lbl b{color:var(--accent);font-weight:inherit}
 .pal-item .dot{width:6px;height:6px;border-radius:50%;background:var(--faint);flex:none}
-.pal-item .dot.day{background:var(--day)}.pal-item .dot.night{background:var(--night)}.pal-item .dot.dusk{background:var(--dusk)}
+.pal-item .dot.day{background:var(--day)}.pal-item .dot.night{background:var(--night)}.pal-item .dot.dusk{background:var(--dusk)}.pal-item .dot.dawn{background:var(--dawn)}
 .pal-item.on{background:var(--accent-soft);box-shadow:inset 2px 0 0 var(--accent)}
 .pal-item .chk{color:var(--accent);font:500 10px var(--mono);letter-spacing:.14em}
 .pal-empty{padding:26px;text-align:center;color:var(--faint)}
@@ -435,6 +436,7 @@ body.writing-pages #editor{position:relative}
 @media screen{
   .script-scene-colors #editor [data-t=scene][data-scene-time=day]{--scene-color:var(--day)}
   .script-scene-colors #editor [data-t=scene][data-scene-time=dusk]{--scene-color:var(--dusk)}
+  .script-scene-colors #editor [data-t=scene][data-scene-time=dawn]{--scene-color:var(--dawn)}
   .script-scene-colors #editor [data-t=scene][data-scene-time=night]{--scene-color:var(--night)}
   .script-scene-colors #editor [data-t=scene]{color:color-mix(in srgb,var(--scene-color,var(--page-ink)) 48%,var(--page-ink))}
   .script-character-colors #editor [data-t=character]{color:color-mix(in srgb,var(--speaker-color,var(--page-ink)) 48%,var(--page-ink))}
@@ -445,3 +447,15 @@ body.picture-resizing,body.picture-resizing *{cursor:nwse-resize!important;user-
 /* sidebar tabs size to their words so "Breakdown" isn't cut off */
 .seg.tabs button{flex:1 1 auto;padding-inline:3px;letter-spacing:.12em}
 #palIn:focus,#palIn:focus-visible{outline:none;box-shadow:none}
+
+.char-item .av{cursor:pointer}
+.cast-pick{position:fixed;z-index:1000;width:216px;padding:10px;border-radius:12px;background:var(--panel-solid);color:var(--text);box-shadow:0 14px 40px rgba(0,0,0,.3),0 0 0 1px var(--hair)}
+.cast-pick-h{font:500 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;margin:0 2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cast-pick-g{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.cast-pick-g button{aspect-ratio:1;border:0;margin:0;padding:0;border-radius:50%;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.cast-pick-g button.on{box-shadow:0 0 0 2px var(--panel-solid),0 0 0 3.5px var(--text)}
+.cast-pick-f{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--hair);font:400 8.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.cast-pick-own{display:flex;align-items:center;gap:6px;cursor:pointer}
+.cast-pick-own input{width:18px;height:18px;padding:0;border:0;background:none;cursor:pointer}
+.cast-pick-r{margin:0;padding:0;border:0;background:none;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--faint);cursor:pointer}
+.cast-pick-r:hover,.cast-pick-own:hover{color:var(--text)}

@@ -38,7 +38,8 @@ function todOf(h){
   if(MW.todOf) return MW.todOf(h);
   const tail = h.split(/\s+[-–—]\s+/).slice(1).join(' ');
   if(/NIGHT|EVENING|MIDNIGHT/.test(tail)) return 'night';
-  if(/DUSK|DAWN|SUNSET|SUNRISE|MAGIC HOUR|TWILIGHT/.test(tail)) return 'dusk';
+  if(/DAWN|SUNRISE|DAYBREAK|FIRST LIGHT/.test(tail)) return 'dawn';
+  if(/DUSK|SUNSET|MAGIC HOUR|TWILIGHT/.test(tail)) return 'dusk';
   if(/DAY|MORNING|AFTERNOON|NOON/.test(tail)) return 'day';
   return '';
 }
@@ -278,7 +279,7 @@ function item(s, v, k){
 
 function chips(names, max){
   const w = el('span', 'board-chips');
-  names.slice(0, max).forEach(n => { const c = el('span', 'board-chip'); c.appendChild(el('span', '', n)); c.style.setProperty('--h', hue(n)); c.title=n;c.onclick=e=>{e.stopPropagation();MW.insights.character(n);};w.appendChild(c); });
+  names.slice(0, max).forEach(n => { const c = el('span', 'board-chip'); c.appendChild(el('span', '', n)); c.style.setProperty('--h', hue(n)); if(MW.colorOf) c.style.setProperty('--cc', MW.colorOf(n)); c.title=n;c.onclick=e=>{e.stopPropagation();MW.insights.character(n);};w.appendChild(c); });
   if(names.length > max){ const more = el('span', 'board-chip board-more', '+' + (names.length - max)); more.dataset.tip = names.slice(max).join(', '); w.appendChild(more); }
   return w;
 }

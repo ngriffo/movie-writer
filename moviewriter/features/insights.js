@@ -172,7 +172,7 @@
     const realScenes = scenes.filter(s => !s.opening);
     const avg = realScenes.length ? realScenes.reduce((a, s) => a + s.len, 0) / realScenes.length : 0;
     const totAct = scenes.reduce((a, s) => a + s.act, 0);
-    const todLen = {day: 0, night: 0, dusk: 0, '': 0};
+    const todLen = {dawn: 0, day: 0, dusk: 0, night: 0, '': 0};
     realScenes.forEach(s => { todLen[s.tod || ''] += s.len; });
     return {
       total, unit, scenes, realScenes, cast, speeches: speeches.filter(s => s.words > 0).sort((a, b) => b.words - a.words).slice(0, 8),
@@ -785,7 +785,7 @@
     const pages = MW.pages || Math.max(1, Math.ceil(D.total));
     const speakRoles = D.cast.length;
     const dlgPct = D.totalDlg + D.totAct ? Math.round(D.totalDlg / (D.totalDlg + D.totAct) * 100) : 0;
-    const tl = D.todLen, tt = (tl.day + tl.night + tl.dusk + tl['']) || 1;
+    const tl = D.todLen, tt = (tl.dawn + tl.day + tl.night + tl.dusk + tl['']) || 1;
     if(!D.scenes.length || !dashBlocks.some(b => textOf(b).trim())){
       root.innerHTML = head(name, pages) + '<div class="ins-empty"><b>No signal yet</b><span>Write a few scene headings and some dialogue, then open Insights again.</span></div>';
       return;
@@ -799,8 +799,8 @@
         ${kpi('Speaking roles', speakRoles, D.cast[0] ? 'lead ' + D.cast[0].name + ' ' + Math.round(D.cast[0].share * 100) + '%' : '')}
         ${kpi('Dialogue', dlgPct + '%', 'of words · action ' + (100 - dlgPct) + '%')}
         <div class="ins-kpi ins-todk"><label>Day / night</label>
-          <div class="ins-todbar">${['day', 'dusk', 'night', ''].map(k => tl[k] ? `<i data-report="time" data-value="${k}" class="ins-tod-${k || 'unk'}" style="flex:${tl[k]}" data-tip="${todLabel(k)}\n${fmtP(tl[k])} · ${Math.round(tl[k] / tt * 100)}% of scene time"></i>` : '').join('')}</div>
-          <small>${['day', 'dusk', 'night', ''].filter(k => tl[k] > 0).map(k => `<button class="ins-link" data-report="time" data-value="${k}">${k || 'Unspecified'} ${Math.round(tl[k] / tt * 100)}%</button>`).join('') || 'No scenes'}</small></div>
+          <div class="ins-todbar">${['dawn', 'day', 'dusk', 'night', ''].map(k => tl[k] ? `<i data-report="time" data-value="${k}" class="ins-tod-${k || 'unk'}" style="flex:${tl[k]}" data-tip="${todLabel(k)}\n${fmtP(tl[k])} · ${Math.round(tl[k] / tt * 100)}% of scene time"></i>` : '').join('')}</div>
+          <small>${['dawn', 'day', 'dusk', 'night', ''].filter(k => tl[k] > 0).map(k => `<button class="ins-link" data-report="time" data-value="${k}">${k || 'Unspecified'} ${Math.round(tl[k] / tt * 100)}%</button>`).join('') || 'No scenes'}</small></div>
       </section>
       <details class="ins-card ins-wide runtime-details"><summary>Scene timing breakdown</summary>
         <p>Page-count baseline: ${MW.runtimeLabel(pages * 60)} at one minute per page. Dialogue assumes 150 spoken words per minute plus half a second per dialogue block. Untimed action or shot paragraphs get 2–5 seconds each. Explicit holds use their stated duration. These are planning estimates.</p>
@@ -808,7 +808,7 @@
         ${[...D.scenes].sort((a,b)=>b.seconds-a.seconds).map(s=>`<tr><td><button data-bi="${s.i}">${s.opening ? 'Opening' : s.n + ' ·'} ${escH(s.head)}</button></td><td>${fmtT(s.dialogueSeconds)}</td><td>${fmtT(s.seconds-s.dialogueSeconds)}</td><td>${fmtT(s.seconds)}</td></tr>`).join('')}
         </tbody></table></details>
       <section class="ins-card ins-wide"><header><label>01</label><h3>Scene timeline</h3><span class="ins-sub">bar width = page length · height = relative length · color = time of day</span>
-        <span class="spacer"></span><span class="ins-legend"><i class="ins-tod-day"></i>Day<i class="ins-tod-dusk"></i>Dusk<i class="ins-tod-night"></i>Night<i class="ins-tod-unk"></i>Unspecified</span></header>
+        <span class="spacer"></span><span class="ins-legend"><i class="ins-tod-dawn"></i>Dawn<i class="ins-tod-day"></i>Day<i class="ins-tod-dusk"></i>Dusk<i class="ins-tod-night"></i>Night<i class="ins-tod-unk"></i>Unspecified</span></header>
         <div class="ins-chart" data-c="timeline"></div>
         <div class="ins-marks">${D.marks.map(m => m.scene ? `<button class="ins-mark" data-bi="${m.scene.i}" data-tip="${escH(m.label)} · ${Math.round(m.f * 100)}%\n${escH(m.scene.head)}\nScene ${m.scene.n} · p${(m.p).toFixed(1)}">
             <span class="ins-mk-f">${Math.round(m.f * 100)}%</span><span class="ins-mk-l">${m.label}</span><b title="${escH(m.scene.head)}">${escH(short(m.scene.head, 46))}</b><em>Scene ${m.scene.opening ? '–' : m.scene.n} · p ${m.scene.pg || Math.floor(m.p) + 1}</em></button>` : '').join('')}</div>
@@ -866,7 +866,7 @@
     return '<table><thead><tr><th>Scene</th><th>Page</th><th>Length</th><th>Location</th><th>Time of day</th></tr></thead><tbody>'+scenes.map(s=>'<tr><td>'+sceneButton(s)+'</td><td>'+ (s.pg||Math.floor(s.p0)+1)+'</td><td>'+pageText(s.len)+'</td><td>'+(s.opening?'—':reportButton('location',siteFor(s).name,siteFor(s).name))+'</td><td>'+reportButton('time',s.tod,todLabel(s.tod))+'</td></tr>').join('')+'</tbody></table>';
   }
   function splitText(list){
-    return ['day','dusk','night',''].map(k=>{const matches=list.filter(s=>s.tod===k);return matches.length?todLabel(k)+' '+matches.length+' ('+pageText(matches.reduce((n,s)=>n+s.len,0))+')':'';}).filter(Boolean).join(' · ');
+    return ['dawn','day','dusk','night',''].map(k=>{const matches=list.filter(s=>s.tod===k);return matches.length?todLabel(k)+' '+matches.length+' ('+pageText(matches.reduce((n,s)=>n+s.len,0))+')':'';}).filter(Boolean).join(' · ');
   }
   const ordinal=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
   function characterPage(D,c){
