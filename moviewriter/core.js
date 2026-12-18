@@ -122,9 +122,9 @@ function load(arr){
   ed.appendChild(frag);
   refreshNow();
 }
-function normalize(){
+function normalize(editedBlock){
   // keep the editor a flat list of .b divs
-  [...ed.childNodes].forEach(n => {
+  (editedBlock ? [editedBlock] : [...ed.childNodes]).forEach(n => {
     if(n.nodeType === 3){
       if(!n.textContent.trim()){ n.remove(); return; }
       const d = mk('action', ''); d.textContent = n.textContent; n.replaceWith(d);
@@ -165,7 +165,15 @@ function setCaret(b, off){
   r.selectNodeContents(b); r.collapse(off === 0); applyRange(r);
 }
 function applyRange(r){ const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
-function curBlock(){ const c = caret(); return c && c.b; }
+function curBlock(){
+  const selection = getSelection();
+  if(!selection.rangeCount)return null;
+  const range = selection.getRangeAt(0);
+  const node = range.startContainer;
+  if(node === ed)return ed.children[Math.min(range.startOffset, ed.children.length-1)] || null;
+  const block = (node.nodeType === 1 ? node : node.parentElement)?.closest('.b');
+  return block?.parentNode === ed ? block : null;
+}
 
 /* ---------- undo ---------- */
 let undo = [], redo = [], snapTimer = null;
@@ -302,8 +310,15 @@ ed.addEventListener('beforeinput', e => {
   if(e.inputType && e.inputType.startsWith('format')) e.preventDefault();
 });
 
-ed.addEventListener('input', () => {
-  normalize();
+let typingBlock = null;
+ed.addEventListener('beforeinput', event => {
+  typingBlock = event.inputType === 'insertText' && getSelection().isCollapsed ? curBlock() : null;
+});
+ed.addEventListener('input', event => {
+  // Ordinary insertions only affect the current paragraph. Structural edits need the full pass.
+  const local = event.inputType === 'insertText' && typingBlock?.parentNode === ed && typingBlock === curBlock();
+  normalize(local ? typingBlock : null);
+  typingBlock = null;
   const c = caret();
   if(c && c.b.dataset.t === 'action' && SCENE_RE.test(textOf(c.b))) setType(c.b, 'scene');
   clearTimeout(snapTimer); snapTimer = setTimeout(commit, 600);
@@ -602,6 +617,7 @@ function refreshNow(){
   $('#stRun').textContent = runtimeLabel(seconds);
   fitDesk();
   $('#ftPages').textContent = page;
+  activePageMap = null;
   updateActive();
   emit('refresh', {blocks: bl, pageOf, pages: page});
 }
@@ -713,11 +729,14 @@ function keepInView(b){
   if(r.bottom > mr.bottom - 60) m.scrollTop += r.bottom - mr.bottom + 120;
   else if(r.top < mr.top + 20) m.scrollTop += r.top - mr.top - 60;
 }
-let lastActive = null;
+let lastActive = null, lastType = null, activePageMap = null;
 function updateActive(){
   const b = curBlock();
   if(lastActive && lastActive !== b) lastActive.classList.remove('active');
   if(!b) return;
+  if(b === lastActive && lastType === b.dataset.t && activePageMap === refreshNow.pageOf && b.classList.contains('active'))return;
+  lastType = b.dataset.t;
+  activePageMap = refreshNow.pageOf;
   b.classList.add('active'); lastActive = b;
   const t = b.dataset.t;
   document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.t === t)); $('#ftType').textContent = LABEL[t];

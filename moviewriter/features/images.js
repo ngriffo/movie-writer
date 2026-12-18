@@ -149,10 +149,10 @@ function place(img){
   handle.style.left=(r.right-7)+'px';handle.style.top=(r.bottom-7)+'px';handle.hidden=false;hoverImg=img;
 }
 mw.ed.addEventListener('mouseover',e=>{if(drag)return;const img=e.target.closest?.('.b > img');if(img && memberships.get(img.parentElement)){clearTimeout(hideTimer);place(img);}});
-mw.ed.addEventListener('mouseout',e=>{if(drag || !e.target.closest?.('.b > img'))return;hideTimer=setTimeout(()=>{if(!drag)handle.hidden=true;},400);});
+mw.ed.addEventListener('mouseout',e=>{if(drag || !e.target.closest?.('.b > img'))return;hideTimer=setTimeout(()=>{if(!drag && !handle.hidden)handle.hidden=true;},400);});
 handle.addEventListener('mouseenter',()=>clearTimeout(hideTimer));
 handle.addEventListener('mouseleave',()=>{if(!drag)hideTimer=setTimeout(()=>{handle.hidden=true;},400);});
-document.addEventListener('scroll',()=>{if(!drag)handle.hidden=true;},true);
+document.addEventListener('scroll',()=>{if(!drag && !handle.hidden)handle.hidden=true;},true);
 handle.addEventListener('pointerdown',e=>{
   if(!hoverImg?.isConnected)return;
   const b=hoverImg.parentElement,m=memberships.get(b);if(!m)return;
