@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "scene-flash-20261217g";
+const revision = "vision-20261217h";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
@@ -43,6 +43,8 @@ const assets = [
   "/features/title-designer.js",
   "/features/toolbar-customize.css",
   "/features/toolbar-customize.js",
+  "/features/vision.css",
+  "/features/vision.js",
   "/features/workspace-panels.js",
   "/features/workspace-settings.css",
   "/features/workspace-settings.js",
