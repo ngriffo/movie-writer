@@ -14,7 +14,7 @@ final class WorkspacePanels:NSObject, NSWindowDelegate, NSTableViewDataSource, N
     private var frameNotificationPending=false
 
     private let table=NSTableView(), search=NSSearchField()
-    private let goal=NSButton(), read=NSButton()
+    private let read=NSButton()
     private let scenesTitle=NSTextField(labelWithString:""),toolsTitle=NSTextField(labelWithString:"")
     init(_ owner:AppDelegate){
         self.owner=owner;super.init()
@@ -139,10 +139,10 @@ final class WorkspacePanels:NSObject, NSWindowDelegate, NSTableViewDataSource, N
             let scroll=NSScrollView();scroll.hasVerticalScroller=true;scroll.autohidesScrollers=true
             scroll.documentView=table;spacer=scroll
         }else{
-            let controls=[("goal","Daily Progress","chart.bar"),("note","Margin Note","note.text.badge.plus"),("proof","Page Proof","doc.text.magnifyingglass"),("read","Table Read","speaker.wave.2")]
+            let controls=[("note","Margin Note","note.text.badge.plus"),("proof","Page Proof","doc.text.magnifyingglass"),("read","Table Read","speaker.wave.2")]
             let stack=NSStackView();stack.orientation = .vertical;stack.alignment = .leading;stack.spacing=6
             for (key,label,symbol) in controls{
-                let button=key=="goal" ? goal:key=="read" ? read:NSButton()
+                let button=key=="read" ? read:NSButton()
                 button.identifier=NSUserInterfaceItemIdentifier(key);button.target=self;button.action=#selector(tool(_:))
                 button.title=label;button.bezelStyle = .rounded;button.image=NSImage(systemSymbolName:symbol,accessibilityDescription:nil)
                 button.imagePosition = .imageLeading;button.alignment = .left;button.setAccessibilityLabel(label)
@@ -186,8 +186,6 @@ final class WorkspacePanels:NSObject, NSWindowDelegate, NSTableViewDataSource, N
             sceneRows=rows;selected=message["current"] as? String ?? "";filter()
         }
         if windows["tools"] != nil {
-            let progress=message["progress"] as? String ?? ""
-            goal.title=progress.isEmpty ? "Daily Progress":"Progress · "+progress
             read.title=message["reading"] as? Bool == true ? "Stop Table Read":"Table Read"
         }
     }
