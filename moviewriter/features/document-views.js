@@ -11,9 +11,9 @@
   }
   narrow.addEventListener('change', placePageMode);
   placePageMode();
-  const views = [() => { MW.board.close(); MW.insights.close(); }, () => MW.board.open(), () => MW.insights.open()];
+  const views = [() => { MW.board.close(); MW.insights.close(); }, () => MW.board.open(undefined, false), () => MW.insights.open()];
   tabs.forEach((tab, index) => {
-    tab.onclick = () => { views[index](); tab.focus(); };
+    tab.onclick = () => { if(document.activeElement!==tab)tab.focus({preventScroll:true}); views[index](); };
     tab.onkeydown = event => {
       if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
       event.preventDefault();

@@ -1,5 +1,5 @@
-// MOVIE WRITER app icon: the wordmark as a monogram. A mono "M" and an italic serif "W" on white.
-// swift icon.swift out.png [liquid|frosted] fontsDir
+// Mac Dock icon with the outlined toolbar wordmark.
+// swift icon.swift out.png [liquid|frosted] wordmarkPath
 import Cocoa
 import CoreText
 
@@ -7,30 +7,10 @@ let S: CGFloat = 1024
 let args = CommandLine.arguments
 let out = args.count > 1 ? args[1] : "icon.png"
 let LIQUID = (args.count > 2 ? args[2] : "liquid") != "frosted"
-let fontsDir = args.count > 3 ? args[3] : "fonts"
+let wordmarkPath = args.count > 3 ? args[3] : "ToolbarWordmark.svg"
 let rgb = CGColorSpace(name: CGColorSpace.sRGB)!
 func C(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor { CGColor(srgbRed: r/255, green: g/255, blue: b/255, alpha: a) }
 func G(_ c: [CGColor], _ l: [CGFloat]) -> CGGradient { CGGradient(colorsSpace: rgb, colors: c as CFArray, locations: l)! }
-
-func font(_ file: String, _ size: CGFloat, _ axes: [String: CGFloat] = [:]) -> CTFont {
-    let url = URL(fileURLWithPath: fontsDir + "/" + file) as CFURL
-    let d = (CTFontManagerCreateFontDescriptorsFromURL(url) as! [CTFontDescriptor])[0]
-    var f = CTFontCreateWithFontDescriptor(d, size, nil)
-    if !axes.isEmpty, let list = CTFontCopyVariationAxes(f) as? [[String: Any]] {
-        var v: [NSNumber: CGFloat] = [:]
-        for a in list { if let n = a[kCTFontVariationAxisNameKey as String] as? String, let id = a[kCTFontVariationAxisIdentifierKey as String] as? NSNumber {
-            if n.lowercased().contains("width"), let x = axes["wdth"] { v[id] = x }
-            if n.lowercased().contains("weight"), let x = axes["wght"] { v[id] = x } } }
-        let vd = CTFontDescriptorCreateCopyWithAttributes(d, [kCTFontVariationAttribute: v] as CFDictionary)
-        f = CTFontCreateWithFontDescriptor(vd, size, nil)
-    }
-    return f
-}
-func glyphPath(_ f: CTFont, _ ch: Character) -> CGPath {
-    var u = Array(String(ch).utf16), g = [CGGlyph](repeating: 0, count: u.count)
-    CTFontGetGlyphsForCharacters(f, &u, &g, u.count)
-    return CTFontCreatePathForGlyph(f, g[0], nil)!
-}
 
 func squircle(_ r: CGRect, _ radius: CGFloat) -> CGPath {
     let p = CGMutablePath(), rr = min(radius * 1.28, r.width / 2), t: CGFloat = 0.36
@@ -72,34 +52,15 @@ if LIQUID {
 }
 ctx.restoreGState()
 
-// ---------- monogram: exactly the wordmark's pairing ----------
-let serif = font("InstrumentSerif-Italic.ttf", 440)
-let W = glyphPath(serif, "W"), M = glyphPath(serif, "M")
-let wb = W.boundingBoxOfPath, mb = M.boundingBoxOfPath
-let gap: CGFloat = 26
-let total = mb.width + gap + wb.width
-let baseline: CGFloat = 512 - max(wb.height, mb.height) / 2 - min(wb.minY, mb.minY)
-let mx = 512 - total / 2 - mb.minX + 4
-let wx = 512 - total / 2 + mb.width + gap - wb.minX + 4
-var tM = CGAffineTransform(translationX: mx, y: baseline)
-var tW = CGAffineTransform(translationX: wx, y: baseline)
-let Mp = M.copy(using: &tM)!, Wp = W.copy(using: &tW)!
-
-func ink(_ p: CGPath, _ color: CGColor) {
-    if LIQUID {
-        // letters set into glass: a soft cast shadow, then the ink, then a hairline of light on the top edge
-        ctx.saveGState(); ctx.setShadow(offset: CGSize(width: 0, height: -6), blur: 14, color: C(0, 0, 0, 0.18))
-        ctx.addPath(p); ctx.setFillColor(color); ctx.fillPath(); ctx.restoreGState()
-        ctx.saveGState(); ctx.addPath(p); ctx.clip()
-        var up = CGAffineTransform(translationX: 0, y: -3); let shifted = p.copy(using: &up)!
-        ctx.addRect(CGRect(x: 0, y: 0, width: S, height: S)); ctx.addPath(shifted); ctx.setFillColor(C(255, 255, 255, 0.22)); ctx.fillPath(using: .evenOdd)
-        ctx.restoreGState()
-    } else {
-        ctx.addPath(p); ctx.setFillColor(color); ctx.fillPath()
-    }
-}
-ink(Mp, C(18, 18, 22))       // MOVIE: the quiet mono
-ink(Wp, C(18, 18, 22))          // Writer: the italic
+// Use the approved toolbar outlines at every icon resolution.
+let wordmark = NSImage(contentsOfFile: wordmarkPath)!
+NSGraphicsContext.saveGraphicsState()
+NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+let width: CGFloat = 744
+let height = width * wordmark.size.height / wordmark.size.width
+wordmark.draw(in: CGRect(x: (S-width)/2, y: (S-height)/2, width: width, height: height),
+              from: .zero, operation: .sourceOver, fraction: 1)
+NSGraphicsContext.restoreGraphicsState()
 
 // rim
 ctx.saveGState()

@@ -40,7 +40,8 @@
   #document-workspace { position:absolute; inset:88px 0 0; pointer-events:none; }
   #document-workspace > main,#document-workspace > .open { pointer-events:auto; }
   #document-workspace > :is(.board-root,.ins-dash) { position:absolute; inset:0; z-index:2; border:0; border-radius:0; box-shadow:none; transition:none; }
-  body.board-open :is(#main,.rail,.floating-tools,.dock) { visibility:hidden; }
+  body.board-open #main { opacity:0; pointer-events:none; }
+  body.board-open :is(.rail,.floating-tools,.dock) { visibility:hidden; }
   body.board-open .top { opacity:1; }
   @media(max-width:600px){ #document-workspace { top:118px; } }
 }
