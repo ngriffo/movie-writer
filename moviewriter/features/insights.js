@@ -683,6 +683,7 @@
     if(dash) return dash;
     dash = document.createElement('div');
     dash.className = 'ins-dash';
+    dash.inert = true;
     dash.id = 'insights-panel'; dash.setAttribute('role','tabpanel'); dash.setAttribute('aria-labelledby','insights-tab');
     dash.innerHTML = '<div class="ins-shell glass" tabindex="-1"><div class="ins-scroll"></div><div class="ins-tip"></div></div>';
     document.getElementById('main').after(dash);
@@ -734,25 +735,41 @@
       tip.classList.add('show');
     });
     dash.addEventListener('mouseleave', () => tip.classList.remove('show'));
-    window.addEventListener('resize', () => { if(dash.classList.contains('open')){ clearTimeout(rz); rz = setTimeout(renderDash, 120); } });
+    window.addEventListener('resize', () => { clearTimeout(rz); rz=setTimeout(() => { if(dashData)renderDash(); },120); });
     return dash;
   }
   let detail=null,expanded=false,sidesNamed=true;
-  function openDash(){
-    detail=null;expanded=false;
+  let dirty=true, warmTimer;
+  function prepare(){
+    clearTimeout(warmTimer);
+    if(!dirty || !MW.pageMetrics)return;
+    buildDash();
+    const snapshot=collect();
+    dashData=snapshot.data; dashBlocks=snapshot.bl;
+    renderDash();
+    dirty=false;
+  }
+  function invalidate(){
+    dirty=true;
+    clearTimeout(warmTimer);
+    warmTimer=setTimeout(prepare,650);
+  }
+  MW.on('refresh',invalidate);
+  MW.on('load',()=>{detail=null;expanded=false;dashData=null;dashBlocks=[];invalidate();});
+  document.getElementById('docName').addEventListener('input',invalidate);
+  function openDash(focusPanel=true){
     MW.board.close();
     if(TR.on) pause();
     buildDash();
-    try { MW.closeModals(); } catch(e){}
-    try { MW.refreshNow(); } catch(e){}
-    const c = collect(); dashData = c.data; dashBlocks = c.bl;
+    MW.closeModals();
+    MW.refreshIfPending();
+    prepare();
+    dash.inert=false;
     dash.classList.add('open'); document.body.classList.add('ins-dash-on'); MW.emit('document-view', 'insights');
     document.querySelectorAll('[data-act=insights]').forEach(button=>button.setAttribute('aria-expanded','true'));
-    renderDash();
-    dash.querySelector('.ins-scroll').scrollTop = 0;
-    try { MW.ed.blur(); dash.querySelector('.ins-shell').focus({preventScroll: true}); } catch(e){}
+    if(focusPanel)dash.querySelector('.ins-shell').focus({preventScroll:true});
   }
-  function closeDash(){ if(!dash?.classList.contains('open')) return; dash.classList.remove('open'); document.body.classList.remove('ins-dash-on'); MW.emit('document-view', 'script'); document.querySelectorAll('[data-act=insights]').forEach(button=>button.setAttribute('aria-expanded','false')); tip && tip.classList.remove('show'); }
+  function closeDash(){ if(!dash?.classList.contains('open')) return; dash.inert=true; dash.classList.remove('open'); document.body.classList.remove('ins-dash-on'); MW.emit('document-view', 'script'); document.querySelectorAll('[data-act=insights]').forEach(button=>button.setAttribute('aria-expanded','false')); tip && tip.classList.remove('show'); }
   function toggleDash(){ dash && dash.classList.contains('open') ? closeDash() : openDash(); }
 
   const fmtP = p => p < 1 ? (Math.max(1, Math.round(p * 8))) + '/8 pg' : (Math.round(p * 10) / 10) + ' pg';
