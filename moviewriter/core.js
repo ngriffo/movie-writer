@@ -1450,7 +1450,7 @@ function toastTone(t){
   while(el && el !== document.documentElement){ const c = getComputedStyle(el).backgroundColor.match(/[\d.]+/g); if(c && (c[3] === undefined || +c[3] > .5)){ lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255; break; } el = el.parentElement; }
   t.classList.toggle('on-dark', lum < .5);
 }
-function toast(msg, ms=2600){ const t = $('#toast'); t.textContent = msg; toastTone(t); t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms); }
+function toast(msg, ms=1300){ const t = $('#toast'); t.textContent = msg; toastTone(t); t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms); }
 
 const appearanceIds=['light','dark','mixed'];
 function appearanceMode(){
@@ -1482,6 +1482,7 @@ $('#appearanceChoice').addEventListener('mousedown',e=>{e.preventDefault();cycle
 $('#appearanceChoice').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '||e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();cycleAppearance();}});
 window.addEventListener('workspacechange',syncAppearance);
 function setOpt(k, v){
+  const changed = !!state.opts[k] !== !!v;
   state.opts[k] = v; localStorage.setItem('moviewriter.opts', JSON.stringify(state.opts));
   if(['suggestSpeaker','suggestCharacters','suggestScenes'].includes(k)) sugg.hide();
   document.body.classList.toggle('paper', !!state.opts.paper);
@@ -1496,6 +1497,8 @@ function setOpt(k, v){
   });
   native({type:'viewStates',values:{writingPages:!!state.opts.writingPages,paper:!!state.opts.paper,focus:!!state.opts.focus,liquid:!state.opts.frosted,frosted:!!state.opts.frosted,dim:!!state.opts.dim,typewriter:!!state.opts.typewriter,numbers:!!state.opts.numbers}});
   native({type:'theme', paper: !!state.opts.paper}); native({type:'glass', style: state.opts.frosted ? 'frosted' : 'liquid'}); emit('opts', state.opts);
+  if(changed && k === 'focus') toast(v ? 'Focus' : 'Focus off');
+  if(changed && k === 'frosted') toast(v ? 'Frosted glass' : 'Liquid Glass');
   setTimeout(refreshNow, 480);
 }
 const ACTIONS = {
@@ -1513,7 +1516,7 @@ const ACTIONS = {
   theme(){ cycleAppearance(); },
   palette(){ openPalette(); },
   bold(){ toggleFormat('b'); }, italic(){ toggleFormat('i'); }, underline(){ toggleFormat('u'); },
-  glass(){ setOpt('frosted', !state.opts.frosted); toast(state.opts.frosted ? 'Frosted glass' : 'Liquid Glass'); },
+  glass(){ setOpt('frosted', !state.opts.frosted); },
   focus(){ setOpt('focus', !state.opts.focus); },
   sidebar(){ const ws=window.MW&&MW.workspace; if(!ws) return; const h=ws.state().hidden||{}; ws.set({hidden:{...h,rail:!h.rail}}); },
   dim(){ setOpt('dim', !state.opts.dim); },
