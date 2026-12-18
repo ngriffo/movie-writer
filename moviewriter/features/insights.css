@@ -3,7 +3,7 @@
    ========================================================= */
 :root{
   --ins-s:78%; --ins-l:66%;          /* character hue saturation / lightness (night) */
-  --ins-day:var(--day); --ins-night:var(--night); --ins-dusk:var(--dusk);
+  --ins-day:var(--day); --ins-night:var(--night); --ins-dusk:var(--dusk); --ins-dawn:var(--dawn);
 }
 body.paper{ --ins-s:62%; --ins-l:46%; }
 
@@ -155,8 +155,8 @@ body:not(.paper) .ins-kpi{background:rgba(12,13,17,.82)}
 .ins-todbar{display:flex;gap:2px;height:10px;margin-top:12px;border-radius:3px;overflow:hidden}
 .ins-todbar i{display:block;min-width:2px;cursor:default}
 .ins-todk small{display:flex;gap:10px;margin-top:8px;font:400 8px var(--mono);letter-spacing:.18em;text-transform:uppercase}
-.ins-tod-day-t{color:var(--day)}.ins-tod-dusk-t{color:var(--dusk)}.ins-tod-night-t{color:var(--night)}
-i.ins-tod-day{background:var(--day);}i.ins-tod-dusk{background:var(--dusk);}
+.ins-tod-day-t{color:var(--day)}.ins-tod-dusk-t{color:var(--dusk)}.ins-tod-dawn-t{color:var(--dawn)}.ins-tod-night-t{color:var(--night)}
+i.ins-tod-day{background:var(--day);}i.ins-tod-dusk{background:var(--dusk);}i.ins-tod-dawn{background:var(--dawn);}
 i.ins-tod-night{background:var(--night);}i.ins-tod-unk{background:var(--faint)}
 
 /* cards */
@@ -193,7 +193,7 @@ body:not(.paper) .ins-card{background:rgba(10,11,15,.55)}
 
 /* timeline bars */
 .ins-bar{cursor:pointer;--c:var(--faint)}
-.ins-bar.ins-tod-day{--c:var(--day)}.ins-bar.ins-tod-night{--c:var(--night)}.ins-bar.ins-tod-dusk{--c:var(--dusk)}
+.ins-bar.ins-tod-day{--c:var(--day)}.ins-bar.ins-tod-night{--c:var(--night)}.ins-bar.ins-tod-dusk{--c:var(--dusk)}.ins-bar.ins-tod-dawn{--c:var(--dawn)}
 .ins-bar .ins-hit{fill:transparent}
 .ins-bar .ins-b{fill:color-mix(in srgb,var(--c) 34%,transparent);transition:fill .2s}
 .ins-bar.ins-tod-unk .ins-b{fill:color-mix(in srgb,var(--c) 22%,transparent)}

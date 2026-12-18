@@ -472,7 +472,7 @@ function printPalette(blocks){
       if(previous)colors.set(b,'color-mix(in srgb,var(--'+previous+') 48%,#111)');
     }else if((characterColors||both)&&b.dataset.t==='character'){
       const name=MW.cleanChar(MW.textOf(b));
-      if(name)colors.set(b,'color-mix(in srgb,hsl('+MW.hueOf(name)+' 70% 55%) 48%,#111)');
+      if(name)colors.set(b,'color-mix(in srgb,'+(MW.colorOf?MW.colorOf(name):'hsl('+MW.hueOf(name)+' 70% 55%)')+' 48%,#111)');
     }
   }
   return colors;

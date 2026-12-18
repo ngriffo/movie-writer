@@ -443,7 +443,7 @@
   const sortState = {scenes:{k:'idx', d:1}, chars:{k:'lines', d:-1}, locs:{k:'scenes', d:-1}, sheets:{}};
   const natural = (a, b) => String(a).localeCompare(String(b), undefined, {numeric:true, sensitivity:'base'});
 
-  function dnPill(dn){ if(!dn) return '<span class="prod-pill">—</span>'; const cls = dn === 'D' ? 'day' : dn === 'N' ? 'night' : 'dusk'; return '<span class="prod-pill ' + cls + '">' + (dn === 'D' ? 'DAY' : dn === 'N' ? 'NIGHT' : dn) + '</span>'; }
+  function dnPill(dn){ if(!dn) return '<span class="prod-pill">—</span>'; const cls = dn === 'D' ? 'day' : dn === 'N' ? 'night' : dn === 'DAWN' ? 'dawn' : 'dusk'; return '<span class="prod-pill ' + cls + '">' + (dn === 'D' ? 'DAY' : dn === 'N' ? 'NIGHT' : dn) + '</span>'; }
   const iePill = ie => '<span class="prod-pill ie">' + (ie || '—') + '</span>';
   const castNames = (s, A) => [...s.cast.keys()].sort((a, b) => A.castId.get(a) - A.castId.get(b));
 
@@ -537,7 +537,7 @@
     const list = rows('sheets', A).filter(s => !rFilter || (s.label + ' ' + s.heading + ' ' + [...s.cast.keys()].join(' ') + ' ' + Object.values(s.tags).map(m => [...m.values()].join(' ')).join(' ')).toUpperCase().includes(rFilter));
     let html = '<div class="prod-sheets">';
     list.forEach((s, i) => {
-      const cls = s.dn === 'D' ? 'day' : s.dn === 'N' ? 'night' : s.dn ? 'dusk' : '';
+      const cls = s.dn === 'D' ? 'day' : s.dn === 'N' ? 'night' : s.dn === 'DAWN' ? 'dawn' : s.dn ? 'dusk' : '';
       html += '<article class="prod-sheet ' + cls + '" data-i="' + i + '"><header><b>' + h(s.label) + '</b><div><span class="hd">' + h(s.heading) + '</span><span class="meta">' + iePill(s.ie) + dnPill(s.dn) + '<span>p. ' + s.page + '</span><span>' + fmt8(s.e8) + ' pg</span></span></div></header>';
       const cells = [];
       const cast = castNames(s, A);

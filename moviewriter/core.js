@@ -563,8 +563,9 @@ function refreshNow(){
   // characters panel
   const cp = $('#charsPanel'); cp.innerHTML = '';
   const counts = {}, firstAt = {};
+  assignCastColors(bl);
   bl.forEach(b => { if(b.dataset.t === 'character'){ const n = cleanChar(textOf(b)); if(state.opts.characterColors){
-      const color=n?'hsl('+hueOf(n)+' 70% 55%)':'';
+      const color=n?colorOf(n):'';
       if(b.style.getPropertyValue('--speaker-color')!==color)b.style.setProperty('--speaker-color',color);
     } if(!n) return; counts[n] = (counts[n]||0)+1; if(!firstAt[n]) firstAt[n] = []; firstAt[n].push(b); } });
   const names = Object.keys(counts).sort((a,b) => counts[b]-counts[a]);
@@ -572,9 +573,10 @@ function refreshNow(){
   const top = counts[names[0]] || 1;
   names.forEach(n => {
     const d = document.createElement('div'); d.className = 'char-item';
-    d.style.setProperty('--c', 'hsl(' + hueOf(n) + ' 70% 68%)');
+    d.style.setProperty('--c', 'color-mix(in srgb,' + colorOf(n) + ' 82%,#fff)');
     d.innerHTML = '<span class="av"></span><div><div class="nm"></div><div class="share"><i></i></div></div><span class="ct"></span>';
     d.querySelector('.av').textContent = n.split(/\s+/).map(w => w[0]).join('').slice(0, 2);
+    d.querySelector('.av').title = 'Change color'; d.querySelector('.av').onclick = e => { e.stopPropagation(); castColorPicker(n, d.querySelector('.av')); };
     d.querySelector('.nm').textContent = n;d.querySelector('.nm').title=n;d.querySelector('.nm').onclick=e=>{e.stopPropagation();MW.insights.character(n);};
     d.querySelector('.share i').style.width = (counts[n] / top * 100) + '%';
     d.querySelector('.ct').textContent = counts[n];
@@ -604,7 +606,8 @@ function refreshNow(){
 function todOf(h){
   const tail = h.toUpperCase().split(/\s+[-–—]\s+/).pop().trim();
   if(/^(?:NIGHT|EVENING|MIDNIGHT)\b/.test(tail)) return 'night';
-  if(/^(?:DUSK|DAWN|SUNSET|SUNRISE|MAGIC HOUR|TWILIGHT)\b/.test(tail)) return 'dusk';
+  if(/^(?:DAWN|SUNRISE|DAYBREAK|FIRST LIGHT)\b/.test(tail)) return 'dawn';
+  if(/^(?:DUSK|SUNSET|MAGIC HOUR|TWILIGHT)\b/.test(tail)) return 'dusk';
   if(/^(?:DAY|MORNING|AFTERNOON|NOON)\b/.test(tail)) return 'day';
   return '';
 }
@@ -616,7 +619,65 @@ function eighths(px){
   const e = Math.max(1, Math.round(px / PAGE_H * 8)); const p = Math.floor(e / 8), r = e % 8;
   return (p ? p + (r ? ' ' : '') : '') + (r ? r + '/8' : '');
 }
-function hueOf(name){ let h = 0; for(const c of name) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
+/* Character colors (Kodachrome). Every character with 3+ lines gets a color, locked once given.
+   Ranked by who talks most: ranks 1-8 draw from the 8 strongest colors, 9-18 from the next 10, after that new hues are generated.
+   The order within each group is shuffled per screenplay (seeded by the script id), so every script looks different but stays stable. */
+const CAST_TOP = ['#2f63c4','#d24a7c','#d9a21b','#b23a2a','#2e7d4f','#d4692a','#2a8a8f','#7a3f86'];
+const CAST_MORE = ['#5b9bd5','#8a8a2a','#ea7f6c','#7fa37a','#8c2a4a','#b48a55','#9a86c9','#4fb3a0','#5d6f86','#c060b0'];
+const CAST_GREY = '#8a8f98', CAST_LOCK = 3;
+function seededShuffle(list, seed){
+  let h = 2166136261; for(const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  const a = list.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a;
+}
+let paletteFor = null, paletteCache = null;
+function castPalette(){
+  const id = (state.id || 'script') + ':' + ((state.extra && state.extra.castSeed) || 0);
+  if(paletteFor !== id){ paletteFor = id; paletteCache = seededShuffle(CAST_TOP, id + ':a').concat(seededShuffle(CAST_MORE, id + ':b')); }
+  return paletteCache;
+}
+function castSlotColor(i){
+  const p = castPalette(); if(i < p.length) return p[i];
+  const k = i - p.length, hue = Math.round((k * 137.508 + 17) % 360), light = k % 2 ? 42 : 56;
+  return 'hsl(' + hue + ' 48% ' + light + '%)';
+}
+function castMap(){ state.extra = state.extra || {}; const m = state.extra.castColors; return (m && typeof m === 'object') ? m : (state.extra.castColors = {}); }
+function assignCastColors(bl){
+  const lines = {}, words = {}; let cur = null;
+  for(const b of bl){
+    if(b.dataset.t === 'character'){ cur = cleanChar(textOf(b)); if(cur){ lines[cur] = (lines[cur] || 0) + 1; words[cur] = words[cur] || 0; } }
+    else if(b.dataset.t === 'dialogue' && cur) words[cur] += (textOf(b).match(/\S+/g) || []).length;
+    else if(b.dataset.t !== 'parenthetical' && b.dataset.t !== 'dialogue') cur = null;
+  }
+  const m = castMap(); let changed = false;
+  for(const n of Object.keys(m)) if(!lines[n]){ delete m[n]; changed = true; }
+  const used = new Set(Object.values(m));
+  const ranked = Object.keys(lines).filter(n => !(n in m) && lines[n] >= CAST_LOCK).sort((a, b) => words[b] - words[a]);
+  for(const n of ranked){ let i = 0; while(used.has(i)) i++; m[n] = i; used.add(i); changed = true; }
+  if(changed && state.id) scheduleSave();
+}
+function castCustom(){ state.extra = state.extra || {}; const c = state.extra.castCustom; return (c && typeof c === 'object') ? c : (state.extra.castCustom = {}); }
+function colorOf(name){ const own = castCustom()[name]; if(own) return own; const i = castMap()[name]; return i != null ? castSlotColor(i) : CAST_GREY; }
+/* pick a character's color: click their dot in the Cast list */
+let castPick = null;
+function castColorPicker(name, anchor){
+  castPick?.remove();
+  const box = document.createElement('div'); box.className = 'cast-pick'; castPick = box;
+  const head = document.createElement('div'); head.className = 'cast-pick-h'; head.textContent = name; box.appendChild(head);
+  const grid = document.createElement('div'); grid.className = 'cast-pick-g'; box.appendChild(grid);
+  const cur = colorOf(name);
+  CAST_TOP.concat(CAST_MORE).forEach(c => { const b = document.createElement('button'); b.style.background = c; b.title = c; if(c === cur) b.className = 'on'; b.onclick = () => { castCustom()[name] = c; done(); }; grid.appendChild(b); });
+  const own = document.createElement('label'); own.className = 'cast-pick-own'; const inp = document.createElement('input'); inp.type = 'color'; inp.value = /^#/.test(cur) ? cur : '#888888'; inp.oninput = () => { castCustom()[name] = inp.value; scheduleSave(); refresh(); }; own.append(inp, document.createTextNode(' Any color'));
+  const reset = document.createElement('button'); reset.className = 'cast-pick-r'; reset.textContent = 'Reset'; reset.onclick = () => { delete castCustom()[name]; done(); };
+  const foot = document.createElement('div'); foot.className = 'cast-pick-f'; foot.append(own, reset); box.appendChild(foot);
+  document.body.appendChild(box);
+  const r = anchor.getBoundingClientRect(); box.style.left = Math.min(r.left, innerWidth - box.offsetWidth - 8) + 'px'; box.style.top = Math.min(r.bottom + 6, innerHeight - box.offsetHeight - 8) + 'px';
+  function done(){ box.remove(); castPick = null; scheduleSave(); refresh(); }
+  setTimeout(() => document.addEventListener('pointerdown', function off(e){ if(!box.contains(e.target)){ box.remove(); castPick = null; document.removeEventListener('pointerdown', off, true); } }, true));
+}
+function shuffleCastColors(){ state.extra = state.extra || {}; state.extra.castSeed = ((state.extra.castSeed || 0) + 1); paletteFor = null; scheduleSave(); refresh(); toast && toast('Character colors shuffled'); }
+function hexHue(h){ if(h[0] !== '#') return +(h.match(/hsl\((\d+)/) || [0, 0])[1]; const r = parseInt(h.slice(1,3),16)/255, g = parseInt(h.slice(3,5),16)/255, b = parseInt(h.slice(5,7),16)/255, mx = Math.max(r,g,b), mn = Math.min(r,g,b), d = mx - mn; if(!d) return 0; let x = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return Math.round((x * 60 + 360) % 360); }
+function hueOf(name){ const own = castCustom()[name]; if(own) return hexHue(own); const i = castMap()[name]; if(i != null) return hexHue(castSlotColor(i)); let h = 0; for(const c of name) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
 let dragScene = null;
 function sceneRange(b){
   const out = [b]; let n = b.nextElementSibling;
@@ -1525,6 +1586,7 @@ $('#palIn').addEventListener('keydown', e => {
   ['file','Edit title page',() => ACTIONS.titlepage()],
 ].forEach(([g, l, f, k]) => addCommand(l, f, k, GROUPS[g]));
 addCommand('Cycle appearance', () => ACTIONS.theme(), '⌘⇧D', 'View');
+addCommand('Shuffle character colors', () => shuffleCastColors(), '', 'View');
 addCommand('Frosted glass (off = Liquid Glass)', () => ACTIONS.glass(), '⌘⇧G', 'View', 'frosted');
 addCommand('Bold', () => ACTIONS.bold(), '⌘B', 'Format');
 addCommand('Italic', () => ACTIONS.italic(), '⌘I', 'Format');
@@ -1719,6 +1781,6 @@ window.MW = {
   commit, doUndo, doRedo, refresh, refreshNow, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
   parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, jumpTo, keepInView,
   characters, locations, cleanChar, sceneRange, openModal, closeModals, closeMenus, ACTIONS, on, emit,
-  addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, sceneTime, hueOf, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, saveWithSnapshot, boot,
+  addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, sceneTime, hueOf, colorOf, shuffleCastColors, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, saveWithSnapshot, boot,
   get pageMetrics(){ return refreshNow.metrics; }, get pageOf(){ return refreshNow.pageOf; }, get pages(){ return refreshNow.pages; },
 };

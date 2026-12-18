@@ -253,3 +253,6 @@ body:not(.paper) .prod-bd-tag{background:rgba(12,13,17,.75)}
 
 @media (max-width:1100px){.prod-kpis{grid-template-columns:repeat(4,1fr)}.prod-kpis>div:nth-child(4){border-right:0}.prod-kpis>div:nth-child(-n+4){border-bottom:1px solid var(--hair)}}
 @media print{.prod-hud,.prod-picker,.prod-tagchip,.prod-mark{display:none!important}#editor .b[data-m*='"rev"']{background:none;box-shadow:none}}
+
+.prod-pill.dawn{color:var(--dawn);border-color:color-mix(in srgb,var(--dawn) 40%,transparent);background:color-mix(in srgb,var(--dawn) 9%,transparent)}
+.prod-sheet.dawn{--tod:var(--dawn)}
