@@ -390,3 +390,39 @@ body.paper .ins-top{background:linear-gradient(var(--panel-solid) 70%,transparen
 .mw-sides-cover .t{margin-top:.12in;font:italic 16pt 'Times New Roman',Times,serif}
 .mw-sides-cover .l{margin-top:.5in;font:10pt/16pt Courier,monospace;white-space:pre}
 .mw-sides-cover .f{position:absolute;left:1in;bottom:.8in;font:9pt Helvetica,Arial,sans-serif}
+
+/* Calm Insights (12-19): no boxes, no captions, info shown once, color on the words */
+.ins-shell::before,body.paper .ins-shell::before{background:none}
+.ins-brand,.ins-live,.ins-title label,.ins-sub,.ins-rl,.ins-sp-r{display:none}
+.ins-card,body:not(.paper) .ins-card{background:transparent;border:0;border-top:1px solid var(--hair);border-radius:0;padding:26px 4px 22px}
+.ins-kpis{border:0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);border-radius:0;background:transparent;gap:0}
+.ins-kpi,body:not(.paper) .ins-kpi{background:transparent}
+.ins-kpi+.ins-kpi{box-shadow:inset 1px 0 0 var(--hair)}
+.ins-todk small{flex-wrap:wrap;gap:2px 12px;font:500 12px var(--sans);letter-spacing:0;text-transform:none}
+.ins-todk .ins-link{padding:0;color:var(--dim)}
+.ins-todk .ins-link[data-value=dawn]{color:var(--dawn)}.ins-todk .ins-link[data-value=day]{color:var(--day)}.ins-todk .ins-link[data-value=dusk]{color:var(--dusk)}.ins-todk .ins-link[data-value=night]{color:var(--night)}
+body.paper .ins-todk .ins-link[data-value]:not([data-value=""]){filter:brightness(.72) saturate(1.2)}
+.ins-k-dlg-t{color:var(--accent)}.ins-k-act-t{color:var(--night)}
+.ins-card:not(:has(.ins-bar)) .ins-ml text{display:none}
+.ins-marks{gap:28px}
+.ins-mark,.ins-mark:hover{border:0;background:none;padding:4px 0}
+.ins-mark b{font:500 11px var(--sans);letter-spacing:.02em}
+.ins-hname circle,.ins-sp-who i{display:none}
+.ins-hname text{fill:hsl(var(--h) 55% 40%)}
+.ins-sh-n,.ins-sp-who,.ins-gap-n{color:hsl(var(--h) 55% 40%);font-weight:500}
+body:not(.paper) .ins-hname text{fill:hsl(var(--h) 60% 70%)}
+body:not(.paper) :is(.ins-sh-n,.ins-sp-who,.ins-gap-n){color:hsl(var(--h) 60% 70%)}
+.ins-sh-bar{height:2px;background:var(--hair)}
+.ins-sh-bar i{background:var(--text);opacity:.55;box-shadow:none}
+.ins-sh-v,.ins-sp-w,.ins-gap-v{color:var(--text)}
+.ins-gap-v{font-size:22px}
+.ins-sp{grid-template-columns:130px 1fr auto}
+.ins-sp-x{font:italic 12.5px/1.4 var(--sans)}
+.runtime-details{margin:18px 0 0 132px}
+.runtime-details summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px 12px;border:1px solid var(--hair2);border-radius:8px;font:500 13px var(--sans);color:var(--text);transition:background .15s,border-color .15s}
+.runtime-details summary::-webkit-details-marker{display:none}
+.runtime-details summary::before{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .2s;margin-right:2px}
+.runtime-details[open] summary::before{transform:rotate(45deg)}
+.runtime-details summary::after{content:"Show every scene's estimated screen time";margin-left:auto;font-weight:400;color:var(--dim)}
+.runtime-details[open] summary::after{content:"Hide"}
+.runtime-details summary:hover{background:var(--hover);border-color:var(--text)}

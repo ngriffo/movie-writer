@@ -817,23 +817,21 @@
         ${kpi('Dialogue', dlgPct + '%', 'of words · action ' + (100 - dlgPct) + '%')}
         <div class="ins-kpi ins-todk"><label>Day / night</label>
           <div class="ins-todbar">${['dawn', 'day', 'dusk', 'night', ''].map(k => tl[k] ? `<i data-report="time" data-value="${k}" class="ins-tod-${k || 'unk'}" style="flex:${tl[k]}" data-tip="${todLabel(k)}\n${fmtP(tl[k])} · ${Math.round(tl[k] / tt * 100)}% of scene time"></i>` : '').join('')}</div>
-          <small>${['dawn', 'day', 'dusk', 'night', ''].filter(k => tl[k] > 0).map(k => `<button class="ins-link" data-report="time" data-value="${k}">${k || 'Unspecified'} ${Math.round(tl[k] / tt * 100)}%</button>`).join('') || 'No scenes'}</small></div>
+          <small>${['dawn', 'day', 'dusk', 'night', ''].filter(k => tl[k] > 0).map(k => `<button class="ins-link" data-report="time" data-value="${k}">${k || 'unset'} ${Math.round(tl[k] / tt * 100)}%</button>`).join('') || 'No scenes'}</small></div>
       </section>
-      <details class="ins-card ins-wide runtime-details"><summary>Scene timing breakdown</summary>
+      <section class="ins-card ins-wide"><header><label>01</label><h3>Scene timeline</h3></header>
+        <div class="ins-chart" data-c="timeline"></div>
+        <div class="ins-marks">${D.marks.map(m => m.scene ? `<button class="ins-mark" data-bi="${m.scene.i}" data-tip="${escH(m.label)} · ${Math.round(m.f * 100)}%\n${escH(m.scene.head)}\nScene ${m.scene.n} · p${(m.p).toFixed(1)}">
+            <span class="ins-mk-f">${Math.round(m.f * 100)}%</span><span class="ins-mk-l">${m.label}</span><b title="${escH(m.scene.head)}">${escH(short(m.scene.head, 46))}</b><em>Scene ${m.scene.opening ? '–' : m.scene.n} · p ${m.scene.pg || Math.floor(m.p) + 1}</em></button>` : '').join('')}</div>
+      <details class="runtime-details"><summary>Scene times</summary>
         <p>Page-count baseline: ${MW.runtimeLabel(pages * 60)} at one minute per page. Dialogue assumes 150 spoken words per minute plus half a second per dialogue block. Untimed action or shot paragraphs get 2–5 seconds each. Explicit holds use their stated duration. These are planning estimates.</p>
         <table><thead><tr><th>Scene</th><th>Dialogue</th><th>Action &amp; pauses</th><th>Total</th></tr></thead><tbody>
         ${[...D.scenes].sort((a,b)=>b.seconds-a.seconds).map(s=>`<tr><td><button data-bi="${s.i}">${s.opening ? 'Opening' : s.n + ' ·'} ${escH(s.head)}</button></td><td>${fmtT(s.dialogueSeconds)}</td><td>${fmtT(s.seconds-s.dialogueSeconds)}</td><td>${fmtT(s.seconds)}</td></tr>`).join('')}
         </tbody></table></details>
-      <section class="ins-card ins-wide"><header><label>01</label><h3>Scene timeline</h3><span class="ins-sub">bar width = page length · height = relative length · color = time of day</span>
-        <span class="spacer"></span><span class="ins-legend"><i class="ins-tod-dawn"></i>Dawn<i class="ins-tod-day"></i>Day<i class="ins-tod-dusk"></i>Dusk<i class="ins-tod-night"></i>Night<i class="ins-tod-unk"></i>Unspecified</span></header>
-        <div class="ins-chart" data-c="timeline"></div>
-        <div class="ins-marks">${D.marks.map(m => m.scene ? `<button class="ins-mark" data-bi="${m.scene.i}" data-tip="${escH(m.label)} · ${Math.round(m.f * 100)}%\n${escH(m.scene.head)}\nScene ${m.scene.n} · p${(m.p).toFixed(1)}">
-            <span class="ins-mk-f">${Math.round(m.f * 100)}%</span><span class="ins-mk-l">${m.label}</span><b title="${escH(m.scene.head)}">${escH(short(m.scene.head, 46))}</b><em>Scene ${m.scene.opening ? '–' : m.scene.n} · p ${m.scene.pg || Math.floor(m.p) + 1}</em></button>` : '').join('')}</div>
       </section>
       <section class="ins-card ins-wide"><header><label>02</label><h3>Presence</h3><span class="ins-sub">who is on screen, scene by scene · solid = speaks · outline = named in action</span></header>
         <div class="ins-chart" data-c="heat"></div></section>
-      <section class="ins-card ins-wide"><header><label>03</label><h3>Dialogue vs action density</h3><span class="ins-sub">words per ${D.bin === 1 ? 'page' : 'half page'}</span>
-        <span class="spacer"></span><span class="ins-legend"><i class="ins-k-dlg"></i>Dialogue<i class="ins-k-act"></i>Action</span></header>
+      <section class="ins-card ins-wide"><header><label>03</label><h3><span class="ins-k-dlg-t">Dialogue</span> vs <span class="ins-k-act-t">action</span></h3></header>
         <div class="ins-chart" data-c="dens"></div></section>
       <section class="ins-card"><header><label>04</label><h3>Dialogue share</h3><span class="ins-sub">${D.totalDlg.toLocaleString()} spoken words</span></header>
         <div class="ins-share">${D.cast.slice(0, expanded?undefined:12).map(c => `<button class="ins-sh" style="--h:${c.hue};--w:${(c.share / (D.cast[0].share || 1) * 100).toFixed(1)}%" data-report="character" data-value="${escH(c.name)}" title="${escH(c.name)}" data-tip="${escH(c.name)}\n${c.words.toLocaleString()} words · ${c.cues} speeches\nin ${c.scenes.size} of ${D.realScenes.length || D.scenes.length} scenes">
