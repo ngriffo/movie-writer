@@ -15,8 +15,8 @@
   --text:#ecebe7;
   --dim:#8d919b;
   --faint:#545966;
-  --accent:#ff4b3a;
-  --accent-soft:rgba(255,75,58,.16);
+  --accent:#c9a46a;
+  --accent-soft:rgba(201,164,106,.14);
   --accent-glow:0 0 0 transparent;
   --day:#ffb547;
   --night:#6c9dff;
@@ -26,7 +26,7 @@
   --page-ink:#e7e4dc;
   --page-edge:rgba(255,255,255,.06);
   --page-shadow:0 0 0 1px rgba(255,255,255,.045),0 30px 80px -20px rgba(0,0,0,.85);
-  --sel:rgba(255,75,58,.24);
+  --sel:rgba(201,164,106,.30);
   --hover:rgba(255,255,255,.045);
   --mono:'Martian Mono',ui-monospace,'SF Mono',Menlo,monospace;
   --sans:'Instrument Sans',-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;
@@ -36,6 +36,8 @@
   --ease:cubic-bezier(.2,.8,.2,1);
 }
 body.paper{
+  --accent:#9a7742;
+  --accent-soft:rgba(154,119,66,.13);
   --void:#cfd3d9;
   --panel:rgba(250,251,252,.72);
   --panel-solid:#f7f8fa;
@@ -48,7 +50,7 @@ body.paper{
   --page-ink:#111111;
   --page-edge:rgba(0,0,0,.06);
   --page-shadow:0 0 0 1px rgba(0,0,0,.05),0 30px 70px -25px rgba(20,25,40,.45);
-  --sel:rgba(255,75,58,.18);
+  --sel:rgba(154,119,66,.22);
   --hover:rgba(10,14,22,.045);
 }
 *{box-sizing:border-box}
@@ -458,3 +460,12 @@ body.picture-resizing,body.picture-resizing *{cursor:nwse-resize!important;user-
 .cast-pick-own input{width:18px;height:18px;padding:0;border:0;background:none;cursor:pointer}
 .cast-pick-r{margin:0;padding:0;border:0;background:none;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--faint);cursor:pointer}
 .cast-pick-r:hover,.cast-pick-own:hover{color:var(--text)}
+
+/* Ink for what's on; brass accent only for small highlights */
+.ico.on,.top .ico.on,.top .ico[aria-pressed=true]{color:var(--text)!important;background:color-mix(in srgb,var(--text) 11%,transparent)!important;box-shadow:none!important}
+.scene-item.cur::before{background:var(--text)!important;box-shadow:none!important}
+.scene-item.cur .n{color:var(--text)!important}
+.chip.on::after{background:var(--text)!important}
+.chip.on kbd{color:var(--text)!important;border-color:var(--hair2)!important}
+.pal-item .lbl b,.pal-item .chk{color:var(--text)!important}
+.pal-item.on{background:color-mix(in srgb,var(--text) 7%,transparent)!important;box-shadow:inset 2px 0 0 var(--text)!important}

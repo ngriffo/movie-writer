@@ -66,7 +66,7 @@ body.focus .room-find{left:50%}
 .room-scope .room-lbl+.room-select{margin-right:6px}
 
 ::highlight(room-find){background-color:rgba(255,181,71,.28);color:inherit}
-::highlight(room-cur){background-color:#ff4b3a;color:#fff}
+::highlight(room-cur){background-color:var(--accent);color:#fff}
 body.paper ::highlight(room-find){background-color:rgba(255,170,40,.40)}
 
 /* =========================================================

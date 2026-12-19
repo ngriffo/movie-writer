@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "quiet-dual-dialogue-149";
+const revision = "ink-20261219a";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
