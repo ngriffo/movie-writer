@@ -469,3 +469,9 @@ body.picture-resizing,body.picture-resizing *{cursor:nwse-resize!important;user-
 .chip.on kbd{color:var(--text)!important;border-color:var(--hair2)!important}
 .pal-item .lbl b,.pal-item .chk{color:var(--text)!important}
 .pal-item.on{background:color-mix(in srgb,var(--text) 7%,transparent)!important;box-shadow:inset 2px 0 0 var(--text)!important}
+
+/* Save to Folder link beside the save status */
+.file-link{border:0;background:none;padding:0 0 0 2px;cursor:pointer;font:400 8.5px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--faint);white-space:nowrap;max-width:360px;overflow:hidden;text-overflow:ellipsis}
+.file-link:hover{color:var(--text)}
+.file-link[data-state=linked]{color:var(--dim)}
+.file-link[data-state=reconnect]{color:var(--accent)}

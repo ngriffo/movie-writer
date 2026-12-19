@@ -148,7 +148,7 @@
     const nb = Math.max(1, Math.ceil(total / bin - 1e-6));
     const dens = Array.from({length: nb}, (_, k) => ({p0: k * bin, p1: Math.min(total, (k + 1) * bin), seconds: 0, dialogueSeconds: 0, dlg: 0, act: 0, bi: -1}));
     items.forEach((it, idx) => {
-      const kb = clamp(Math.floor(it.y / unit / bin), 0, nb - 1);
+      const kb = clamp(Math.floor(it.y / unit / bin), 0, nb - 1) || 0;
       if(dens[kb].bi < 0 && it.x.trim()) dens[kb].bi = idx;
       const w = words(it.x); if(!w) return;
       const key = (it.t === 'dialogue' || it.t === 'parenthetical') ? 'dlg' : (it.t === 'action' || it.t === 'shot' || it.t === 'scene') ? 'act' : null;

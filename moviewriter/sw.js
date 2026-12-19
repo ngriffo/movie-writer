@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "calm-insights-20261219d";
+const revision = "folder-save-20261219e";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
@@ -45,6 +45,7 @@ const assets = [
   "/features/toolbar-customize.js",
   "/features/vision.css",
   "/features/vision.js",
+  "/features/folder-save.js",
   "/features/workspace-panels.js",
   "/features/workspace-settings.css",
   "/features/workspace-settings.js",

@@ -243,7 +243,7 @@
     if (nudge || sessionStorage.getItem('mw.nudged')) return;
     sessionStorage.setItem('mw.nudged', '1');
     nudge = document.createElement('div'); nudge.className = 'mw-backup-nudge glass'; nudge.setAttribute('role', 'status');
-    nudge.innerHTML = '<span>Your scripts live in this browser. Save a backup copy?</span><button data-k="yes">Back Up</button><button data-k="no">Not now</button>';
+    nudge.innerHTML = '<span>Keep a backup copy of your scripts in a folder?</span><button data-k="yes">Back Up</button><button data-k="no">Not now</button>';
     nudge.addEventListener('click', e => { const k = e.target.closest('button')?.dataset.k; if (k === 'yes') backup(); else if (k === 'no') hideNudge(); });
     document.body.appendChild(nudge);
   }
