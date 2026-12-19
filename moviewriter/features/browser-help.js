@@ -20,7 +20,7 @@
         ['Open the sample', () => mw.showSample()], ['Quick Start', () => mw.runCommand('Quick Start')]]},
 
     {id: 'saving', title: 'Saving and backing up', body: `
-      <p>Your work saves automatically as you type and stays on this computer. Nothing is uploaded. Use File › Save to Folder to keep a real file in any folder, Dropbox and iCloud included. Clearing this site's data removes the copy kept here, so keep a file of anything that matters.</p>
+      <p>Your work saves automatically as you type and stays on this computer. Nothing is uploaded. Use File › Connect Folder to keep every script in a folder you choose, Dropbox and iCloud included. Screenplays you put in that folder show up in Scripts. Clearing this site's data removes the copy kept here, so keep a file of anything that matters.</p>
       <p>${k('⌘S')} saves right away and keeps a draft snapshot you can return to later.</p>
       <p>To keep a copy outside the browser:</p>
       <ul>

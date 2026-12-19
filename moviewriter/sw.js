@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "folder-save-20261219e";
+const revision = "folder-connect-20261219f";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
