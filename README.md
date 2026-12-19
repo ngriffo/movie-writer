@@ -1,5 +1,7 @@
 # Movie Writer
 
+By [Nicholas Griffo](https://nicholasgriffo.com)
+
 [Try Movie Writer in your browser](https://movie-writer.vercel.app/) · [Watch the walkthrough](https://movie-writer.vercel.app/watch)
 
 Write a screenplay, open the graph icon for Insights, or use the Scene Board to jump between locations. The browser edition saves drafts in the current browser.
