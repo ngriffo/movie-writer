@@ -25,7 +25,7 @@
       <label><input type="checkbox" id="ws-texttools">Text tools in the toolbar</label>
       <div class="ws-segment" role="group" aria-label="Navigator position"><button data-side="left">Left</button><button data-side="right">Right</button><button data-side="float">Float</button></div>
       <div class="ws-row"><label for="ws-width">Width</label><input type="range" min="180" max="480" step="1" id="ws-width"><output for="ws-width"></output></div>
-      <div class="ws-row ws-glass"><label for="ws-glass">Glass</label><input type="range" min="0" max="100" step="1" id="ws-glass" title="Clear to solid"><output for="ws-glass"></output></div>
+      <div class="ws-row ws-glass"><label for="ws-glass">Glass</label><input type="range" min="55" max="100" step="1" id="ws-glass" title="Clear to solid"><output for="ws-glass"></output></div>
       <div class="ws-row ws-glass-edge-row"><label><input type="checkbox" id="ws-glass-edge">Glass outlines</label><button type="button" class="ws-glass-reset" title="Glass back to the default">Reset glass</button></div>
       <button type="button" class="ws-customize" onclick="MW.toolbarCustomize.open()">Customize Toolbar…</button>
     </fieldset>
@@ -301,7 +301,7 @@
   const store=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch{}};
   const load=k=>{try{return localStorage.getItem(k);}catch{return null;}};
   function applyGlass(){
-    const v=load(GLASS_KEY),b=document.body.style;
+    const raw=load(GLASS_KEY),v=raw===null||raw===''?raw:String(Math.max(55,Math.min(100,+raw||55))),b=document.body.style;
     if(v===null||v===''){b.removeProperty('--chrome-alpha');b.removeProperty('--panel');
       glass.value=Math.round(parseFloat(getComputedStyle(document.body).getPropertyValue('--chrome-alpha'))*100)||78;glassOut.textContent='Default';}
     else{b.setProperty('--chrome-alpha',String(v/100));b.setProperty('--panel','color-mix(in srgb, var(--panel-solid) '+(+v)+'%, transparent)');glass.value=v;glassOut.textContent=v+'%';}
