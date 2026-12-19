@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "glassfloor-20261219b";
+const revision = "og-paper-20261219c";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
