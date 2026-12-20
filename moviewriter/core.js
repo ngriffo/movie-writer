@@ -643,6 +643,41 @@ function eighths(px){
 const CAST_TOP = ['#2f63c4','#d24a7c','#d9a21b','#b23a2a','#2e7d4f','#d4692a','#2a8a8f','#7a3f86'];
 const CAST_MORE = ['#5b9bd5','#8a8a2a','#ea7f6c','#7fa37a','#8c2a4a','#b48a55','#9a86c9','#4fb3a0','#5d6f86','#c060b0'];
 const CAST_GREY = '#8a8f98', CAST_LOCK = 3;
+/* Film stocks: each sets the character colors and the dawn/day/dusk/night colors for a script.
+   Rules every stock keeps: day is a sky tone, night the deepest but still readable on the Black Desk, dawn and dusk clearly apart. */
+const FILM_STOCKS = {
+  kodachrome:   {name:'Kodachrome',   note:'American nostalgia', sat:1,        top:CAST_TOP, more:CAST_MORE, tod:{dawn:'#ff9a86', day:'#6fb0ff', dusk:'#f0822e', night:'#7258d8'}},
+  technicolor:  {name:'Technicolor',  note:'Golden Age Hollywood', sat:1.1,      top:['#c8102e','#0b5fa5','#e2a400','#14804a','#9b1d6a','#e0612a','#1f9aa0','#55308d'], tod:{dawn:'#ff6f8a', day:'#3b9edb', dusk:'#ff8c1a', night:'#4a3ad0'}},
+  eastmancolor: {name:'Eastmancolor', note:'Mid-century cinema', sat:0.62,        top:['#b5524a','#4a7a8c','#c9a14a','#6f8f5e','#a0567a','#d08a5a','#4f8f88','#7b6aa0'], tod:{dawn:'#e89a8a', day:'#7aa8c4', dusk:'#d08a3f', night:'#6a5aa0'}},
+  vision3:      {name:'Vision3',      note:'Contemporary Hollywood', sat:0.7,    top:['#2f6f9f','#d07a3a','#8a9a3a','#b0413e','#3a8f82','#c9a24a','#6a5a9a','#9a4f6a'], tod:{dawn:'#f0a080', day:'#6fa9d6', dusk:'#e07a30', night:'#5a5ab0'}},
+  fujicolor:    {name:'Fujicolor',    note:'Japanese naturalism', sat:0.82,       top:['#2f8f6a','#3a7fb5','#c95a7a','#8fae3a','#e0a03a','#5aa8b8','#7a5aa0','#c0603a'], tod:{dawn:'#f4a0ae', day:'#6fc0d8', dusk:'#e8a040', night:'#6060c0'}},
+  eterna:       {name:'Eterna',       note:'Understated modern cinema', sat:0.38, top:['#5f7f94','#a0706a','#8a8a5f','#6f8f80','#9a7a9a','#b0905f','#5f6f9a','#8f5f5f'], tod:{dawn:'#d89a90', day:'#8fb0c8', dusk:'#c49048', night:'#6a6aa0'}},
+  agfacolor:    {name:'Agfacolor',    note:'European vintage', sat:0.6,          top:['#8f2f2f','#2f5f6f','#9f8f3f','#4f6f3f','#6f3f5f','#b0603f','#3f7f7f','#5f4f7f'], tod:{dawn:'#cc8070', day:'#6f98b0', dusk:'#c9903a', night:'#5260a8'}},
+  ferraniacolor:{name:'Ferraniacolor',note:'Italian summer', sat:0.78,            top:['#e07a5a','#e8a83c','#4f9fb0','#d07090','#8fb04f','#c0905a','#6f98d0','#b07ab0'], tod:{dawn:'#f09a8a', day:'#7ac0d8', dusk:'#f0a030', night:'#7060c0'}},
+};
+function stockId(){ const s = state.extra && state.extra.filmStock; return FILM_STOCKS[s] ? s : 'kodachrome'; }
+function stockMore(st){
+  if(st.more) return st.more;
+  // the next ten: each lead color turned a little and lightened, so supporting roles stay in the stock's family
+  return st.more = st.top.concat(st.top.slice(0, 2)).slice(0, 10).map((h, k) => {
+    const r = parseInt(h.slice(1,3),16)/255, g = parseInt(h.slice(3,5),16)/255, b = parseInt(h.slice(5,7),16)/255;
+    const mx = Math.max(r,g,b), mn = Math.min(r,g,b), d = mx - mn, l = (mx + mn) / 2, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+    let hue = !d ? 0 : mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+    hue = (hue + (k < 8 ? 24 : -30) + 360) % 360;
+    return 'hsl(' + Math.round(hue) + ' ' + Math.round(s * 85) + '% ' + Math.round(Math.min(70, l * 100 + 12)) + '%)';
+  });
+}
+function applyStock(){
+  const t = FILM_STOCKS[stockId()].tod, st = document.documentElement.style;
+  for(const k in t) st.setProperty('--' + k, t[k]);
+  st.setProperty('--stock-s', FILM_STOCKS[stockId()].sat || 1);
+}
+function setFilmStock(id){
+  if(!FILM_STOCKS[id]) return;
+  state.extra = state.extra || {}; state.extra.filmStock = id; paletteFor = null;
+  applyStock(); scheduleSave(); refresh();
+  if(MW.emit) MW.emit('stock', {id});
+}
 function seededShuffle(list, seed){
   let h = 2166136261; for(const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
@@ -650,8 +685,9 @@ function seededShuffle(list, seed){
 }
 let paletteFor = null, paletteCache = null;
 function castPalette(){
-  const id = (state.id || 'script') + ':' + ((state.extra && state.extra.castSeed) || 0);
-  if(paletteFor !== id){ paletteFor = id; paletteCache = seededShuffle(CAST_TOP, id + ':a').concat(seededShuffle(CAST_MORE, id + ':b')); }
+  const sid = stockId(), st = FILM_STOCKS[sid];
+  const id = (state.id || 'script') + ':' + ((state.extra && state.extra.castSeed) || 0) + ':' + sid;
+  if(paletteFor !== id){ paletteFor = id; paletteCache = seededShuffle(st.top, id + ':a').concat(seededShuffle(stockMore(st), id + ':b')); applyStock(); }
   return paletteCache;
 }
 function castSlotColor(i){
@@ -684,7 +720,7 @@ function castColorPicker(name, anchor){
   const head = document.createElement('div'); head.className = 'cast-pick-h'; head.textContent = name; box.appendChild(head);
   const grid = document.createElement('div'); grid.className = 'cast-pick-g'; box.appendChild(grid);
   const cur = colorOf(name);
-  CAST_TOP.concat(CAST_MORE).forEach(c => { const b = document.createElement('button'); b.style.background = c; b.title = c; if(c === cur) b.className = 'on'; b.onclick = () => { castCustom()[name] = c; done(); }; grid.appendChild(b); });
+  FILM_STOCKS[stockId()].top.concat(stockMore(FILM_STOCKS[stockId()])).forEach(c => { const b = document.createElement('button'); b.style.background = c; b.title = c; if(c === cur) b.className = 'on'; b.onclick = () => { castCustom()[name] = c; done(); }; grid.appendChild(b); });
   const own = document.createElement('label'); own.className = 'cast-pick-own'; const inp = document.createElement('input'); inp.type = 'color'; inp.value = /^#/.test(cur) ? cur : '#888888'; inp.oninput = () => { castCustom()[name] = inp.value; scheduleSave(); refresh(); }; own.append(inp, document.createTextNode(' Any color'));
   const reset = document.createElement('button'); reset.className = 'cast-pick-r'; reset.textContent = 'Reset'; reset.onclick = () => { delete castCustom()[name]; done(); };
   const foot = document.createElement('div'); foot.className = 'cast-pick-f'; foot.append(own, reset); box.appendChild(foot);
@@ -1639,6 +1675,7 @@ $('#palIn').addEventListener('keydown', e => {
 ].forEach(([g, l, f, k]) => addCommand(l, f, k, GROUPS[g]));
 addCommand('Cycle appearance', () => ACTIONS.theme(), '⌘⇧D', 'View');
 addCommand('Shuffle character colors', () => shuffleCastColors(), '', 'View');
+Object.entries(FILM_STOCKS).forEach(([id, s]) => addCommand('Film stock: ' + s.name, () => { setFilmStock(id); toast('Film stock: ' + s.name); }, '', 'View'));
 addCommand('Frosted glass (off = Liquid Glass)', () => ACTIONS.glass(), '⌘⇧G', 'View', 'frosted');
 addCommand('Bold', () => ACTIONS.bold(), '⌘B', 'Format');
 addCommand('Italic', () => ACTIONS.italic(), '⌘I', 'Format');
@@ -1834,6 +1871,9 @@ window.MW = {
   commit, doUndo, doRedo, refresh, refreshNow, refreshIfPending, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
   parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, jumpTo, keepInView,
   characters, locations, cleanChar, sceneRange, openModal, closeModals, closeMenus, ACTIONS, on, emit,
-  addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, sceneTime, hueOf, colorOf, shuffleCastColors, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, saveWithSnapshot, boot,
+  addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, sceneTime, hueOf, colorOf, shuffleCastColors, FILM_STOCKS, stockId, setFilmStock, applyStock, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, saveWithSnapshot, boot,
   get pageMetrics(){ return refreshNow.metrics; }, get pageOf(){ return refreshNow.pageOf; }, get pages(){ return refreshNow.pages; },
 };
+
+/* film stock colors follow the open script */
+try { MW.on('load', () => applyStock()); applyStock(); } catch {}

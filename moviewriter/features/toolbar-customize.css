@@ -16,7 +16,7 @@ body.mac #toolbar-customize{top:64px}
 /* header: kicker + serif title, like "SCRIPT / PENETRATION" in Insights */
 .tbc-head{display:flex;align-items:flex-end;justify-content:space-between;padding:22px 24px 16px;border-bottom:1px solid var(--hair)}
 .tbc-head label,.tbc-sec label{display:block;font:400 8.5px var(--mono);letter-spacing:.26em;text-transform:uppercase;color:var(--faint)}
-.tbc-head h2{margin:6px 0 0;font:italic 400 32px/1 var(--serif,'Instrument Serif',Georgia,serif);letter-spacing:-.01em}
+.tbc-head h2{margin:6px 0 0;font:400 30px/1 var(--serif);letter-spacing:-.03em}
 .tbc-head .btn{height:32px;padding:0 16px;border-radius:9px;font:500 12.5px var(--sans);background:var(--text);color:var(--panel-solid);border:0;cursor:pointer;transition:opacity .15s}
 .tbc-head .btn:hover{opacity:.85}
 

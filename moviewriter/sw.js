@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "folder-connect-20261219f";
+const revision = "film-stock-20261220c";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
@@ -52,11 +52,11 @@ const assets = [
   "/features/workspace.css",
   "/features/workspace.js",
   "/features/writersroom.css",
+  "/features/type.css",
   "/features/writersroom.js",
   "/features/writing-pages.js",
   "/features/writing-preferences.js",
-  "/fonts/InstrumentSerif-Italic.ttf",
-  "/fonts/MartianMono-Wide-Medium.ttf",
+  "/fonts/PaperMono-VF.woff2",
   "/",
   "/manifest.webmanifest"
 ];

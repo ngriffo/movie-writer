@@ -698,6 +698,7 @@
     dash.addEventListener('change', e => {
       if(e.target.matches('[data-ch=named]')){ sidesNamed=e.target.checked; return; }
       if(e.target.matches('.ins-jump') && e.target.value !== '') jumpToBlock(Number(e.target.value));
+      if(e.target.matches('.ins-stock-sel')){ MW.setFilmStock(e.target.value); renderDash(); }
     });
     dash.addEventListener('click', e => {
       if(e.target.closest('[data-x=board]')){ closeDash(); MW.board.open('cards'); return; }
@@ -1059,6 +1060,7 @@
     return `<header class="ins-top"><div class="ins-brand"><i></i><b>Insights</b></div>
       <div class="ins-title"><label>Script</label><h2>${escH(name)}</h2></div><span class="spacer"></span>
       <span class="ins-live"><i></i>Snapshot · ${new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</span>
+      <label class="ins-stock" title="Film stock: the colors for characters and times of day in this script"><span>Film stock</span><select class="ins-stock-sel">${Object.entries(MW.FILM_STOCKS).map(([id, s]) => `<option value="${id}"${id === MW.stockId() ? ' selected' : ''}>${s.name}</option>`).join('')}</select></label>
       <button class="btn" data-report="locations">Locations</button><button class="btn" data-report="export" data-value="summary">Export Insights</button>
       <button class="btn" data-x="read" title="Table read from caret">Table read <kbd>⌘⇧R</kbd></button>
       </header>${document.getElementById('sample-credit').hidden ? '' : '<p class="sample-attribution">' + document.getElementById('sample-credit').textContent + '</p>'}`;

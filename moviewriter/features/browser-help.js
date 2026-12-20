@@ -218,7 +218,7 @@
     #browser-help-dialog::backdrop{background:rgba(0,0,0,.45)}
     #browser-help-dialog .help-head{padding:16px 18px 12px;border-bottom:1px solid var(--hair2)}
     #browser-help-dialog .help-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-    #browser-help-dialog h2{margin:0;font:400 24px/1.1 'Instrument Serif',var(--serif);letter-spacing:-.01em}
+    #browser-help-dialog h2{margin:0;font:400 22px/1.1 var(--serif);letter-spacing:-.03em}
     #browser-help-dialog .help-search{display:block;width:100%;box-sizing:border-box;margin:10px 0 0;padding:6px 10px;border:1px solid var(--hair2);border-radius:8px;background:transparent;color:var(--text);font:14px var(--sans);outline:none}
     #browser-help-dialog .help-search::placeholder{color:var(--faint)}
     #browser-help-dialog .help-search:focus{border-color:var(--dim)}

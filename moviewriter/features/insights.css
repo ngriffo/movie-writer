@@ -2,10 +2,10 @@
    MOVIE WRITER feature module: insights (table read + telemetry)
    ========================================================= */
 :root{
-  --ins-s:78%; --ins-l:66%;          /* character hue saturation / lightness (night) */
+  --ins-s:calc(78% * var(--stock-s,1)); --ins-l:66%;          /* character hue saturation / lightness (night) */
   --ins-day:var(--day); --ins-night:var(--night); --ins-dusk:var(--dusk); --ins-dawn:var(--dawn);
 }
-body.paper{ --ins-s:62%; --ins-l:46%; }
+body.paper{ --ins-s:calc(62% * var(--stock-s,1)); --ins-l:46%; }
 
 /* ---------------- shared bits ---------------- */
 .ins-ib{width:32px;height:32px;flex:none;border:0;background:none;border-radius:9px;display:grid;place-items:center;color:var(--dim);transition:background .2s,color .2s,transform .2s var(--ease)}
@@ -329,9 +329,9 @@ body.paper .ins-top{background:linear-gradient(var(--panel-solid) 70%,transparen
 .ins-char .ch-top{margin-bottom:6px}
 .ins-char .ch-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:6px 0 20px}
 .ins-char .ch-name{display:flex;align-items:center;gap:16px;min-width:0}
-.ins-char .ch-name>i{flex:none;width:12px;height:12px;border-radius:50%;background:hsl(var(--h) 62% 56%);box-shadow:0 0 0 4px hsl(var(--h) 62% 56% / .16)}
+.ins-char .ch-name>i{flex:none;width:12px;height:12px;border-radius:50%;background:hsl(var(--h) calc(62% * var(--stock-s,1)) 56%);box-shadow:0 0 0 4px hsl(var(--h) calc(62% * var(--stock-s,1)) 56% / .16)}
 .ins-char .ch-name label,.ins-char .ch-block>label,.ins-char .ch-dhead label{display:block;font:400 8.5px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--faint)}
-.ins-char .ch-name h2{margin:4px 0 2px;font:400 44px/1 'Instrument Serif',var(--serif,Georgia),serif;letter-spacing:-.005em;overflow-wrap:anywhere}
+.ins-char .ch-name h2{margin:4px 0 2px;font:400 40px/1 var(--serif);letter-spacing:-.03em;overflow-wrap:anywhere}
 .ins-char .ch-name p{margin:4px 0 0;font:12.5px var(--sans);color:var(--dim)}
 .ins-char .ch-actions{display:flex;gap:8px;flex-wrap:wrap}
 .ins-char .ch-actions .btn{height:34px;padding:0 14px;border-radius:9px;font:500 12.5px var(--sans)}
@@ -343,19 +343,19 @@ body.paper .ins-top{background:linear-gradient(var(--panel-solid) 70%,transparen
 .ins-char .ch-block>label{margin-bottom:9px}
 .ins-char .ch-strip{position:relative;height:30px;border-radius:7px;background:var(--hover);border:1px solid var(--hair);overflow:hidden}
 .ins-char .ch-strip i{position:absolute;top:5px;bottom:5px;border-radius:2px;cursor:pointer;transition:filter .15s}
-.ins-char .ch-strip i.sp{background:hsl(var(--h) 62% 52%)}
-.ins-char .ch-strip i.nm{background:transparent;box-shadow:inset 0 0 0 1.5px hsl(var(--h) 55% 55% / .8)}
+.ins-char .ch-strip i.sp{background:hsl(var(--h) calc(62% * var(--stock-s,1)) 52%)}
+.ins-char .ch-strip i.nm{background:transparent;box-shadow:inset 0 0 0 1.5px hsl(var(--h) calc(55% * var(--stock-s,1)) 55% / .8)}
 .ins-char .ch-strip i:hover{filter:brightness(1.25);z-index:1}
 .ins-char .ch-legend{display:flex;gap:16px;margin-top:7px;font:400 8.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--faint);align-items:center}
 .ins-char .ch-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-.ins-char .ch-legend i.sp{background:hsl(var(--h) 62% 52%)}
-.ins-char .ch-legend i.nm{box-shadow:inset 0 0 0 1.5px hsl(var(--h) 55% 55%)}
+.ins-char .ch-legend i.sp{background:hsl(var(--h) calc(62% * var(--stock-s,1)) 52%)}
+.ins-char .ch-legend i.nm{box-shadow:inset 0 0 0 1.5px hsl(var(--h) calc(55% * var(--stock-s,1)) 55%)}
 .ins-char .ch-ends{margin-left:auto;display:flex;gap:10px}.ins-char .ch-ends b{font-weight:400}
 .ins-char .ch-opt{display:flex;gap:8px;align-items:center;margin:-10px 0 22px;font:12.5px var(--sans);color:var(--dim);cursor:pointer}
 .ins-char .ch-co{display:flex;flex-wrap:wrap;gap:6px}
 .ins-char .ch-chip{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 10px;border:1px solid var(--hair2);border-radius:8px;background:transparent;color:var(--text);font:500 12px var(--sans);cursor:pointer}
 .ins-char .ch-chip:hover{border-color:var(--faint)}
-.ins-char .ch-chip i{width:7px;height:7px;border-radius:50%;background:hsl(var(--h) 62% 56%)}
+.ins-char .ch-chip i{width:7px;height:7px;border-radius:50%;background:hsl(var(--h) calc(62% * var(--stock-s,1)) 56%)}
 .ins-char .ch-chip em{font:400 10px var(--mono);font-style:normal;color:var(--faint)}
 .ins-char .ch-table{width:100%;border-collapse:collapse;font-size:13px}
 .ins-char .ch-table :is(th,td){text-align:left;border-bottom:1px solid var(--hair);padding:7px 6px}
@@ -408,10 +408,10 @@ body.paper .ins-todk .ins-link[data-value]:not([data-value=""]){filter:brightnes
 .ins-mark,.ins-mark:hover{border:0;background:none;padding:4px 0}
 .ins-mark b{font:500 11px var(--sans);letter-spacing:.02em}
 .ins-hname circle,.ins-sp-who i{display:none}
-.ins-hname text{fill:hsl(var(--h) 55% 40%)}
-.ins-sh-n,.ins-sp-who,.ins-gap-n{color:hsl(var(--h) 55% 40%);font-weight:500}
-body:not(.paper) .ins-hname text{fill:hsl(var(--h) 60% 70%)}
-body:not(.paper) :is(.ins-sh-n,.ins-sp-who,.ins-gap-n){color:hsl(var(--h) 60% 70%)}
+.ins-hname text{fill:hsl(var(--h) calc(55% * var(--stock-s,1)) 40%)}
+.ins-sh-n,.ins-sp-who,.ins-gap-n{color:hsl(var(--h) calc(55% * var(--stock-s,1)) 40%);font-weight:500}
+body:not(.paper) .ins-hname text{fill:hsl(var(--h) calc(60% * var(--stock-s,1)) 70%)}
+body:not(.paper) :is(.ins-sh-n,.ins-sp-who,.ins-gap-n){color:hsl(var(--h) calc(60% * var(--stock-s,1)) 70%)}
 .ins-sh-bar{height:2px;background:var(--hair)}
 .ins-sh-bar i{background:var(--text);opacity:.55;box-shadow:none}
 .ins-sh-v,.ins-sp-w,.ins-gap-v{color:var(--text)}
@@ -426,3 +426,13 @@ body:not(.paper) :is(.ins-sh-n,.ins-sp-who,.ins-gap-n){color:hsl(var(--h) 60% 70
 .runtime-details summary::after{content:"Show every scene's estimated screen time";margin-left:auto;font-weight:400;color:var(--dim)}
 .runtime-details[open] summary::after{content:"Hide"}
 .runtime-details summary:hover{background:var(--hover);border-color:var(--text)}
+
+/* Film stock picker */
+.ins-stock{display:inline-flex;align-items:center;gap:8px;margin-right:6px;font:500 8.5px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
+.ins-stock select{font:500 12.5px var(--sans);letter-spacing:0;text-transform:none;color:var(--text);background:transparent;border:1px solid var(--hair);border-radius:8px;padding:6px 26px 6px 10px;cursor:pointer}
+/* scenes with no DAY/NIGHT on the slugline: a light dashed outline, never a dark block that could pass for night */
+.ins-bar.ins-tod-unk .ins-b{fill:transparent;stroke:var(--faint);stroke-width:1;stroke-dasharray:3 3;opacity:.7}
+body.paper .ins-bar.ins-tod-unk .ins-b{fill:transparent}
+.ins-bar.ins-tod-unk .ins-cap{fill:transparent}
+.ins-bar.ins-tod-unk:hover .ins-b{fill:color-mix(in srgb,var(--faint) 18%,transparent)}
+i.ins-tod-unk{background:repeating-linear-gradient(90deg,var(--faint) 0 3px,transparent 3px 6px)!important;opacity:.6}

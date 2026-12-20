@@ -1,0 +1,15 @@
+/* Paper Mono type scale: ExtraBold titles, Bold headings, Medium numbers, duospace (ss02) so mono flows like text */
+.ins-title h2,.ins-char .ch-name h2,.m-head h2,.tbc-head h2,#browser-help-dialog h2,.vz-bhead h2,.prod-c-title h2,#workspace-settings h2,.scene-takes-dialog h2,.board-name,.imp-drop h3,#title-inspector header strong,.prod-sheet header>b,.prod-bd-head b,.ins-card>header h3,.ins-cast-h h3,.ins-tr-name,.board-act-label,.board-act-input,.lib-gname,.imp-gname,.ins-empty b,.board-empty b,.board-canvas-hint b,.vz-empty b,.ins-kpi b,.ins-mk-f,.ins-sh-v,.ins-sp-w,.ins-gap-v,.stats b,.board-act-idx,.board-card .board-num,.pagination-read,.prod-kpis b,.room-np-stat b,.room-goal-n b,.room-gp-pct b,.room-gp-stats b,.vz-lbp,.vz-lbn,.lib-item .nm,.imp-name,.board-beat-text,#welcome-card .welcome-lines li,.pal-in input,.room-dl-nm,.room-dv-a,.room-st,.prod-pk-head q,.pagination-cap b,.board-tip-t{font-style:normal;font-feature-settings:'ss02'}
+.ins-title h2,.ins-char .ch-name h2,.m-head h2,.tbc-head h2,#browser-help-dialog h2,.vz-bhead h2,.prod-c-title h2,#workspace-settings h2,.scene-takes-dialog h2,.board-name,.imp-drop h3,#title-inspector header strong,.prod-sheet header>b,.prod-bd-head b{font-weight:800;letter-spacing:-.05em}
+.ins-card>header h3,.ins-cast-h h3,.ins-tr-name,.board-act-label,.board-act-input,.lib-gname,.imp-gname,.ins-empty b,.board-empty b,.board-canvas-hint b,.vz-empty b{font-weight:700;letter-spacing:-.03em}
+.ins-kpi b,.ins-mk-f,.ins-sh-v,.ins-sp-w,.ins-gap-v,.stats b,.board-act-idx,.board-card .board-num,.pagination-read,.prod-kpis b,.room-np-stat b,.room-goal-n b,.room-gp-pct b,.room-gp-stats b,.vz-lbp,.vz-lbn{font-weight:500;letter-spacing:-.04em}
+.ins-title h2{font-size:38px}
+.ins-card>header h3,.ins-cast-h h3{font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+/* quarter, midpoint, three-quarter: ink, not brass */
+.ins-mk-f{color:var(--text)}
+.ins-ml line{stroke:var(--text);opacity:.45}
+.ins-ml text{fill:var(--text)}
+/* Insights section titles: flush left with the start of their section, no indent */
+.ins-card>header{justify-content:flex-start;text-align:left;padding-left:0;margin-left:0}
+.ins-card>header label{display:none}
+.ins-card>header h3{margin-left:0;padding-left:0}

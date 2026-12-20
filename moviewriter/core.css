@@ -1,8 +1,5 @@
-@font-face{font-family:'Instrument Serif';src:url('fonts/InstrumentSerif-Italic.ttf');font-style:italic;font-weight:400}
-@font-face{font-family:'Martian Mono';src:url('fonts/MartianMono-Wide-Medium.ttf');font-weight:500}
-/* Serif numerals: Didot digits (on every Mac) replace Instrument Serif's 1 that reads as an l */
-@font-face{font-family:'MW Digits';src:local('Didot'),local('Didot-Regular');unicode-range:U+0030-0039;font-style:normal}
-@font-face{font-family:'MW Digits';src:local('Didot-Italic'),local('Didot Italic');unicode-range:U+0030-0039;font-style:italic}
+/* Paper Mono (paper.design/mono, SIL OFL 1.1): the app's display and label face */
+@font-face{font-family:'Paper Mono';src:url('fonts/PaperMono-VF.woff2') format('woff2');font-weight:100 800;font-style:normal;font-display:swap}
 /* =========================================================
    MOVIE WRITER — control-room UI
    ========================================================= */
@@ -28,9 +25,9 @@
   --page-shadow:0 0 0 1px rgba(255,255,255,.045),0 30px 80px -20px rgba(0,0,0,.85);
   --sel:rgba(201,164,106,.30);
   --hover:rgba(255,255,255,.045);
-  --mono:'Martian Mono',ui-monospace,'SF Mono',Menlo,monospace;
-  --sans:'Instrument Sans',-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;
-  --serif:'MW Digits','Instrument Serif',Georgia,ui-serif,'New York',Georgia,serif;
+  --mono:'Paper Mono',ui-monospace,'SF Mono',Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;
+  --serif:'Paper Mono',ui-monospace,'SF Mono',Menlo,monospace;
   --courier:'Courier Prime','Courier New',Courier,monospace;
   --rail-w:272px;
   --ease:cubic-bezier(.2,.8,.2,1);
@@ -143,7 +140,7 @@ body.paper .glass{box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 18px 40px -22p
 .stats div{background:var(--panel-solid);padding:9px 12px 10px}
 body:not(.paper) .stats div{background:rgba(12,13,17,.75)}
 .stats label{display:block;font:400 8px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--faint)}
-.stats b{display:block;font:300 28px/1.05 var(--sans);letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin-top:5px;font-variation-settings:'wdth' 80}
+.stats b{display:block;font:300 26px/1.05 var(--mono);letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin-top:5px}
 
 /* ---------- canvas ---------- */
 main{position:fixed;inset:0;z-index:1;overflow-y:auto;overflow-x:hidden;padding:86px 24px 0 calc(var(--rail-w) + 36px);transition:padding .45s var(--ease)}
@@ -475,3 +472,7 @@ body.picture-resizing,body.picture-resizing *{cursor:nwse-resize!important;user-
 .file-link:hover{color:var(--text)}
 .file-link[data-state=linked]{color:var(--dim)}
 .file-link[data-state=reconnect]{color:var(--accent)}
+
+/* Paper Mono everywhere display type was: upright (it has no italic), tight, never slanted by the browser */
+html{font-synthesis-style:none}
+.sheet,.sheet *,.writing-surface,.writing-surface *{font-synthesis-style:auto}
