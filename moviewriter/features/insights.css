@@ -202,7 +202,7 @@ body:not(.paper) .ins-card{background:rgba(10,11,15,.55)}
 .ins-bar:hover .ins-hit{fill:var(--hover)}
 
 /* structure markers */
-.ins-marks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;padding-left:132px}
+.ins-marks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;padding-left:30px}
 .ins-mark{position:relative;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;text-align:left;border:1px solid var(--hair);background:var(--hover);border-radius:10px;padding:9px 12px;color:var(--text);transition:border-color .2s,background .2s}
 .ins-mark:hover{border-color:color-mix(in srgb,var(--accent) 50%,transparent);background:var(--accent-soft)}
 .ins-mk-f{grid-row:1/3;font:400 34px/1 var(--serif,var(--sans));letter-spacing:0;color:var(--accent);align-self:center;}
@@ -418,7 +418,7 @@ body:not(.paper) :is(.ins-sh-n,.ins-sp-who,.ins-gap-n){color:hsl(var(--h) calc(6
 .ins-gap-v{font-size:22px}
 .ins-sp{grid-template-columns:130px 1fr auto}
 .ins-sp-x{font:italic 12.5px/1.4 var(--sans)}
-.runtime-details{margin:18px 0 0 132px}
+.runtime-details{margin:18px 0 0 30px}
 .runtime-details summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;padding:10px 12px;border:1px solid var(--hair2);border-radius:8px;font:500 13px var(--sans);color:var(--text);transition:background .15s,border-color .15s}
 .runtime-details summary::-webkit-details-marker{display:none}
 .runtime-details summary::before{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .2s;margin-right:2px}

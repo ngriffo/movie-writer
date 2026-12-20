@@ -16,3 +16,6 @@
 .ins-tl-card>header h3{margin-right:0}
 .ins-card>header label{display:none}
 .ins-card>header h3{margin-left:0;padding-left:0}
+
+/* Longest absences: no colored dots before names */
+.ins-gap-n i{display:none}

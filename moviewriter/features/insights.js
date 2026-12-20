@@ -678,7 +678,8 @@
      INSIGHTS DASHBOARD
      ========================================================= */
   let dash = null, dashData = null, dashBlocks = [], tip = null, rz = null;
-  const LBL = 132; // label gutter shared by timeline charts
+  const LBL = 132; // label gutter for Presence names
+  const GUT = 30;  // slim gutter: Scene timeline and Dialogue vs action run full width
   function buildDash(){
     if(dash) return dash;
     dash = document.createElement('div');
@@ -1067,10 +1068,10 @@
   }
   function kpi(l, v, sub, unit){ return `<div class="ins-kpi"><label>${l}</label><b>${escH(String(v))}${unit ? `<small>${unit}</small>` : ''}</b><span>${escH(sub || '')}</span></div>`; }
 
-  function axis(W, x, total, y, h){
-    const ticks = niceTicks(total, W - LBL);
+  function axis(W, x, total, y, h, g = LBL){
+    const ticks = niceTicks(total, W - g);
     return ticks.map(p => `<g class="ins-tick"><line x1="${x(p)}" x2="${x(p)}" y1="${y}" y2="${y + 4}"/><text x="${x(p)}" y="${y + 15}">${p === 0 ? 'P1' : Math.round(p * 10) / 10}</text></g>`).join('')
-      + `<line class="ins-axis" x1="${LBL}" x2="${W - 8}" y1="${y}" y2="${y}"/>`
+      + `<line class="ins-axis" x1="${g}" x2="${W - 8}" y1="${y}" y2="${y}"/>`
       + (h ? ticks.map(p => `<line class="ins-grid" x1="${x(p)}" x2="${x(p)}" y1="${y - h}" y2="${y}"/>`).join('') : '');
   }
   function markLines(D, x, y0, y1, withLabel){
@@ -1078,7 +1079,7 @@
   }
   function drawTimeline(el, D){
     const W = Math.max(480, el.clientWidth), H = 150, base = 112;
-    const x = p => LBL + (p / D.total) * (W - LBL - 8);
+    const x = p => GUT + (p / D.total) * (W - GUT - 8);
     const maxL = Math.max(...D.scenes.map(s => s.len), 0.01);
     const bars = D.scenes.map(s => {
       const x0 = x(s.p0), x1 = x(s.p1), w = Math.max(1.2, x1 - x0 - 1.2);
@@ -1094,8 +1095,8 @@
     el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="ins-svg">
       <defs><linearGradient id="insBarG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
       <text class="ins-rl" x="0" y="20">SCENES</text><text class="ins-rl dim" x="0" y="34">${D.realScenes.length} · avg ${fmtP(D.avg)}</text>
-      ${axis(W, x, D.total, base, base - 10)}
-      <line class="ins-avg" x1="${LBL}" x2="${W - 8}" y1="${base - avgH}" y2="${base - avgH}"/><text class="ins-avgt" x="${LBL - 6}" y="${base - avgH + 3}">AVG</text>
+      ${axis(W, x, D.total, base, base - 10, GUT)}
+      <line class="ins-avg" x1="${GUT}" x2="${W - 8}" y1="${base - avgH}" y2="${base - avgH}"/><text class="ins-avgt" x="${GUT - 6}" y="${base - avgH + 3}">AVG</text>
       ${bars}${markLines(D, x, 2, base, true)}</svg>`;
   }
   function drawHeat(el, D){
@@ -1125,7 +1126,7 @@
   }
   function drawDens(el, D){
     const W = Math.max(1, el.clientWidth), H = 128, base = 107, top = 12;
-    const x = p => LBL + (p / D.total) * (W - LBL - 8);
+    const x = p => GUT + (p / D.total) * (W - GUT - 8);
     const mx = Math.max(10, ...D.dens.map(d => Math.max(d.dlg, d.act)));
     const y = v => base - (v / mx) * (base - top);
     const mid = d => x((d.p0 + d.p1) / 2);
@@ -1145,8 +1146,8 @@
         <filter id="insGlow" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       </defs>
       <text class="ins-rl" x="0" y="20">WORDS</text><text class="ins-rl dim" x="0" y="34">peak ${mx}</text>
-      ${yt.map(v => `<line class="ins-grid h" x1="${LBL}" x2="${W - 8}" y1="${y(v)}" y2="${y(v)}"/><text class="ins-yt" x="${LBL - 6}" y="${y(v) + 3}">${v}</text>`).join('')}
-      ${axis(W, x, D.total, base, 0)}
+      ${yt.map(v => `<line class="ins-grid h" x1="${GUT}" x2="${W - 8}" y1="${y(v)}" y2="${y(v)}"/><text class="ins-yt" x="${GUT - 6}" y="${y(v) + 3}">${v}</text>`).join('')}
+      ${axis(W, x, D.total, base, 0, GUT)}
       <path class="ins-area-a" d="${area('act')}" fill="url(#insAc)"/><path class="ins-line-a" d="${line('act')}"/>
       <path class="ins-area-d" d="${area('dlg')}" fill="url(#insDl)"/><path class="ins-line-d" d="${line('dlg')}" filter="url(#insGlow)"/>
       ${markLines(D, x, top - 6, base, true)}${cols}</svg>`;

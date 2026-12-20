@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "titles-20261220e";
+const revision = "fullwidth-20261220g";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
