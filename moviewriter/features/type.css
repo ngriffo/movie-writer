@@ -9,7 +9,10 @@
 .ins-mk-f{color:var(--text)}
 .ins-ml line{stroke:var(--text);opacity:.45}
 .ins-ml text{fill:var(--text)}
-/* Insights section titles: flush left with the start of their section, no indent */
-.ins-card>header{justify-content:flex-start;text-align:left;padding-left:0;margin-left:0}
+/* Insights section titles: centered over their section; Scene timeline stays flush left */
+.ins-card>header{justify-content:center;text-align:center}
+.ins-card>header h3{margin-right:-.18em}
+.ins-tl-card>header{justify-content:flex-start;text-align:left}
+.ins-tl-card>header h3{margin-right:0}
 .ins-card>header label{display:none}
 .ins-card>header h3{margin-left:0;padding-left:0}
