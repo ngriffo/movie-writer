@@ -644,16 +644,16 @@ const CAST_TOP = ['#2f63c4','#d24a7c','#d9a21b','#b23a2a','#2e7d4f','#d4692a','#
 const CAST_MORE = ['#5b9bd5','#8a8a2a','#ea7f6c','#7fa37a','#8c2a4a','#b48a55','#9a86c9','#4fb3a0','#5d6f86','#c060b0'];
 const CAST_GREY = '#8a8f98', CAST_LOCK = 3;
 /* Film stocks: each sets the character colors and the dawn/day/dusk/night colors for a script.
-   Rules every stock keeps: day is a sky tone, night the deepest but still readable on the Black Desk, dawn and dusk clearly apart. */
+   Rules every stock keeps: day is a sunlight yellow, night the deepest blue but still readable on the Black Desk, dawn and dusk clearly apart. */
 const FILM_STOCKS = {
-  kodachrome:   {name:'Kodachrome',   note:'American nostalgia', sat:1,        top:CAST_TOP, more:CAST_MORE, tod:{dawn:'#ff9a86', day:'#6fb0ff', dusk:'#f0822e', night:'#7258d8'}},
-  technicolor:  {name:'Technicolor',  note:'Golden Age Hollywood', sat:1.1,      top:['#c8102e','#0b5fa5','#e2a400','#14804a','#9b1d6a','#e0612a','#1f9aa0','#55308d'], tod:{dawn:'#ff6f8a', day:'#3b9edb', dusk:'#ff8c1a', night:'#4a3ad0'}},
-  eastmancolor: {name:'Eastmancolor', note:'Mid-century cinema', sat:0.62,        top:['#b5524a','#4a7a8c','#c9a14a','#6f8f5e','#a0567a','#d08a5a','#4f8f88','#7b6aa0'], tod:{dawn:'#e89a8a', day:'#7aa8c4', dusk:'#d08a3f', night:'#6a5aa0'}},
-  vision3:      {name:'Vision3',      note:'Contemporary Hollywood', sat:0.7,    top:['#2f6f9f','#d07a3a','#8a9a3a','#b0413e','#3a8f82','#c9a24a','#6a5a9a','#9a4f6a'], tod:{dawn:'#f0a080', day:'#6fa9d6', dusk:'#e07a30', night:'#5a5ab0'}},
-  fujicolor:    {name:'Fujicolor',    note:'Japanese naturalism', sat:0.82,       top:['#2f8f6a','#3a7fb5','#c95a7a','#8fae3a','#e0a03a','#5aa8b8','#7a5aa0','#c0603a'], tod:{dawn:'#f4a0ae', day:'#6fc0d8', dusk:'#e8a040', night:'#6060c0'}},
-  eterna:       {name:'Eterna',       note:'Understated modern cinema', sat:0.38, top:['#5f7f94','#a0706a','#8a8a5f','#6f8f80','#9a7a9a','#b0905f','#5f6f9a','#8f5f5f'], tod:{dawn:'#d89a90', day:'#8fb0c8', dusk:'#c49048', night:'#6a6aa0'}},
-  agfacolor:    {name:'Agfacolor',    note:'European vintage', sat:0.6,          top:['#8f2f2f','#2f5f6f','#9f8f3f','#4f6f3f','#6f3f5f','#b0603f','#3f7f7f','#5f4f7f'], tod:{dawn:'#cc8070', day:'#6f98b0', dusk:'#c9903a', night:'#5260a8'}},
-  ferraniacolor:{name:'Ferraniacolor',note:'Italian summer', sat:0.78,            top:['#e07a5a','#e8a83c','#4f9fb0','#d07090','#8fb04f','#c0905a','#6f98d0','#b07ab0'], tod:{dawn:'#f09a8a', day:'#7ac0d8', dusk:'#f0a030', night:'#7060c0'}},
+  kodachrome:   {name:'Kodachrome',   note:'American nostalgia', sat:1,        top:CAST_TOP, more:CAST_MORE, tod:{dawn:'#ff8f7a', day:'#f2c230', dusk:'#b0559a', night:'#4a6fd6'}},
+  technicolor:  {name:'Technicolor',  note:'Golden Age Hollywood', sat:1.1,      top:['#c8102e','#0b5fa5','#e2a400','#14804a','#9b1d6a','#e0612a','#1f9aa0','#55308d'], tod:{dawn:'#ff6855', day:'#ffd328', dusk:'#a32b82', night:'#2f4fd0'}},
+  eastmancolor: {name:'Eastmancolor', note:'Mid-century cinema', sat:0.62,        top:['#b5524a','#4a7a8c','#c9a14a','#6f8f5e','#a0567a','#d08a5a','#4f8f88','#7b6aa0'], tod:{dawn:'#ef997e', day:'#ecc96a', dusk:'#ab707c', night:'#5a72a0'}},
+  vision3:      {name:'Vision3',      note:'Contemporary Hollywood', sat:0.7,    top:['#2f6f9f','#d07a3a','#8a9a3a','#b0413e','#3a8f82','#c9a24a','#6a5a9a','#9a4f6a'], tod:{dawn:'#ed9065', day:'#ffc65c', dusk:'#805880', night:'#3f6f8f'}},
+  fujicolor:    {name:'Fujicolor',    note:'Japanese naturalism', sat:0.82,       top:['#2f8f6a','#3a7fb5','#c95a7a','#8fae3a','#e0a03a','#5aa8b8','#7a5aa0','#c0603a'], tod:{dawn:'#f4a7ae', day:'#d8d66a', dusk:'#967db6', night:'#3f6fb0'}},
+  eterna:       {name:'Eterna',       note:'Understated modern cinema', sat:0.38, top:['#5f7f94','#a0706a','#8a8a5f','#6f8f80','#9a7a9a','#b0905f','#5f6f9a','#8f5f5f'], tod:{dawn:'#d69e91', day:'#d9c58e', dusk:'#88778f', night:'#5a7090'}},
+  agfacolor:    {name:'Agfacolor',    note:'European vintage', sat:0.6,          top:['#8f2f2f','#2f5f6f','#9f8f3f','#4f6f3f','#6f3f5f','#b0603f','#3f7f7f','#5f4f7f'], tod:{dawn:'#cc8070', day:'#c7b65e', dusk:'#80617a', night:'#52709a'}},
+  ferraniacolor:{name:'Ferraniacolor',note:'Italian summer', sat:0.78,            top:['#e07a5a','#e8a83c','#4f9fb0','#d07090','#8fb04f','#c0905a','#6f98d0','#b07ab0'], tod:{dawn:'#df7552', day:'#f2bb57', dusk:'#a45263', night:'#2f7a80'}},
 };
 function stockId(){ const s = state.extra && state.extra.filmStock; return FILM_STOCKS[s] ? s : 'kodachrome'; }
 function stockMore(st){

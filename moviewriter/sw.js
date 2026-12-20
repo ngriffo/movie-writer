@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "film-stock-20261220c";
+const revision = "yellow-day-20261220d";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
