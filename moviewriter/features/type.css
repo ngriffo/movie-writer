@@ -5,7 +5,7 @@
 .ins-kpi b,.ins-mk-f,.ins-sh-v,.ins-sp-w,.ins-gap-v,.stats b,.board-act-idx,.board-card .board-num,.pagination-read,.prod-kpis b,.room-np-stat b,.room-goal-n b,.room-gp-pct b,.room-gp-stats b,.vz-lbp,.vz-lbn{font-weight:500;letter-spacing:-.04em}
 .board-name,.ins-title h2{
   margin:0;font-size:30px;line-height:1.1;font-family:var(--serif);color:var(--text);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere
 }
 .ins-card>header h3,.ins-cast-h h3{font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
 /* quarter, midpoint, three-quarter: ink, not brass */

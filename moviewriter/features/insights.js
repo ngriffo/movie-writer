@@ -618,7 +618,7 @@
     });
   }
   function audition(nm){
-    if(!hasTTS || !allVoices().length){ MW.toast('No speech voices in this browser'); return; }
+    if(!hasTTS || !allVoices().length){ MW.toast('No speech voices on this computer'); return; }
     if(TR.on && TR.playing) pause();
     const cfg = cfgFor(nm);
     let line = 'Every story needs a voice.';
@@ -648,7 +648,7 @@
            <button class="ins-tg${s.onlyMine ? ' on' : ''}" data-a="onlyMine">Only scenes with ${escH(s.me)}</button>`
         : '<p>Practice your part: press <b>Me</b> next to your character and the table read will read everyone else.</p>'}</div>
       ${all.length && basicVoicesOnly() ? `<div class="ins-cast-tip">${escH(VOICE_TIP)}</div>` : ''}
-      ${!all.length ? '<div class="ins-cast-empty">This browser exposes no speech voices. Table read runs as a silent, timed read-along. Voices you pick here are remembered for browsers that have them.</div>' : ''}
+      ${!all.length ? '<div class="ins-cast-empty">No speech voices were found on this computer. Table read runs as a silent, timed read-along.</div>' : ''}
       <div class="ins-cast-list">${names.map(nm => {
         const c = cfgFor(nm); const o = s.voices[nm] || {};
         const narr = nm === NARR;

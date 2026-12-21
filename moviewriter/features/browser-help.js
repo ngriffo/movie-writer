@@ -22,7 +22,7 @@
     {id: 'saving', title: 'Saving and backing up', body: `
       <p>Your work saves automatically as you type and stays on this computer. Nothing is uploaded. Use File › Connect Folder to keep every script in a folder you choose, Dropbox and iCloud included. Screenplays you put in that folder show up in Scripts. Clearing this site's data removes the copy kept here, so keep a file of anything that matters.</p>
       <p>${k('⌘S')} saves right away and keeps a draft snapshot you can return to later.</p>
-      <p>To keep a copy outside the browser:</p>
+      <p>To keep a copy as a file:</p>
       <ul>
         <li>${menu('File → Save Movie Writer Project…')} saves this script as one .moviewriter file, with everything in it.</li>
         <li>${menu('File → Back Up All Scripts…')} saves every script in one file.</li>
@@ -203,7 +203,7 @@
         await Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) => {
           timeout = setTimeout(() => reject(new Error('timeout')), 20000);
         })]);
-        mw.toast('Offline writing is ready in this browser.');
+        mw.toast('Offline writing is ready on this computer.');
       } catch {
         mw.toast('Offline writing could not be enabled. Check your connection and try again.', 6000);
       } finally { clearTimeout(timeout); }
