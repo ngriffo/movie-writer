@@ -22,6 +22,7 @@ function layout(){
    document.body.classList.toggle('writing-footer',footer);
    if(footer)corner.append(readout,zoom);
    else $('#ftType').before(readout,zoom);
+   format();
    const labels=footer?['Scene','Action','Character','Parenthetical','Dialogue','Transition','Shot']:short;
    chips.forEach((el,i)=>el.textContent=labels[i]);
  }
@@ -37,7 +38,7 @@ window.addEventListener('workspacechange',()=>{layout();side.classList.toggle('c
 function format(){
 for(let el of document.querySelectorAll('.scene-item')){
 let h=el.querySelector('.h'),raw=h.dataset.original||h.textContent,label=raw.replace(/ [-–—] (DAY|NIGHT|DUSK|DAWN|SUNSET|MORNING)$/i,'').toLowerCase().replace(/\b[a-z]/g,(m,i,s)=>s[i-1]==="'"?m:m.toUpperCase()).replace(/\bSri\b/g,'SRI');
-h.dataset.original=raw;if(!document.body.classList.contains('writer-layout'))label=raw; if(h.textContent!==label)h.textContent=label;
+h.dataset.original=raw;if(!document.body.classList.contains('writing-footer'))label=raw; if(h.textContent!==label)h.textContent=label;
 if(el.querySelector('.tag'))el.querySelector('.tag').dataset.time=el.dataset.tod?'  ·  '+el.dataset.tod:'';
 }
 }

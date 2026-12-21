@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "writing-footer-157";
+const revision = "navigator-158";
 const assets = [
   "/features/writing-chrome.css",
   "/features/writing-chrome.js",
