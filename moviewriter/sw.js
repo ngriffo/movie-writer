@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "workspace-appearance-160";
+const revision = "nodots-20261220b";
 const assets = [
   "/features/writing-chrome.css",
   "/features/writing-chrome.js",
