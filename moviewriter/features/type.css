@@ -96,7 +96,6 @@
     font:500 10px var(--mono); color:var(--dim); letter-spacing:normal;
   }
   .rail .scene-item .tag { color:var(--dim); }
-  .rail .stats-insights { font:var(--ui-action); min-height:var(--ui-row); }
   .rail .stats b { font-size:clamp(17px,9cqi,26px); }
   @container (max-width:245px) {
     .rail .stats div { padding-inline:6px; }

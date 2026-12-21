@@ -17,11 +17,18 @@ const search=$('#all-tools'),settings=$('#workspace-button');
 const original=[search.innerHTML,settings.innerHTML];
 const chips=[...document.querySelectorAll('.chip .l')],short=chips.map(el=>el.textContent);
 function layout(){
- const use=wide.matches&&!top.classList.contains('tb-custom')&&!document.body.classList.contains('workspace-arranging');
+ const footer=wide.matches&&!document.body.classList.contains('workspace-arranging');
+ if(footer!==document.body.classList.contains('writing-footer')){
+   document.body.classList.toggle('writing-footer',footer);
+   if(footer)corner.append(readout,zoom);
+   else $('#ftType').before(readout,zoom);
+   const labels=footer?['Scene','Action','Character','Parenthetical','Dialogue','Transition','Shot']:short;
+   chips.forEach((el,i)=>el.textContent=labels[i]);
+ }
+ const use=footer&&!top.classList.contains('tb-custom');
  if(use===document.body.classList.contains('writer-layout'))return;
  document.body.classList.toggle('writer-layout',use);
- if(use){corner.append(readout,zoom);icons()}else{$('#ftType').before(readout,zoom);search.innerHTML=original[0];settings.innerHTML=original[1];menu.hidePopover()}
- chips.forEach((el,i)=>el.textContent=use?['Scene','Action','Character','Parenthetical','Dialogue','Transition','Shot'][i]:short[i]);
+ if(use){icons()}else{search.innerHTML=original[0];settings.innerHTML=original[1];menu.hidePopover()}
  format();
 }
 wide.addEventListener('change',layout);
