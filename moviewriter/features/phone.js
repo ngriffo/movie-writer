@@ -1,0 +1,68 @@
+/* Phone layout. The look is in phone.css; this adds the bottom tabs, the menu, and the typing bar. */
+(() => {
+const MW = window.MW, $ = s => document.querySelector(s), body = document.body;
+if(!MW || MW.NATIVE) return;
+const small = matchMedia('(max-width:600px)');
+const el = (tag, id, text) => { const e = document.createElement(tag); e.id = id; if(tag === 'button') e.type = 'button'; if(text) e.textContent = text; return e; };
+
+/* menu */
+const menu = el('div', 'ph-menu'); menu.popover = 'auto';
+const act = a => () => $('.tools [data-act=' + a + ']').click();
+[['New script', () => MW.runCommand('New script')], ['My scripts…', act('library')], ['Open a file…', act('import')], null,
+ ['Save as Final Draft', () => MW.runCommand('Export Final Draft (.fdx)')], ['Print or PDF…', act('print')], null,
+ ['Find…', () => MW.runCommand('Find')], ['Light or dark', () => MW.chooseAppearance(body.classList.contains('paper') ? 'dark' : 'light')], ['Help', () => $('#browser-help').click()]
+].forEach(x => {
+  if(!x){ menu.append(document.createElement('hr')); return; }
+  const b = el('button', '', x[0]); b.removeAttribute('id'); b.onclick = () => { menu.hidePopover(); x[1](); }; menu.append(b);
+});
+const more = el('button', 'ph-more'); more.setAttribute('aria-label', 'Menu'); more.popoverTargetElement = menu;
+more.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>';
+const done = el('button', 'ph-done', 'Done'); done.onclick = () => { MW.ed.blur(); typing(false); };
+
+/* bottom tabs */
+const nav = el('nav', 'ph-nav'); nav.setAttribute('aria-label', 'Views');
+const tab = {};
+for(const [k, label] of [['script', 'Script'], ['scenes', 'Scenes'], ['board', 'Board'], ['insights', 'Insights']]){
+  const b = tab[k] = el('button', 'ph-' + k, label);
+  b.onclick = () => { if(k !== 'scenes'){ $('#' + k + '-tab').click(); } else $('#script-tab').click(); body.classList.toggle('ph-scenes', k === 'scenes'); mark(); };
+  nav.append(b);
+}
+body.append(nav, menu);
+function mark(){
+  const now = body.classList.contains('ph-scenes') ? 'scenes' : ['board', 'insights'].find(k => $('#' + k + '-tab').getAttribute('aria-selected') === 'true') || 'script';
+  for(const k in tab) k === now ? tab[k].setAttribute('aria-current', 'page') : tab[k].removeAttribute('aria-current');
+}
+new MutationObserver(mark).observe($('.document-tabs'), {subtree:true, attributes:true, attributeFilter:['aria-selected']});
+// picking a scene goes to the script
+$('#scenesPanel').addEventListener('click', e => { if(small.matches && e.target.closest('.scene-item')){ body.classList.remove('ph-scenes'); mark(); } });
+
+/* typing: only after a tap in the script, so opening a script shows the tabs, not the typing bar */
+let tapped = 0;
+function typing(on){ body.classList.toggle('ph-edit', on && small.matches); if(on) keyboard(); }
+MW.ed.addEventListener('pointerup', () => { tapped = Date.now(); setTimeout(() => { if(document.activeElement === MW.ed) typing(true); }, 60); });
+MW.ed.addEventListener('focus', () => { if(Date.now() - tapped < 800) typing(true); });
+MW.ed.addEventListener('blur', () => setTimeout(() => { if(document.activeElement !== MW.ed) typing(false); }, 150));
+$('#dock').addEventListener('pointerdown', e => { if(small.matches) e.preventDefault(); });
+const vv = window.visualViewport;
+function keyboard(){
+  if(!vv || !small.matches || vv.scale > 1.05) return; // a pinch zoom is not a keyboard
+  body.style.setProperty('--ph-kb', Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) + 'px');
+  body.style.setProperty('--ph-shift', Math.max(0, Math.round(vv.offsetTop)) + 'px'); // iPhones slide the page up under the keyboard
+  // keep the line being written above the keyboard
+  const b = body.classList.contains('ph-edit') && document.querySelector('#editor .b.active');
+  if(b){ const m = $('#main'), r = b.getBoundingClientRect(), mr = m.getBoundingClientRect(); if(r.bottom > mr.bottom - 12) m.scrollTop += Math.min(r.bottom - mr.bottom + 40, r.top - mr.top - 20); }
+}
+if(vv){ vv.addEventListener('resize', keyboard); vv.addEventListener('scroll', keyboard); }
+
+function layout(){
+  const on = small.matches;
+  body.classList.toggle('phone', on);
+  if(on){
+    $('.hud.top').append(done, more);
+    body.style.setProperty('--ph-zoom', (document.documentElement.clientWidth / 816).toFixed(4));
+    if(body.classList.contains('writing-pages')) $('.writing-view [data-pages=false]').click();
+  } else body.classList.remove('ph-edit', 'ph-scenes');
+  mark();
+}
+small.addEventListener('change', layout); addEventListener('resize', layout); layout();
+})();

@@ -1130,7 +1130,7 @@
     return D.marks.map(m => `<g class="ins-ml"><line x1="${x(m.p)}" x2="${x(m.p)}" y1="${y0}" y2="${y1}"/>${withLabel ? `<text x="${x(m.p) + 5}" y="${y0 + 9}">${Math.round(m.f * 100)}%</text>` : ''}</g>`).join('');
   }
   function drawTimeline(el, D){
-    const W = Math.max(480, el.clientWidth), H = 150, base = 112;
+    const W = Math.max(innerWidth <= 600 ? 280 : 480, el.clientWidth), H = 150, base = 112;
     const x = p => GUT + (p / D.total) * (W - GUT - 8);
     const maxL = Math.max(...D.scenes.map(s => s.len), 0.01);
     const bars = D.scenes.map(s => {
@@ -1154,7 +1154,7 @@
   function drawHeat(el, D){
     const cast = D.cast.slice(0, 14);
     if(!cast.length){ el.innerHTML = '<div class="ins-none">Characters appear here once they speak.</div>'; return; }
-    const W = Math.max(480, el.clientWidth), rh = 20, top = 6, H = top + cast.length * rh + 26;
+    const W = Math.max(innerWidth <= 600 ? 280 : 480, el.clientWidth), rh = 20, top = 6, H = top + cast.length * rh + 26;
     const x = p => LBL + (p / D.total) * (W - LBL - 8);
     let rows = '';
     cast.forEach((c, r) => {
