@@ -1,6 +1,8 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "hound-20261220i";
+const revision = "writing-chrome-153";
 const assets = [
+  "/features/writing-chrome.css",
+  "/features/writing-chrome.js",
   "/app-icons/192.png",
   "/app-icons/512.png",
   "/app-icons/apple-touch-icon.png",
