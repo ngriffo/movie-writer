@@ -1,6 +1,7 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "nodots-20261220b";
+const revision = "cinema-title-161";
 const assets = [
+  "/fonts/CormorantInfant-Italic.ttf",
   "/features/writing-chrome.css",
   "/features/writing-chrome.js",
   "/app-icons/192.png",

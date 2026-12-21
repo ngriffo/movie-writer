@@ -11,7 +11,7 @@ body.writer-layout .top .document-tabs button{font:500 13px var(--sans)!importan
 body.writer-layout .top .document-tabs [aria-selected=true]{background:white!important;box-shadow:0 1px 4px #19233224!important}
 body.writer-layout .top #docName{font:600 14px var(--sans)!important;flex:0 0 auto!important;width:14ch!important;min-width:0!important;padding:0!important;margin:0 0 0 14px!important;color:var(--ink)!important}
 body.writer-layout .top .tools{gap:13px!important;margin-left:auto!important;display:flex!important}
-body.writer-layout .top .ic,body.writer-layout .top .tools>:is([data-act=focus],#all-tools,#workspace-button){display:flex!important;align-items:center;justify-content:center;gap:7px;width:auto!important;height:32px!important;padding:0 6px!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--ink)!important;cursor:pointer}
+body.writer-layout .top .ic,body.writer-layout .top .tools>:is(#all-tools,#workspace-button){display:flex!important;align-items:center;justify-content:center;gap:7px;width:auto!important;height:32px!important;padding:0 6px!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--ink)!important;cursor:pointer}
 body.writer-layout .top .tools svg{width:20px!important;height:20px!important;}
 body.writer-layout .top #all-tools kbd{display:inline!important;border:0!important;background:none!important;font:500 12px var(--sans)!important;color:var(--sub);padding:0}
 body.writer-layout .top #doc-menu{padding:0!important;width:20px!important;color:var(--sub)!important}
@@ -161,4 +161,42 @@ body.writing-footer #position{pointer-events:auto}
   body.writing-footer:not([data-navigator=float]) .rail.hud.glass::before,
   body.writing-footer:not([data-navigator=float]) .rail.hud.glass::after { display:none!important }
   body.writing-footer:not([data-navigator=float]) .rail.hud.glass { outline:none!important; -webkit-backdrop-filter:none!important }
+}
+
+@font-face {
+  font-family:'Cormorant Infant';
+  src:url('../fonts/CormorantInfant-Italic.ttf') format('truetype');
+  font-style:italic;
+  font-weight:300 700;
+  font-display:swap;
+}
+body:not(.writer-layout) #film-name {display:none}
+@media screen {
+html body.writer-layout.writing-footer{--paper-desk:#191a1b;--chrome:rgba(39,40,41,.94);--ink:#faf9f5;--sub:#aaa9a6;--quiet:#d1d0cb;--active:#303132;--high:#f3f2ee;--reverse:#171819;--rim:#ffffff12;--depth:0 4px 16px #0002}
+html body.writer-layout.writing-footer.paper{--paper-desk:#eeedea;--chrome:rgba(253,253,251,.93);--ink:#191917;--sub:#696965;--quiet:#454541;--active:#dfded9;--high:#20201f;--reverse:#fff;--rim:#ffffffce;--depth:0 3px 15px #2927190c,0 1px 2px #2927190a}
+html body.writer-layout.writing-footer .hud.top.glass{height:62px!important;border-radius:21px!important;padding:0 23px!important}
+html body.writer-layout .hud.top .brand{margin-right:0!important;padding-right:23px;border-right:1px solid color-mix(in srgb,var(--ink) 15%,transparent);height:28px}
+html body.writer-layout .hud.top #docName:not(.renaming){display:none!important}
+body.writer-layout #film-name{max-width:calc(50vw - 320px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:italic 400 31px/1.15 'Cormorant Infant',serif;letter-spacing:-.015em;background:none;color:var(--ink);border:0;padding:0 0 0 23px;cursor:pointer}
+html body.writer-layout .hud.top #doc-menu{margin-left:8px;color:var(--sub)!important}
+html body.writer-layout .hud.top .tools :is([data-act=print],[data-act=focus],.appearance-trigger){display:none!important}
+html body.writer-layout .hud.top .tools{gap:20px!important}
+html body.writer-layout .hud.top .tools #all-tools kbd{font:420 11px var(--mono)!important;letter-spacing:-.02em}
+html body.writer-layout .hud.top .document-tabs button{font:500 13px var(--sans)!important;letter-spacing:.005em!important;height:31px!important;min-width:80px!important}
+html body.writer-layout .hud.top .document-tabs [aria-selected=true]{box-shadow:none!important}
+
+html body.writer-layout.writing-footer .hud.top.glass .tools > :is([data-act=print],[data-act=focus],.appearance-trigger[data-act=theme]){display:none!important}
+html body.writer-layout .hud.top #docName.renaming{font:italic 400 28px 'Cormorant Infant',serif!important}
+body.writer-layout #doc-actions{top:94px}
+}
+@media screen and (max-width:1050px){
+  html body.writer-layout.writing-footer .hud.top.glass{padding:0 11px!important}
+  html body.writer-layout .hud.top .brand{padding-right:10px}
+  body.writer-layout #film-name{padding-left:10px;font-size:26px;max-width:calc(50vw - 275px)}
+  html body.writer-layout .hud.top .tools{gap:6px!important}
+  html body.writer-layout .hud.top .document-tabs button{min-width:61px!important}
+}
+@media screen and (max-width:767px){
+  body.writer-layout #film-name{max-width:calc(50vw - 210px);font-size:23px}
+  html body.writer-layout .hud.top .document-tabs button{min-width:0!important;padding:0 6px!important}
 }

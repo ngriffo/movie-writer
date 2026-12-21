@@ -7,7 +7,34 @@ side.onclick=()=>{let a=MW.workspace.state(),hide=!a.hidden.rail;MW.workspace.se
 const doc=btn('Document menu','<path d="m6 9 6 6 6-6"/>');doc.id='doc-menu';$('#docName').after(doc)
 const menu=document.createElement('div');menu.id='doc-actions';menu.popover='auto';document.body.append(menu);doc.popoverTargetElement=menu;
 for(let [key,label] of Object.entries({library:'Scripts…',import:'Open…',glass:'Switch glass style',save:'Save',print:'Print / PDF',help:'Help'})){let b=document.createElement('button');b.textContent=label;b.onclick=()=>{menu.hidePopover();$(key==='help'?'.browser-help':'.tools [data-act='+key+']').click()};menu.append(b)}
-menu.onbeforetoggle=()=>{menu.style.left=$('#docName').getBoundingClientRect().left+'px'};
+const field=$('#docName'),film=document.createElement('button');
+film.id='film-name';
+film.popoverTargetElement=menu;
+field.before(film);
+function syncTitle(){
+  const name=field.value || 'Untitled';
+  film.textContent=/^[A-Z]{5,}$/.test(name)?name[0]+name.slice(1).toLowerCase():name;
+  film.title=name;
+}
+syncTitle();
+MW.on('load',syncTitle);
+field.addEventListener('input',syncTitle);
+const rename=document.createElement('button');
+rename.textContent='Rename…';
+rename.onclick=()=>{
+  menu.hidePopover();
+  field.classList.add('renaming');
+  film.hidden=true;
+  field.focus();
+  field.select();
+};
+menu.prepend(rename);
+field.addEventListener('blur',()=>{
+  field.classList.remove('renaming');
+  film.hidden=false;
+  syncTitle();
+});
+menu.onbeforetoggle=()=>{menu.style.left=film.getBoundingClientRect().left+'px'};
 for(const [value,label] of [['false','Continuous'],['true','Pages']]){
  const b=document.createElement('button');b.textContent=label;b.onclick=()=>{menu.hidePopover();$('.writing-view [data-pages="'+value+'"]').click()};menu.append(b)
 }
