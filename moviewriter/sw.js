@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "shared-view-headers-20261220h";
+const revision = "shared-interface-20261220i";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",

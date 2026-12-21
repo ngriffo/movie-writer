@@ -37,12 +37,12 @@
     }],command('Find & replace')],
     Format: () => [act('Title Page…','titlepage'),...[
       ['Bold scene headings','plainHeadings',true],['Underline scene headings','underlineHeadings',false],['Scene numbers','numbers',false]
-    ].map(([name,key,invert])=>[(Boolean(mw.state.opts[key])!==invert?'✓ ':'')+name,()=>mw.setOpt(key,!mw.state.opts[key])]),command('Insert picture…'),command('Format picture…'),...group('format')],
+    ].map(([name,key,invert])=>[name,()=>mw.setOpt(key,!mw.state.opts[key]),Boolean(mw.state.opts[key])!==invert]),command('Insert picture…'),command('Format picture…'),...group('format')],
     Script: () => group('elements').map(([label,fn])=>[label.replace(/^Element: /,''),fn]),
     View: () => [['Insights',()=>mw.insights.open()],['Scene Board',()=>mw.board.open('cards')],
       ...[['Color scene headings by time of day','sceneColors'],['Color character names','characterColors']].map(([name,key])=>[name,()=>mw.setOpt(key,!mw.state.opts[key]),!!mw.state.opts[key]]),
       ['Workspace Settings…',()=>mw.workspaceSettings.open()],act('Search Commands…','palette'),
-      ['Separate Writing Pages',()=>mw.writingPages.choose(!mw.state.opts.writingPages)],...group('view').filter(([l])=>!VIEW_ELSEWHERE.has(l))],
+      ['Separate Writing Pages',()=>mw.writingPages.choose(!mw.state.opts.writingPages),!!mw.state.opts.writingPages],...group('view').filter(([l])=>!VIEW_ELSEWHERE.has(l))],
     /* Tools holds only what has no other menu; Search (⌘K) still finds every command */
     Tools: () => mw.commandList().filter(c=>TOOL_GROUPS.has(c.group.toLowerCase())&&!TOOLS_ELSEWHERE.has(c.label)).map(c=>command(c.label)),
     Help: () => [['Movie Writer Help',()=>document.getElementById('browser-help').click()],['Send Feedback…',()=>{const ua=navigator.userAgent,br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'Browser',os=/Mac/.test(ua)?'Mac':/Win/.test(ua)?'Windows':/iPhone|iPad/.test(ua)?'iOS':/Android/.test(ua)?'Android':'Other';const body='What happened, or what would make Movie Writer better?\n\n\n\n---\n'+br+' on '+os+' · '+(mw.pages||'?')+' pages · Movie Writer web';location.href='mailto:nicholasgriffo@icloud.com?subject='+encodeURIComponent('Movie Writer feedback')+'&body='+encodeURIComponent(body);}],act('Keyboard Shortcuts','keys'),
@@ -62,7 +62,16 @@
     menu.replaceChildren();
     for(const [label,run,checked] of menus[button.textContent]()){
       const row=document.createElement('button');
-      row.type='button';row.textContent=checked?'✓ '+label:label;row.setAttribute('role',typeof checked==='boolean'?'menuitemcheckbox':'menuitem');
+      row.type='button';
+      const shortcut=label.match(/\s+(⌘\S+)$/);
+      const name=document.createElement('span');
+      name.textContent=shortcut?label.slice(0,shortcut.index):label;
+      row.append(name);
+      if(shortcut){
+        const key=document.createElement('kbd');
+        key.textContent=shortcut[1];row.append(key);
+      }
+      row.setAttribute('role',typeof checked==='boolean'?'menuitemcheckbox':'menuitem');
       if(typeof checked==='boolean')row.setAttribute('aria-checked',String(checked));
       row.onclick=()=>{
         close();

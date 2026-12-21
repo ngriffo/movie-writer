@@ -216,7 +216,9 @@
   }
   function position(){
     const rect=button.getBoundingClientRect();
-    panel.style.top=Math.max(8,rect.bottom+8)+'px';
+    const top=Math.max(8,rect.bottom+8);
+    panel.style.top=top+'px';
+    panel.style.maxHeight=Math.max(0,innerHeight-top-8)+'px';
     panel.style.right=Math.max(8,Math.min(innerWidth-panel.offsetWidth-8,innerWidth-rect.right))+'px';
   }
   function close(restoreFocus=true){
