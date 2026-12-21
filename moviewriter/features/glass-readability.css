@@ -1,26 +1,6 @@
 /* Set contrast on the controls themselves. The document, its ink, and the
    open space around it continue to use the writer's workspace settings. */
 @media screen {
-  body:not(.frosted) {
-    --chrome-rgb: 15, 17, 21;
-    --chrome-alpha: .78;
-    --chrome-text: #fafbfc;
-    --chrome-secondary: #e2e5e9;
-    --chrome-caption: #d3d7dd;
-    --chrome-edge: rgba(255,255,255,.24);
-    --chrome-filter: blur(6px) saturate(112%);
-    --chrome-line: rgba(255,255,255,.12);
-    --chrome-active: #ffbcaf;
-  }
-  body.paper:not(.frosted) {
-    --chrome-rgb: 250, 251, 252;
-    --chrome-text: #15171b;
-    --chrome-secondary: #30353b;
-    --chrome-caption: #3b4048;
-    --chrome-edge: rgba(18,24,32,.2);
-    --chrome-line: rgba(255,255,255,.8);
-    --chrome-active: #822712;
-  }
   body:not(.frosted) :is(.glass, #workspace-settings, .room-pop, .room-gp, .room-find) {
     --text: var(--chrome-text);
     --dim: var(--chrome-secondary);

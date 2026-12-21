@@ -4,10 +4,10 @@
 .ins-card>header h3,.ins-cast-h h3,.ins-tr-name,.board-act-label,.board-act-input,.lib-gname,.imp-gname,.ins-empty b,.board-empty b,.board-canvas-hint b,.vz-empty b{font-weight:700;letter-spacing:-.03em}
 .ins-kpi b,.ins-mk-f,.ins-sh-v,.ins-sp-w,.ins-gap-v,.stats b,.board-act-idx,.board-card .board-num,.pagination-read,.prod-kpis b,.room-np-stat b,.room-goal-n b,.room-gp-pct b,.room-gp-stats b,.vz-lbp,.vz-lbn{font-weight:500;letter-spacing:-.04em}
 .board-name,.ins-title h2{
-  margin:0;font-size:30px;line-height:1.1;font-family:var(--serif);color:var(--text);
+  margin:0;font-size:var(--type-title);line-height:1.1;font-family:var(--serif);color:var(--text);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
-.ins-card>header h3,.ins-cast-h h3{font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+.ins-card>header h3,.ins-cast-h h3{font-size:var(--type-body);font-weight:700;letter-spacing:.18em;text-transform:uppercase}
 /* quarter, midpoint, three-quarter: ink, not brass */
 .ins-mk-f{color:var(--text)}
 .ins-ml line{stroke:var(--text);opacity:.45}
@@ -38,7 +38,7 @@
     box-shadow:0 8px 28px #0002,0 1px 4px #0001;
   }
   .browser-menu-popup button,.vz-mi,#sugg div,.pal-item {
-    min-height:var(--ui-row); padding:6px 9px; border-radius:6px; font:var(--ui-action);
+    min-height:var(--ui-row); padding:6px 9px; border-radius:var(--radius-small); font:var(--ui-action);
   }
   .browser-menu-popup button {
     display:grid; grid-template-columns:14px 1fr auto; gap:6px; align-items:center;
@@ -78,7 +78,7 @@
   .modal .btn,.tbc-head .btn { height:34px; }
   .lib-item .nm,.lib-gname { font-size:18px; line-height:1.2; overflow-wrap:anywhere; }
   .lib-item .meta,.empty-note,.room-np-empty,.pal-foot,.modal .btn.ghost { color:var(--dim); }
-  .board-tip,.ins-tip { padding:10px 12px; border-radius:10px; max-width:320px; }
+  .board-tip,.ins-tip { padding:10px var(--space-3); border-radius:10px; max-width:320px; }
   .board-tip-t,.ins-tip span { font:var(--ui-small); }
   #toast { font:600 12px/1.4 var(--mono); letter-spacing:.12em; }
 
@@ -88,7 +88,7 @@
   .rail .seg.tabs button,.room-mini-seg button,.dock .chip,.writing-view button {
     font:var(--ui-small); text-transform:none; letter-spacing:normal; color:var(--dim);
   }
-  .rail .seg.tabs button { border-radius:7px; flex:1 0 auto; padding:6px 4px; }
+  .rail .seg.tabs button { border-radius:7px; flex:1 0 auto; padding:6px var(--space-1); }
   .rail .seg.tabs button.on,.dock .chip.on,.dock .chip:hover,.room-mini-seg button.on,
   .writing-view button[aria-pressed=true] { color:var(--text); }
   .rail .scene-item .h,.rail .char-item .nm { font:var(--ui-action); letter-spacing:.01em; }
@@ -101,7 +101,7 @@
   @container (max-width:245px) {
     .rail .stats div { padding-inline:6px; }
     .rail .stats label { letter-spacing:.04em; }
-    .rail .seg.tabs button { padding-inline:3px; font-size:11px; }
+    .rail .seg.tabs button { padding-inline:3px; font-size:var(--type-caption); }
   }
   .dock { max-width:calc(100vw - 24px); }
   .dock:not(.workspace-positioned) { max-width:calc(100vw - var(--workspace-left,12px) - var(--workspace-right,12px)); }
@@ -123,13 +123,13 @@
   #title-inspector :is(select,textarea,input:not([type=checkbox],[type=color],[type=range]),[data-picture],[data-addpage],[data-remove]),
   .cover-font-menu { min-height:var(--ui-row); border-radius:var(--ui-radius); }
   #workspace-settings .ws-show .ws-customize,#title-inspector :is([data-picture],[data-addpage],[data-remove]) { font:var(--ui-action); }
-  #workspace-settings .ws-segment button,#title-inspector [data-modes] button { font:var(--ui-small); border-radius:6px; }
+  #workspace-settings .ws-segment button,#title-inspector [data-modes] button { font:var(--ui-small); border-radius:var(--radius-small); }
   #title-inspector [data-modes],#workspace-settings .ws-segment { background:var(--hover); border-radius:var(--ui-radius); }
   #title-inspector [data-modes] button[aria-pressed=true],#workspace-settings .ws-segment [aria-pressed=true] {
-    background:var(--panel-solid); color:var(--text); box-shadow:0 1px 3px #0002; font-weight:600;
+    background:var(--surface-popover); color:var(--text); box-shadow:0 1px 3px #0002; font-weight:600;
   }
   body:not(.mac) .room-find { top:92px; }
-  .room-input input { font-size:13px; }
+  .room-input input { font-size:var(--type-body); }
   .room-select select,.tbc-groups button,.tbc-row kbd {
     font:var(--ui-small); letter-spacing:normal; text-transform:none; color:var(--dim);
   }

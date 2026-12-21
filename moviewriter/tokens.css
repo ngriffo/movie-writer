@@ -1,0 +1,103 @@
+:root{
+  --void:#050608;
+  --panel:rgba(16,18,23,.66);
+  --panel-solid:#101217;
+  --hair:rgba(255,255,255,.065);
+  --hair2:rgba(255,255,255,.12);
+  --text:#ecebe7;
+  --dim:#8d919b;
+  --faint:#545966;
+  --accent:#c9a46a;
+  --accent-soft:rgba(201,164,106,.14);
+  --accent-glow:0 0 0 transparent;
+  --day:#ffb547;
+  --night:#6c9dff;
+  --dusk:#c58bff;
+  --dawn:#ff8f7a;
+  --page:#0f1115;
+  --page-ink:#e7e4dc;
+  --page-edge:rgba(255,255,255,.06);
+  --page-shadow:0 0 0 1px rgba(255,255,255,.045),0 30px 80px -20px rgba(0,0,0,.85);
+  --sel:rgba(201,164,106,.30);
+  --hover:rgba(255,255,255,.045);
+  --mono:'Paper Mono',ui-monospace,'SF Mono',Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;
+  --serif:'Paper Mono',ui-monospace,'SF Mono',Menlo,monospace;
+  --courier:'Courier Prime','Courier New',Courier,monospace;
+  --rail-w:272px;
+  --ease:var(--ease-ui);
+  --ease-ui:cubic-bezier(.2,.8,.2,1);
+}
+body.paper{
+  --accent:#9a7742;
+  --accent-soft:rgba(154,119,66,.13);
+  --void:#cfd3d9;
+  --panel:rgba(250,251,252,.72);
+  --panel-solid:#f7f8fa;
+  --hair:rgba(10,14,22,.07);
+  --hair2:rgba(10,14,22,.14);
+  --text:#14161a;
+  --dim:#5d636e;
+  --faint:#9aa0aa;
+  --page:#ffffff;
+  --page-ink:#111111;
+  --page-edge:rgba(0,0,0,.06);
+  --page-shadow:0 0 0 1px rgba(0,0,0,.05),0 30px 70px -25px rgba(20,25,40,.45);
+  --sel:rgba(154,119,66,.22);
+  --hover:rgba(10,14,22,.045);
+}
+
+/* Shared UI geometry. Paper and print dimensions remain document settings. */
+:root {
+  --space-1:4px;
+  --space-2:8px;
+  --space-3:12px;
+  --space-4:16px;
+  --space-group:24px;
+  --radius-small:6px;
+  --radius-control:8px;
+  --radius-card:12px;
+  --radius-panel:16px;
+  --type-caption:11px;
+  --type-control:12px;
+  --type-body:13px;
+  --type-label:14px;
+  --type-title:30px;
+  --shadow-elevated:0 10px 32px #0003,0 2px 6px #0001;
+}
+body {
+  --surface-popover:var(--panel-solid);
+  --border-hairline:1px solid var(--hair);
+  --edge:var(--border-hairline);
+  --lift:var(--shadow-elevated);
+}
+@media screen {
+  body:not(.frosted) {
+    --chrome-rgb: 15, 17, 21;
+    --chrome-alpha: .78;
+    --chrome-text: #fafbfc;
+    --chrome-secondary: #e2e5e9;
+    --chrome-caption: #d3d7dd;
+    --chrome-edge: rgba(255,255,255,.24);
+    --chrome-filter: blur(6px) saturate(112%);
+    --chrome-line: rgba(255,255,255,.12);
+    --chrome-active: #ffbcaf;
+  }
+  body.paper:not(.frosted) {
+    --chrome-rgb: 250, 251, 252;
+    --chrome-text: #15171b;
+    --chrome-secondary: #30353b;
+    --chrome-caption: #3b4048;
+    --chrome-edge: rgba(18,24,32,.2);
+    --chrome-line: rgba(255,255,255,.8);
+    --chrome-active: #822712;
+  }
+body.writer-layout{
+ --paper-desk:#f0f2f4;--ink:#14181c;--sub:#646b74;--quiet:#535a61;--active:#dbe3eb;--high:#12161a;--reverse:white;
+ --surface-chrome:rgb(255 255 255/.79);--rim:#fff;--shadow-chrome:0 6px 22px #162b4310,0 1px 4px #1424350c;
+}
+body.writer-layout:not(.paper){
+ --paper-desk:#141517;--ink:#f6f7f9;--sub:#9ca2ab;--quiet:#babfc6;--active:#2a3037;--high:white;--reverse:#191a1b;
+ --surface-chrome:rgb(40 42 46/.91);--rim:#ffffff1f;--shadow-chrome:0 6px 22px #0003,0 1px 4px #0002;
+}
+}
