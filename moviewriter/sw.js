@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "board-cast-ink-151";
+const revision = "insights-metrics-152";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",

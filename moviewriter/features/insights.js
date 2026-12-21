@@ -757,7 +757,7 @@
     warmTimer=setTimeout(prepare,650);
   }
   MW.on('refresh',invalidate);
-  MW.on('load',()=>{detail=null;expanded=false;dashData=null;dashBlocks=[];invalidate();});
+  MW.on('load',()=>{activeMetric=-1;detail=null;expanded=false;dashData=null;dashBlocks=[];invalidate();});
   document.getElementById('docName').addEventListener('input',invalidate);
   function openDash(focusPanel=true){
     MW.board.close();
@@ -797,6 +797,8 @@
   const scn = s => s.opening ? 'opening' : 'sc ' + s.n;
   function todLabel(t){ return t ? t.toUpperCase() : 'UNSPECIFIED'; }
 
+  let activeMetric=-1;
+  MW.on('drafts-changed',()=>{ if(dashData && !dirty && !detail)renderDash(); });
   function renderDash(){
     const D = dashData; if(!D) return;
     const root = dash.querySelector('.ins-scroll');
@@ -811,17 +813,8 @@
     }
     if(detail){renderDetail(root,D,name,pages);return;}
     root.innerHTML = head(name, pages) + `
-      <section class="ins-kpis">
-        ${kpi('Pages', pages, '≈ ' + MW.runtimeLabel(D.scenes.reduce((sum,s)=>sum+s.seconds,0)) + ' est. runtime')}
-        ${kpi('Scenes', D.realScenes.length, D.longest ? 'longest ' + fmtP(D.longest.len) + ' · sc ' + D.longest.n : '')}
-        ${kpi('Avg scene', fmtP(D.avg).replace(' pg', ''), 'pages · ≈ ' + fmtT(D.realScenes.reduce((sum,s)=>sum+s.seconds,0) / (D.realScenes.length || 1)) + ' screen time', 'pg')}
-        ${kpi('Speaking roles', speakRoles, D.cast[0] ? 'lead ' + D.cast[0].name + ' ' + Math.round(D.cast[0].share * 100) + '%' : '')}
-        ${kpi('Dialogue', dlgPct + '%', 'of words · action ' + (100 - dlgPct) + '%')}
-        <div class="ins-kpi ins-todk"><label>Day / night</label>
-          <div class="ins-todbar">${['dawn', 'day', 'dusk', 'night', ''].map(k => tl[k] ? `<i data-report="time" data-value="${k}" class="ins-tod-${k || 'unk'}" style="flex:${tl[k]}" data-tip="${todLabel(k)}\n${fmtP(tl[k])} · ${Math.round(tl[k] / tt * 100)}% of scene time"></i>` : '').join('')}</div>
-          <small>${['dawn', 'day', 'dusk', 'night', ''].filter(k => tl[k] > 0).map(k => `<button class="ins-link" data-report="time" data-value="${k}">${k || 'unset'} ${Math.round(tl[k] / tt * 100)}%</button>`).join('') || 'No scenes'}</small></div>
-      </section>
-      <section class="ins-card ins-wide ins-tl-card"><header><label>01</label><h3>Scene timeline</h3></header>
+      <section class="ins-metrics"></section>
+            <section class="ins-card ins-wide ins-tl-card"><header><label>01</label><h3>Scene timeline</h3>${Object.keys(tl).filter(k=>tl[k]>0).map(k=>`<button class="ins-link" data-report="time" data-value="${k}"></button>`).join('')}</header>
         <div class="ins-chart" data-c="timeline"></div>
         <div class="ins-marks">${D.marks.map(m => m.scene ? `<button class="ins-mark" data-bi="${m.scene.i}" data-tip="${escH(m.label)} · ${Math.round(m.f * 100)}%\n${escH(m.scene.head)}\nScene ${m.scene.n} · p${(m.p).toFixed(1)}">
             <span class="ins-mk-f">${Math.round(m.f * 100)}%</span><span class="ins-mk-l">${m.label}</span><b title="${escH(m.scene.head)}">${escH(short(m.scene.head, 46))}</b><em>Scene ${m.scene.opening ? '–' : m.scene.n} · p ${m.scene.pg || Math.floor(m.p) + 1}</em></button>` : '').join('')}</div>
@@ -852,12 +845,65 @@
       ${D.realScenes.length ? `<select class="ins-jump" aria-label="Go to scene"><option value="">Go to scene…</option>${D.realScenes.map(scene => `<option value="${scene.i}">${scene.n}. ${escH(scene.head)}</option>`).join('')}</select>` : ''}
       <button class="btn" data-x="board">Scene Board</button>
     </nav>`);
-    const kpis=root.querySelectorAll('.ins-kpi');
-    ['scenes','scenes','timing','cast','cast'].forEach((report,i)=>{
-      const el=kpis[i];el.dataset.report=report;el.tabIndex=0;el.setAttribute('role','button');
-    });
-    if(D.cast[0])kpis[3].querySelector('span').innerHTML=reportButton('character',D.cast[0].name,kpis[3].querySelector('span').textContent);
-    if(D.longest)kpis[1].querySelector('span').innerHTML='<button class="ins-link" data-bi="'+D.longest.i+'">'+escH(kpis[1].querySelector('span').textContent)+'</button>';
+    const strip=root.querySelector('.ins-metrics'),legend=document.createElement('div');
+    legend.className='ins-time-key';
+    for(const button of root.querySelectorAll('.ins-tl-card header button[data-report=time]')){
+      const k=button.dataset.value,pc=100*tl[k]/tt;
+      button.textContent=(k?k[0].toUpperCase()+k.slice(1):'Unspecified')+' '+(pc<1?'<1':Math.round(pc))+'%';
+      const icon=document.createElement('i');icon.className='ins-tod-'+(k||'unk');button.prepend(icon);legend.append(button);
+    }
+    root.querySelector('.ins-tl-card header').append(legend);
+    const scenes=D.realScenes,count=scenes.length,lead=D.cast[0],long=D.longest;
+    const seconds=D.scenes.reduce((t,s)=>t+s.seconds,0),duration=scenes.reduce((t,s)=>t+s.seconds,0)/(count||1);
+    const lens=scenes.map(s=>s.len).sort((a,b)=>a-b),mid=count? (lens[Math.floor(count/2)]+lens[Math.floor((count-1)/2)])/2:0;
+    const delta=Math.round(seconds/60)-pages;
+    const jump=(s,label)=>s?'<button data-bi="'+s.i+'">'+escH(label)+'</button>':'';
+    const rows=[
+      ['Pages',pages,[],''],
+      ['Est. runtime',MW.runtimeLabel(seconds),[['One minute per page',MW.runtimeLabel(pages*60)],['Dialogue',MW.runtimeLabel(D.scenes.reduce((t,s)=>t+s.dialogueSeconds,0))],['Action & pauses',MW.runtimeLabel(D.scenes.reduce((t,s)=>t+s.seconds-s.dialogueSeconds,0))],['Difference',(delta>0?'+':'')+delta+' min']],reportButton('timing','','Scene times')],
+      ['Scenes',count,[['Longest scene','Scene '+long?.n],['Starts','p. '+long?.pg],['Length',pageText(long?.len||0)],['Est. time',fmtT(long?.seconds||0)]],jump(long,'Go to scene '+long?.n)],
+      ['Avg. scene',(count?MW.eighths(D.avg*MW.PAGE_H):'0')+'<small>PG</small>',[['Median',pageText(mid)],['Est. duration',fmtT(duration)]],reportButton('scenes','','All scenes')],
+      ['Speaking roles',speakRoles,lead?[['Most dialogue',lead.name],['Share',(lead.share*100).toFixed(1)+'%'],['Words',lead.words.toLocaleString('en-US')],['Speaking scenes',lead.scenes.size]]:[],lead?reportButton('character',lead.name,'View character'):''],
+      ['Dialogue',dlgPct+'%',[['Spoken words',D.totalDlg.toLocaleString('en-US')],['Action',(100-dlgPct)+'%'],['Action words',D.totAct.toLocaleString('en-US')]],'<button class="show-share">Dialogue share</button>']
+    ];
+
+    strip.innerHTML='<nav aria-label="Script metrics">'+rows.map(([k,v])=>'<button aria-controls="metric-panel" aria-expanded="false"><span>'+k+'</span><b>'+v+'</b></button>').join('')+'</nav><div hidden class="more" id="metric-panel"></div>';
+    const panel=strip.lastElementChild,buttons=[...strip.querySelectorAll('nav button')];
+    const versions=(MW.state.extra?.room?.snapshots||[]).filter(v=>Number.isFinite(v.pages)).slice().reverse();
+    if(!versions.length){buttons[0].disabled=true;buttons[0].removeAttribute('aria-expanded');buttons[0].removeAttribute('aria-controls')}
+    function choose(i){if(i===0&&!versions.length)i=-1;activeMetric=i;
+      buttons.forEach((b,j)=>!b.disabled&&b.setAttribute('aria-expanded',String(i===j)));
+      panel.hidden=i<0;
+      if(i<0){panel.replaceChildren();return}
+      panel.innerHTML=rows[i][2].map(([l,v])=>'<span>'+escH(l)+' <b>'+escH(v)+'</b></span>').join('')+'<div class="row-actions">'+rows[i][3]+'<button aria-label="Close details" class="dismiss-row">×</button></div>';
+      if(i===0){
+        const picker=document.createElement('select'), info=document.createElement('span');
+        picker.setAttribute('aria-label','Compare with saved version');
+        versions.forEach((v,j)=>picker.add(new Option(v.name,j)));
+        picker.onchange=()=>{
+          const v=versions[picker.selectedIndex],change=pages-v.pages;
+          info.textContent=v.pages+' → '+pages+' pages';
+          const diff=document.createElement('b');
+          diff.textContent=change?(change>0?'+':'')+change+(Math.abs(change)===1?' page':' pages'):'No change';
+          info.append(diff);
+        };
+        picker.onchange();panel.prepend('Compared with',picker,info);
+      }
+      if(i===3){
+        const group=document.createElement('div');group.className='ranges';
+        group.innerHTML=''+bands.map((label,k)=>{
+          const list=scenes.filter(s=>band(s)===k);
+          return '<button data-report="length" data-value="'+k+'" title="Show '+list.length+' scenes"><span>'+label+' pg</span><b>'+list.length+' scenes</b></button>'
+        }).join('');
+        panel.prepend(group);
+      }
+      panel.querySelector('.dismiss-row').onclick=()=>{choose(-1);buttons[i].focus()};
+      const link=panel.querySelector('.show-share');
+      if(link)link.onclick=()=>root.querySelector('.ins-share').closest('section').scrollIntoView({block:'center'});
+    }
+    buttons.forEach((b,i)=>b.onclick=()=>choose(b.getAttribute('aria-expanded')==='true'?-1:i));
+    strip.onkeydown=e=>{if(e.key==='Escape'&&!panel.hidden){e.stopPropagation();choose(-1)}};
+    choose(activeMetric);
     drawTimeline(root.querySelector('[data-c=timeline]'), D);
     drawHeat(root.querySelector('[data-c=heat]'), D);
     drawDens(root.querySelector('[data-c=dens]'), D);
@@ -867,7 +913,9 @@
     return '<button class="ins-link" data-report="'+type+'" data-value="'+escH(value)+'" title="'+escH(label)+'">'+escH(label)+'</button>';
   }
   const sceneButton=s=>'<button class="ins-link" data-bi="'+s.i+'" title="'+escH(s.head)+'">'+escH(scn(s)+' · '+s.head)+'</button>';
-  const pageText=n=>Number(n.toFixed(2))+' pg';
+  const pageText=n=>(n?MW.eighths(n*MW.PAGE_H):'0')+' pg';
+  const bands=['Under 1','1–1 7/8','2–3 7/8','4+'];
+  const band=s=>[8,16,32,Infinity].findIndex(end=>Math.round(s.len*8)<end);
   function siteFor(scene){
     const head=scene.head.toUpperCase().trim(),m=head.match(/^(INT\.?\s*\/\s*EXT\.?|EXT\.?\s*\/\s*INT\.?|I\/E|INT|EXT|EST)\.?\s+/);
     const parts=head.slice(m?m[0].length:0).split(/\s+[-–—]\s+/);
@@ -926,6 +974,10 @@
     if(type==='character'){
       const c=D.cast.find(c=>c.name===value);if(!c){detail=null;renderDash();return;}
       root.innerHTML=head(name,pages)+characterPage(D,c);return;
+    }else if(type==='length'){
+      const list=D.realScenes.filter(s=>band(s)===Number(value)).sort((a,b)=>b.len-a.len);
+      title=bands[Number(value)]+' pg · '+list.length+' scenes · '+pageText(list.reduce((sum,s)=>sum+s.len,0))+' total';
+      body=sceneRows(list);
     }else if(type==='cast'){
       title='Speaking roles';body=D.cast.map(c=>reportButton('character',c.name,c.name+' · '+c.words+' words')).join(' ');
     }else if(type==='location'||type==='locations'){

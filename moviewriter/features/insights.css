@@ -435,3 +435,45 @@ body.paper .ins-bar.ins-tod-unk .ins-b{fill:transparent}
 .ins-bar.ins-tod-unk .ins-cap{fill:transparent}
 .ins-bar.ins-tod-unk:hover .ins-b{fill:color-mix(in srgb,var(--faint) 18%,transparent)}
 i.ins-tod-unk{background:repeating-linear-gradient(90deg,var(--faint) 0 3px,transparent 3px 6px)!important;opacity:.6}
+
+.ins-metrics {grid-column:1/-1;border-block:1px solid var(--hair);color:var(--text)}
+.ins-metrics nav{display:grid;grid-template-columns:.78fr 1.16fr .86fr 1fr 1.1fr 1fr}
+.ins-metrics nav button{background:transparent;border:none;position:relative;cursor:pointer;text-align:left;padding:18px 0 18px 14%;color:inherit}
+.ins-metrics nav button:first-child{padding-left:0}
+.ins-metrics nav button:not(:first-child)::before{content:"";position:absolute;top:19px;bottom:20px;left:0;width:1px;background:var(--hair)}
+.ins-metrics nav button:hover,.ins-metrics nav button:focus-visible{background:var(--hover)}
+.ins-metrics nav button[aria-expanded=true]::after{position:absolute;bottom:0;height:2px;content:"";background:currentColor;left:0;right:0}
+.ins-metrics nav span{display:block;font:550 11px/1.25 var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--dim)}
+.ins-metrics nav b{display:block;font:500 39px/1.12 var(--mono);font-feature-settings:"ss02";letter-spacing:-.055em;margin-top:5px;white-space:nowrap}
+.ins-metrics .more{border-top:1px solid var(--hair);min-height:56px;align-items:center;display:flex;gap:30px;flex-wrap:wrap;font:400 14px var(--sans);padding:8px 0}
+.ins-metrics .more[hidden]{display:none}
+.ins-metrics .more span{display:inline-flex;align-items:baseline;gap:10px;color:var(--dim)}
+.ins-metrics .more b{color:var(--text);font:600 16px var(--mono);letter-spacing:-.04em;font-feature-settings:"ss02"}
+.ins-metrics .more button{margin-left:auto;background:none;border:0;color:var(--text);cursor:pointer;font:500 13px var(--sans)}
+.ins-metrics .more button:hover{text-decoration:underline}
+.ins-scroll:has(.ins-metrics) .ins-tl-card{border:0;padding:14px 0 22px}
+.ins-tl-card>header:has(.ins-time-key){justify-content:space-between;align-items:center;margin-bottom:19px}
+.ins-time-key{display:flex;gap:23px;align-items:center}
+.ins-time-key button{font:500 12px var(--sans);color:var(--dim);border:0;background:none;display:flex;align-items:center;gap:7px;cursor:pointer;padding:0}
+.ins-time-key button i{width:16px;height:6px;border-radius:1px}
+.ins-time-key button:hover{color:var(--text)}
+@media(max-width:900px){.ins-metrics nav{grid-template-columns:repeat(3,1fr)}.ins-metrics nav button:nth-child(4){padding-left:0}.ins-metrics nav b{font-size:30px}.ins-time-key{gap:10px;flex-wrap:wrap}.ins-metrics .more{gap:14px}}
+
+.ins-metrics .row-actions{margin-left:auto;display:flex;align-items:center;gap:20px}
+.ins-metrics .more .row-actions button{margin:0;color:var(--text);font:500 13px var(--sans);border:0;background:none;padding:5px 2px}
+.ins-metrics .more .row-actions .dismiss-row{font-size:21px;font-weight:400;color:var(--dim);line-height:1}
+.ins-metrics nav button:disabled{background:none;cursor:default;opacity:1}.ins-metrics .more select{font:inherit;color:inherit;background:transparent;border:0;max-width:270px}
+@media(max-width:1050px){.ins-metrics nav span{font-size:10px;letter-spacing:.06em}.ins-metrics nav b{font-size:32px}.ins-metrics .more{gap:14px}}
+@media(max-width:600px){.ins-metrics nav{grid-template-columns:repeat(2,1fr)}.ins-metrics nav button{padding:12px 5px}.ins-metrics nav b{font-size:26px}.ins-metrics .more span{width:100%;justify-content:space-between}.ins-metrics .row-actions{width:100%;justify-content:space-between}.ins-metrics nav button::before{display:none}}
+.ins-metrics nav b small{font:500 12px var(--mono);letter-spacing:.06em;color:var(--dim);margin-left:6px}
+.ins-metrics .ranges{display:flex;align-items:center;gap:30px;flex-wrap:wrap}
+.ins-metrics .ranges b{font:550 14px var(--sans);letter-spacing:0}.ins-metrics .ranges em{font:500 13px var(--sans);color:var(--dim)}
+.ins-metrics .ranges button{display:grid;justify-items:start;gap:4px;padding:4px 0;margin:0}
+.ins-metrics .ranges button span{font:400 13px var(--sans)}
+.ins-metrics .ranges button:hover{text-decoration:none;box-shadow:0 1px currentColor}
+.ins-metrics .ranges button:hover span{color:var(--text)}
+.ins-metrics .ranges{border-right:1px solid var(--hair);padding-right:24px}
+.ins-metrics .more{column-gap:22px}
+@media(max-width:1180px){.ins-metrics .ranges{width:100%;border-right:none;border-bottom:1px solid var(--hair);padding:4px 0 9px}}
+
+.ins-tl-card>header:has(.ins-time-key){flex-wrap:wrap}

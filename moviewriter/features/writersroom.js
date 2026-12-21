@@ -450,7 +450,7 @@ function takeSnapshot(name, auto = false){
   const snap = {id:uid(), name: name || 'Draft ' + (r.snapshots.filter(s => !s.auto).length + 1), ts:Date.now(), auto,
     title: JSON.parse(JSON.stringify(MW.state.title || {})), blocks, pages: MW.pages || 1, words: blocksWords(blocks),
     scenes: blocks.filter(o => o.t === 'scene').length};
-  r.snapshots.push(snap); pruneSnaps(r);
+  r.snapshots.push(snap); pruneSnaps(r); MW.emit('drafts-changed');
   MW.saveNow ? MW.saveNow() : MW.scheduleSave();
   return snap;
 }
@@ -681,7 +681,7 @@ dm.addEventListener('click', e => {
     disarm();
     if(d === 'restore'){ restoreSnapshot(item._s); dm.classList.remove('open'); return; }
     const r = room(); r.snapshots = r.snapshots.filter(x => x !== item._s); if(dSel === item._s.id) dSel = null;
-    MW.scheduleSave(); openDrafts(); return;
+    MW.emit('drafts-changed'); MW.scheduleSave(); openDrafts(); return;
   }
   if(item && !btn){ dSel = item._s.id; disarm(); renderDraftList(); renderCompare(); }
 });
