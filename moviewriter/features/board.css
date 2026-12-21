@@ -108,12 +108,13 @@ body.board-open .rail,body.board-open .dock{opacity:0;pointer-events:none}
 .board-ie{font:400 8px var(--mono);letter-spacing:.16em;color:var(--tod);border:1px solid color-mix(in srgb,var(--tod) 35%,transparent);border-radius:4px;padding:0 4px;line-height:14px}
 .board-len{font:400 9px var(--mono);letter-spacing:.06em;color:var(--dim);white-space:nowrap}
 .board-pg{font:400 8.5px var(--mono);letter-spacing:.1em;color:var(--faint)}
-.board-chips{display:flex;gap:4px;min-width:0;overflow:hidden}
-.board-chip{display:inline-flex;align-items:center;gap:5px;flex:0 1 auto;min-width:0;white-space:nowrap;padding:0 6px 0 5px;line-height:17px;border-radius:5px;border:1px solid var(--hair);background:var(--hover);font:400 9px var(--mono);letter-spacing:.06em;color:var(--dim)}
+.board-chips{display:flex;align-items:center;gap:12px;min-width:0;overflow:hidden}
+.board-chip{display:inline-flex;min-width:0;white-space:nowrap;font:500 11px/18px var(--sans);color:var(--dim)}
+.board-chip:not(.board-more){cursor:pointer;color:color-mix(in srgb,var(--cc,hsl(var(--h) 65% 60%)) 54%,var(--text))}
+body.paper .board-chip:not(.board-more){color:color-mix(in srgb,var(--cc,hsl(var(--h) 65% 45%)) 60%,var(--text))}
 .board-chip>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.board-chip:not(.board-more):hover>span{text-decoration:underline;text-underline-offset:2px}
 .board-chip.board-more{flex:none}
-.board-chip::before{content:"";width:4px;height:4px;border-radius:50%;flex:none;background:var(--cc,hsl(var(--h,0) 70% 64%))}
-.board-chip.board-more::before{display:none}
 .board-syn{outline:none;cursor:text;user-select:text;-webkit-user-select:text;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:6px;transition:background .2s,box-shadow .2s}
 .board-syn:empty:is(:hover,:focus)::before{content:attr(data-ph);color:var(--faint);pointer-events:none}
 .board-syn:hover{background:var(--hover)}

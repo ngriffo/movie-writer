@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "mac-fast-145-60";
+const revision = "board-cast-ink-151";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",
