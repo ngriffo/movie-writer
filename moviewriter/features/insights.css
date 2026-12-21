@@ -136,7 +136,6 @@ body.paper .ins-shell::before{background:radial-gradient(900px 380px at 18% -12%
 .ins-brand b{color:var(--text);font-weight:500}
 .ins-title{min-width:0}
 .ins-title label{display:block;font:400 8px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--faint)}
-.ins-title h2{margin:0;font:italic 400 30px/1.05 var(--serif,var(--sans));letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
 .ins-live{display:flex;align-items:center;gap:7px;flex:none;white-space:nowrap;font:400 8px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
 .ins-live i{visibility:hidden;width:6px;height:6px;border-radius:50%;background:var(--accent)}
 .ins-top .btn{display:flex;align-items:center;gap:8px;flex:none;white-space:nowrap;font:500 12.5px var(--sans)}

@@ -83,7 +83,7 @@
   body:not(.mac) .top .tools:not(.workspace-reordered) :is(.browser-tools,.browser-help) {order:-1}
   body:not(.mac) .top .browser-tools kbd {display:none}
 }
-@media screen and (max-width:600px) {
+@media screen and (max-width:940px) {
   body:not(.mac) .top {flex-wrap:wrap;height:80px;align-content:center;row-gap:1px}
   body:not(.mac) .top .doc-name {flex:1 1 70px}
   body:not(.mac) .top > .spacer {display:none}

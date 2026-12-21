@@ -30,7 +30,7 @@
   body.ins-dash-on #main { opacity:0; pointer-events:none; }
   body.ins-dash-on :is(.rail,.floating-tools,.dock) { visibility:hidden; }
   body.ins-dash-on .top { opacity:1; }
-  @media(max-width:600px){
+  @media(max-width:940px){
     body .ins-dash,body.paper .ins-dash { top:118px; }
     .document-tabs button { padding:4px 6px; }
     .top .tools .writing-view { flex:none; }
@@ -44,7 +44,7 @@
   body.board-open #main { opacity:0; pointer-events:none; }
   body.board-open :is(.rail,.floating-tools,.dock) { visibility:hidden; }
   body.board-open .top { opacity:1; }
-  @media(max-width:600px){ #document-workspace { top:118px; } }
+  @media(max-width:940px){ #document-workspace { top:118px; } }
 }
 
 #welcome-card .welcome-lines{list-style:none;padding:0;margin:16px 0 20px}
@@ -54,3 +54,68 @@
 #welcome-card footer .btn.primary{background:var(--text);color:var(--panel-solid);border-color:var(--text)}
 #welcome-card footer .btn.primary:hover{filter:none;opacity:.88}
 #welcome-card footer .btn:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+
+/* Keep document titles and actions in the same place across views. */
+@media screen {
+  #document-workspace { --view-inset:20px; }
+  #document-workspace .board-root,.ins-dash .ins-shell,body .ins-top,body.paper .ins-top {
+    background:var(--panel-solid);
+  }
+  #document-workspace .ins-shell { border:0; }
+  .ins-scroll { padding-inline:var(--view-inset); }
+  .ins-top { margin-inline:calc(-1 * var(--view-inset)); }
+  .board-bar,.ins-top {
+    box-sizing:border-box; min-height:70px; padding:18px var(--view-inset);
+    gap:10px; align-items:center; flex:none;
+  }
+  .ins-top .btn,.ins-stock select,.board-bar .board-btn,.board-search {
+    height:34px; border-radius:8px; border:1px solid var(--hair2);
+    background:var(--hover); color:var(--text); font:500 13px var(--sans);
+    text-transform:none; letter-spacing:normal;
+  }
+  .board-search input { font-size:13px; }
+  .board-search svg { stroke:var(--dim); }
+  .board-stats em,.ins-stock,.ins-kpi label { color:var(--dim); font:500 9px var(--mono); letter-spacing:.16em; }
+  .ins-stock { margin:0; }
+  .ins-top .btn:hover,.board-bar .board-btn:hover,.ins-stock select:hover { border-color:var(--faint); }
+  body:is(.board-open,.ins-dash-on) .top .writing-view { visibility:hidden; pointer-events:none; }
+  @media(max-width:900px){
+    .ins-stock span { display:none; }
+    .ins-top .btn { padding-inline:8px; }
+  }
+  @media(max-width:740px){
+    .board-bar,.ins-top { padding-block:12px; }
+    .ins-top { flex-wrap:wrap; }
+    .ins-title,.board-brand { flex:1 0 100%; grid-column:1/-1; }
+    .ins-top .spacer { display:none; }
+    .board-bar { grid-template-columns:auto 1fr; }
+    .board-seg button svg { display:none; }
+    .board-seg { grid-template-columns:repeat(3,68px); }
+    .board-seg-glider { width:68px; }
+  }
+  @media(max-width:1300px){
+    body:not(.mac) .top { gap:6px; }
+    body:not(.mac) .top .doc-name { min-width:116px; flex:0 1 170px; }
+    .top .file-link { flex:none; max-width:135px; letter-spacing:.1em; }
+  }
+  @media(max-width:1200px){
+    .top .file-link { width:24px; height:28px; font-size:0; padding:0; color:var(--dim); }
+    .top .file-link::before { content:''; display:block; margin:auto; width:16px; height:14px; background:currentColor;
+      clip-path:polygon(0 0,40% 0,53% 17%,100% 17%,100% 100%,0 100%,0 0,9% 10%,9% 90%,91% 90%,91% 27%,49% 27%,36% 10%,9% 10%); }
+    body:not(.mac) .top .tools { min-width:0; flex:0 1 auto; overflow-x:auto; }
+    body:not(.mac) .top .tools > * { flex-shrink:0; }
+    body:not(.mac) .top .doc-name { flex-basis:116px; }
+    .top .browser-tools kbd { display:none; }
+  }
+  @media(max-width:1080px){
+    body:not(.mac) .top .tools .ico { width:27px; }
+    body:not(.mac) .top :is(.browser-tools,.browser-help) { padding-inline:6px; }
+    .top .writing-view button { padding-inline:4px; }
+    .top .document-tabs button { padding-inline:6px; }
+  }
+  @media(max-width:940px){
+    body:not(.mac) .top .tools { flex:1 1 100%; justify-content:safe center; }
+    body:not(.mac) .top > .spacer { display:block; }
+    body:not(.mac) .top { column-gap:4px; }
+  }
+}

@@ -116,7 +116,7 @@ function build(){
   root = el('div', 'board-root'); root.tabIndex = -1; root.inert=true; root.id = 'board-panel'; root.setAttribute('role', 'tabpanel'); root.setAttribute('aria-labelledby', 'board-tab');
   bar = el('header', 'board-bar');
   const brand = el('div', 'board-brand');
-  brand.append(el('span', 'board-kicker', 'Board'), el('span', 'board-name'));
+  brand.append(el('h2', 'board-name'));
   const stats = el('div', 'board-stats');
   const seg = el('div', 'board-seg');
   MODES.forEach((m, i) => {
@@ -137,10 +137,10 @@ function build(){
   const three = el('button', 'board-btn', '3-Act'); three.type = 'button'; three.dataset.tip = 'Apply a three-act structure by page count';
   three.onclick = applyThreeAct;
   right.append(search, three);
-  bar.append(brand, stats, seg, right);
+  bar.append(brand, seg, right);
   strip = el('div', 'board-strip');
   body = el('div', 'board-body');
-  root.append(bar, strip, body);
+  root.append(bar, stats, strip, body);
   D.getElementById('document-workspace').appendChild(root);
   setMode(mode, false);
 }
@@ -148,12 +148,12 @@ function build(){
 function renderBar(m){
   bar.querySelector('.board-name').textContent = MW.state.name || 'Untitled';
   const acts = m.groups.filter(g => g.label).length;
-  const st = bar.querySelector('.board-stats'); st.innerHTML = '';
+  const st = root.querySelector('.board-stats'); st.innerHTML = '';
   const stat = (v, l) => { const s = el('span'); s.append(el('b', '', v), el('em', '', l)); st.appendChild(s); };
-  stat(m.scenes.length, m.scenes.length === 1 ? 'scene' : 'scenes');
-  if(acts) stat(acts, acts === 1 ? 'act' : 'acts');
   stat(MW.pages || Math.max(1, Math.round(m.total / (MW.PAGE_H || 888))), 'pages');
+  stat(m.scenes.length, m.scenes.length === 1 ? 'scene' : 'scenes');
   if(m.scenes.length) stat(fmt8(m.total / m.scenes.length), 'avg');
+  if(acts) stat(acts, acts === 1 ? 'act' : 'acts');
   if(mode === 'beats') stat(store().beats.length, 'beats');
 }
 
