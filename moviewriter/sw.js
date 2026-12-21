@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "placeonly-20261220a";
+const revision = "shared-desk-165";
 const assets = [
   "/fonts/CormorantInfant-Italic.ttf",
   "/features/writing-chrome.css",

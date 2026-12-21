@@ -1,6 +1,6 @@
 @media screen {
 body.writer-layout{--paper-desk:#e9ebee;--ink:#202328;--sub:#686f78;--edge:1px solid #222c3b12;--lift:0 3px 14px #1827390b,0 1px 3px #19232e09}
-body.writer-layout[data-desk-color=auto],body.writer-layout[data-desk-color=auto] .atmos,body.writer-layout:not(.paper)[data-desk-color=black]{background:var(--paper-desk)!important}
+body.writer-layout[data-desk-color=auto],body.writer-layout[data-desk-color=auto] .atmos,body.writer-layout:not(.paper)[data-desk-color=black]{background:var(--view-desk)!important}
 body.writer-layout .atmos:before,body.writer-layout .atmos:after{display:none}
 body.writer-layout .browser-menubar{background:#f9fafb;border:0;padding-left:14px}
 body.writer-layout .hud.top.glass{left:0!important;right:0!important;top:28px!important;height:56px!important;border:0!important;border-bottom:var(--edge)!important;background:#f9fafbf7!important;box-shadow:none!important;border-radius:0!important;display:flex!important;gap:0!important;padding:0 18px 0 21px!important}
@@ -301,4 +301,15 @@ body.writer-layout #doc-actions{top:94px}
   body.writing-footer .vz-win .vz-empty{background:var(--hover);border:0;border-radius:13px;color:var(--quiet)}
   body.writing-footer .vz-win .vz-empty b{font:600 15px var(--sans);letter-spacing:-.01em;color:var(--ink)}
   body.writing-footer .vz-win .vz-empty:hover{background:var(--active)}
+}
+
+/* Use the writing desk for every view. Leave cards, paper and charts independent. */
+@media screen {
+  body:not(.mac) { --view-desk:var(--void); }
+  body.writer-layout[data-desk-color=auto],
+  body.writer-layout:not(.paper)[data-desk-color=black] { --view-desk:var(--paper-desk); }
+  body:not(.mac) #document-workspace :is(.board-root,.board-bar,.ins-dash,.ins-shell,.ins-top) {
+    background:var(--view-desk)!important;
+  }
+  body:not(.mac) #document-workspace .ins-shell::before { display:none; }
 }
