@@ -671,6 +671,7 @@ const CAST_GREY = '#8a8f98', CAST_LOCK = 3;
 /* Film stocks: each sets the character colors and the dawn/day/dusk/night colors for a script.
    Rules every stock keeps: day is a sunlight yellow, night the deepest blue but still readable on the Black Desk, dawn and dusk clearly apart. */
 const FILM_STOCKS = {
+  solaris:      {name:'Solaris Blue', note:'Cerebral sci-fi', sat:0.55,       top:['#649ec4','#d67a4b','#9382ba','#5c9e8f','#6f8a4e','#b86a7c','#a8453b','#b59e6e'], tod:{dawn:'#d6885e', day:'#e1e5ea', dusk:'#4d5b82', night:'#1d2742'}},
   kodachrome:   {name:'Kodachrome',   note:'American nostalgia', sat:1,        top:CAST_TOP, more:CAST_MORE, tod:{dawn:'#ff8f7a', day:'#f2c230', dusk:'#b0559a', night:'#4a6fd6'}},
   technicolor:  {name:'Technicolor',  note:'Golden Age Hollywood', sat:1.1,      top:['#c8102e','#0b5fa5','#e2a400','#14804a','#9b1d6a','#e0612a','#1f9aa0','#55308d'], tod:{dawn:'#ff6855', day:'#ffd328', dusk:'#a32b82', night:'#2f4fd0'}},
   eastmancolor: {name:'Eastmancolor', note:'Mid-century cinema', sat:0.62,        top:['#b5524a','#4a7a8c','#c9a14a','#6f8f5e','#a0567a','#d08a5a','#4f8f88','#7b6aa0'], tod:{dawn:'#ef997e', day:'#ecc96a', dusk:'#ab707c', night:'#5a72a0'}},
@@ -682,7 +683,7 @@ const FILM_STOCKS = {
 };
 /* Film stock choice is parked for later: every script uses one look until a single 2027 palette is picked. Flip STOCKS_ON to bring the chooser back. */
 const STOCKS_ON = false;
-function stockId(){ const s = STOCKS_ON && state.extra && state.extra.filmStock; return FILM_STOCKS[s] ? s : 'kodachrome'; }
+function stockId(){ const s = STOCKS_ON && state.extra && state.extra.filmStock; return FILM_STOCKS[s] ? s : 'solaris'; }
 function stockMore(st){
   if(st.more) return st.more;
   // the next ten: each lead color turned a little and lightened, so supporting roles stay in the stock's family

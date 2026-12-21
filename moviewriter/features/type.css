@@ -154,3 +154,12 @@
 .prod-bd-cat header i,.prod-pk-item i{display:none!important}
 .ins-rng input::-webkit-slider-thumb,.prod-swatch .chip-c,.prod-swatch.on,.rev-set.on{box-shadow:none!important}
 .prod-swatch .chip-c{box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)!important}
+
+/* Solaris Blue: day is near-white, so it needs a hairline on light paper and a readable tone when used as text */
+.ins-bar.ins-tod-day .ins-b{stroke:rgba(19,26,46,.16);stroke-width:1}
+i.ins-tod-day,.board-ss[data-tod=day],.tod-day-chip{box-shadow:inset 0 0 0 1px rgba(19,26,46,.14)}
+.ins-tod-day-t,.ins-todk .ins-link[data-value=day],.ins-tr-silent{color:#8a93a3!important}
+/* Solaris Blue: timeline bars at full strength so navy stays navy; night lifted on the dark desks so it shows */
+.ins-bar .ins-b,body.paper .ins-bar .ins-b{fill:color-mix(in srgb,var(--c) 88%,transparent)}
+.ins-bar:hover .ins-b{fill:var(--c)}
+body:not(.paper){--night:#3b4c82;--dusk:#6a7aa8}
