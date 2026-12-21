@@ -156,7 +156,6 @@ body.writing-footer #position{pointer-events:auto}
   html body.writer-layout .hud.top .tools [data-act=print]{display:none!important}
 }
 
-@media screen { body.writing-footer:has(#dock.workspace-hidden) #position{display:none!important} }
 
 @media screen {
   body.writing-footer:not([data-navigator=float]) .rail.hud.glass::before,

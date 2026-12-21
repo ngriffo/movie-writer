@@ -21,7 +21,7 @@
     </fieldset>
     <fieldset class="ws-show"><legend>Show</legend>
       <label><input type="checkbox" data-part="rail">Scene navigator</label>
-      <label><input type="checkbox" data-part="dock">Element bar</label>
+      <label><input type="checkbox" data-part="dock">Floating element selector</label>
       <label><input type="checkbox" id="ws-texttools">Text tools in the toolbar</label>
       <div class="ws-segment" role="group" aria-label="Navigator position"><button data-side="left">Left</button><button data-side="right">Right</button><button data-side="float">Float</button></div>
       <div class="ws-row"><label for="ws-width">Width</label><input type="range" min="180" max="480" step="1" id="ws-width"><output for="ws-width"></output></div>
