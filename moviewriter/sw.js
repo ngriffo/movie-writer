@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "cinema-title-161";
+const revision = "cinema-workspace-162";
 const assets = [
   "/fonts/CormorantInfant-Italic.ttf",
   "/features/writing-chrome.css",

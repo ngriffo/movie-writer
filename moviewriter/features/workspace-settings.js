@@ -322,6 +322,29 @@
   $('.ws-glass-reset').onclick=()=>{store(GLASS_KEY,null);applyGlass();};
   edge.onchange=()=>{store(EDGE_KEY,edge.checked?'on':null);applyGlass();};
   applyGlass();mw.on&&mw.on('opts',applyGlass);
+  // Preserve the old layout before adopting the new default toolbar once.
+  function adoptCinemaToolbar(){
+    if(mw.NATIVE)return;
+    const flag='moviewriter.cinema-toolbar.v1';
+    try{
+      if(localStorage.getItem(flag))return;
+      const current=snapshot();
+      if(current.toolbarCustom){
+        const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');
+        if(!Array.isArray(saved))return;
+        const base='Previous toolbar';
+        let title=base;
+        for(let n=2;saved.some(item=>item?.name===title);n++)title=base+' '+n;
+        saved.push({name:title,layout:current});
+        if(!write(saved))return;
+        mw.workspace.set({toolbarCustom:false,toolbarItems:[],toolbarOrder:[],
+          hiddenControls:current.hiddenControls.filter(id=>!id.startsWith('tool:'))});
+        named();
+      }
+      localStorage.setItem(flag,'1');
+    }catch{ /* Keep the original layout if browser storage is unavailable. */ }
+  }
+  adoptCinemaToolbar();
   mw.workspaceSettings={open};
   mw.addCommand('Workspace settings',open,'','View');
   sync();

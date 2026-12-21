@@ -200,3 +200,12 @@ body.writer-layout #doc-actions{top:94px}
   body.writer-layout #film-name{max-width:calc(50vw - 210px);font-size:23px}
   html body.writer-layout .hud.top .document-tabs button{min-width:0!important;padding:0 6px!important}
 }
+
+/* A custom control list should still use the screenplay title face. */
+@media screen and (min-width:601px){
+  body:not(.mac) .top.tb-custom #docName {
+    font:italic 400 28px/1.15 'Cormorant Infant',serif;
+    letter-spacing:-.015em;
+    text-overflow:ellipsis;
+  }
+}
