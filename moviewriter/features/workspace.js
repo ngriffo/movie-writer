@@ -2,7 +2,7 @@
   const mw=window.MW, body=document.body;
   const parts={rail:document.querySelector('.rail'),tools:document.querySelector('.floating-tools'),dock:document.querySelector('.dock')};
   const key='moviewriter.workspace.v1';
-  const defaults=()=>({side:'left',deskColor:'auto',paperColor:'auto',inkColor:'auto',caretColor:'auto',width:272,height:520,hidden:{rail:false,tools:false,dock:false},positions:{},toolbarOrder:[],tabOrder:[],hiddenControls:[],toolbarCustom:false,toolbarItems:[]});
+  const defaults=()=>({side:'left',seamlessFocus:true,deskColor:'auto',paperColor:'auto',inkColor:'auto',caretColor:'auto',width:272,height:520,hidden:{rail:false,tools:false,dock:false},positions:{},toolbarOrder:[],tabOrder:[],hiddenControls:[],toolbarCustom:false,toolbarItems:[]});
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(Math.max(hi,lo),v));
   const widthRange=()=>[190,Math.min(520,Math.max(190,innerWidth-390))];
   let model=defaults(), arranging=false, frame=0;
@@ -17,6 +17,7 @@
     if(['left','right','float'].includes(value.side))next.side=value.side;
     if(Number.isFinite(value.width)) next.width=clamp(value.width,190,520);
     if(Number.isFinite(value.height)) next.height=clamp(value.height,160,1800);
+    next.seamlessFocus=value.seamlessFocus!==false;
     next.toolbarCustom=value.toolbarCustom===true;
     for(const name of ['toolbarOrder','tabOrder','hiddenControls','toolbarItems']){
       if(Array.isArray(value[name]))next[name]=[...new Set(value[name].filter(id=>typeof id==='string' && id.length<100))];
@@ -73,6 +74,7 @@
   }
   function render(){
     body.dataset.navigator=model.side;
+    body.classList.toggle('seamless-focus',!mw.NATIVE && model.seamlessFocus);
     body.dataset.deskColor=model.deskColor;
     body.dataset.paperColor=model.paperColor;
     for(const [key,token] of [['deskColor','desk'],['paperColor','paper'],['inkColor','ink'],['caretColor','caret']]){

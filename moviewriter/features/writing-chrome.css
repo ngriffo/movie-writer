@@ -313,3 +313,25 @@ body.writer-layout #doc-actions{top:94px}
   }
   body:not(.mac) #document-workspace .ins-shell::before { display:none; }
 }
+
+/* Match the paper without changing the workspace palette or document layout. */
+@media screen {
+  body.seamless-focus .atmos::after {
+    content:"";display:block!important;position:absolute;inset:0;
+    background:var(--page);mix-blend-mode:normal;opacity:0;pointer-events:none;
+  }
+  body.seamless-focus.focus:not(.board-open,.ins-dash-on) .atmos::after {opacity:1}
+  body.seamless-focus.focus:not(.board-open,.ins-dash-on) #desk .sheet {
+    box-shadow:none!important;border-color:transparent!important;
+    border-radius:0;outline:none;
+  }
+  body.seamless-focus.focus:not(.board-open,.ins-dash-on) #pageLayer {visibility:hidden}
+  body.seamless-focus.focus:not(.board-open,.ins-dash-on) .browser-menubar:not(:hover,:focus-within) {opacity:0}
+  body.seamless-focus.focus:not(.board-open,.ins-dash-on) .vz-win {visibility:hidden}
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  body.seamless-focus .atmos::after,body.seamless-focus .browser-menubar {transition:opacity 250ms ease}
+}
+@media screen {
+  html body.seamless-focus.focus:not(.board-open,.ins-dash-on) #main {clip-path:none!important}
+}

@@ -8,6 +8,7 @@
   panel.innerHTML=`
     <header><h2 id="workspace-heading">Workspace</h2><button type="button" data-command="close" aria-label="Close workspace settings">×</button></header>
     <label class="ws-focus-mode"><input type="checkbox" data-opt="focus" aria-keyshortcuts="Meta+Shift+F">Focus Mode<kbd>⌘⇧F</kbd></label>
+    ${mw.NATIVE?'':'<label class="ws-focus-mode" title="Match the desk to the paper and hide page edges in Focus Mode"><input type="checkbox" id="ws-seamless">Seamless Focus</label>'}
     <fieldset><legend>Appearance</legend>
       <div class="ws-segment" role="group" aria-label="Appearance">
         <button data-ws-mode="light">Light</button>
@@ -199,6 +200,7 @@
     }
     if(!mw.workspace) return;
     const state=mw.workspace.state();
+    if(!mw.NATIVE) $('#ws-seamless').checked=state.seamlessFocus;
     for(const [id,key] of colors){
       const value=state[key] || 'auto',custom=value.startsWith('#');
       $('#ws-'+id).value=custom?'custom':value;
@@ -251,6 +253,10 @@
     $('[data-command=delete]').disabled=!item;sync();
   };
 
+  if(!mw.NATIVE) $('#ws-seamless').onchange=e=>{
+    mw.workspace.set({seamlessFocus:e.target.checked});
+    changed();
+  };
   width.oninput=()=>{mw.workspace.set({width:Number(width.value)});changed();};
   for(const cb of panel.querySelectorAll('[data-part]')) cb.onchange=()=>{
     mw.workspace.set({hidden:{...mw.workspace.state().hidden,[cb.dataset.part]:!cb.checked}});changed();
