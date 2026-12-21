@@ -1814,6 +1814,8 @@ function cleanEmptySamples(){
   // Remove empty sample copies left by a crash on 12-15 (sample source, no text at all).
   const all = lib(); let cleaned = false;
   for(const [k, d] of Object.entries(all)) if(d.source === movieWriterDemo.source && !(d.blocks || []).some(b => (b.x || '').trim())){ delete all[k]; cleaned = true; }
+  // The old sample (PENETRATION) was replaced on 12-20 by The Hound of the Baskervilles: remove its copies.
+  for(const [k, d] of Object.entries(all)) if(d.source === 'Movie Writer public screenplay · PENETRATION'){ delete all[k]; cleaned = true; }
   if(cleaned) saveLib(all);
 }
 function showSample(fresh=false){
@@ -1853,7 +1855,7 @@ function boot(){
     const l = lib(); const cur = localStorage.getItem(CUR_KEY);
     const choice=window.__MW_START_CHOICE;
     delete window.__MW_START_CHOICE;
-    const sampleRequested = !NATIVE && ['penetration','valkaama'].includes(new URLSearchParams(location.search).get('sample'));
+    const sampleRequested = !NATIVE && ['hound','penetration','valkaama'].includes(new URLSearchParams(location.search).get('sample'));
     if(sampleRequested) showSample();
     else if(choice?.new) newScript();
     else if(choice?.id && l[choice.id]) openScript(choice.id);

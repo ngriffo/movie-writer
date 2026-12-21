@@ -15,7 +15,7 @@
       <p>To open a script you already have, press ${k('⌘O')} or choose ${menu('File → Open')}. Movie Writer reads Final Draft (.fdx), Fade In, Fountain, Highland and Movie Writer files. You can also drop a file on the window.</p>
       <p>To bring in many scripts at once, choose ${menu('File → Import Folder')}.</p>
       <p>Every script you open or start is kept under ${menu('File → Scripts')}. Click one to switch to it.</p>
-      <p>Want to look around first? Open the sample screenplay, PENETRATION. It always opens as the original, so you can play with it freely. ${menu('Help → Quick Start')} opens a one page guide written as a script.</p>`,
+      <p>Want to look around first? Open the sample screenplay, The Hound of the Baskervilles. It always opens as the original, so you can play with it freely. ${menu('Help → Quick Start')} opens a one page guide written as a script.</p>`,
       actions: [['New script', mw.ACTIONS.new], ['Open a file…', mw.ACTIONS.import], ['Scripts', mw.ACTIONS.library],
         ['Open the sample', () => mw.showSample()], ['Quick Start', () => mw.runCommand('Quick Start')]]},
 

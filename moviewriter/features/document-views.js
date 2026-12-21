@@ -47,7 +47,7 @@
     credit.hidden = MW.lib()[MW.state.id]?.source !== movieWriterDemo.source;
     if (MW.NATIVE || !credit.hidden) return;
     const url = new URL(location.href);
-    if (['penetration','valkaama'].includes(url.searchParams.get('sample'))) {
+    if (['hound','penetration','valkaama'].includes(url.searchParams.get('sample'))) {
       url.searchParams.delete('sample');
       history.replaceState(history.state, '', url);
     }
