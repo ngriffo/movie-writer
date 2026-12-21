@@ -7,6 +7,13 @@
   panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','workspace-heading');
   panel.innerHTML=`
     <header><h2 id="workspace-heading">Workspace</h2><button type="button" data-command="close" aria-label="Close workspace settings">×</button></header>
+    <fieldset><legend>Appearance</legend>
+      <div class="ws-segment" role="group" aria-label="Appearance">
+        <button data-ws-mode="light">Light</button>
+        <button data-ws-mode="dark">Dark</button>
+        <button data-ws-mode="mixed" style="flex:1.5;white-space:nowrap">Black Desk</button>
+      </div>
+    </fieldset>
     <fieldset class="ws-writing"><legend>Page</legend>
       <label><input type="checkbox" data-opt="writingPages">Separate pages</label>
       <label><input type="checkbox" data-opt="numbers">Scene numbers</label>
@@ -204,6 +211,7 @@
         layout.value='';$('[data-command=delete]').disabled=true;
       }
     }
+    panel.querySelectorAll('[data-ws-mode]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.wsMode===mw.appearanceMode())));
     panel.querySelectorAll('[data-side]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.side===state.side)));
     panel.querySelectorAll('[data-part]').forEach(el=>{el.checked=!state.hidden?.[el.dataset.part];});
     syncFloat();
@@ -247,6 +255,7 @@
   };
   panel.onclick=e=>{
     const el=e.target.closest('button');if(!el)return;
+    if(el.dataset.wsMode){mw.chooseAppearance(el.dataset.wsMode);changed();return;}
     if(el.dataset.window){
       const kind=el.dataset.window;
       if(mw.workspacePanels.snapshot()[kind]?.open)mw.workspacePanels.dock(kind);

@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "selector-159";
+const revision = "workspace-appearance-160";
 const assets = [
   "/features/writing-chrome.css",
   "/features/writing-chrome.js",
