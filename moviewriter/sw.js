@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "kodachrome-20261220c";
+const revision = "auditfix-20261221a";
 const assets = [
   "/fonts/CormorantInfant-Italic.ttf",
   "/features/writing-chrome.css",

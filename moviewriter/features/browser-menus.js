@@ -45,8 +45,7 @@
       ['Separate Writing Pages',()=>mw.writingPages.choose(!mw.state.opts.writingPages),!!mw.state.opts.writingPages],...group('view').filter(([l])=>!VIEW_ELSEWHERE.has(l))],
     /* Tools holds only what has no other menu; Search (⌘K) still finds every command */
     Tools: () => mw.commandList().filter(c=>TOOL_GROUPS.has(c.group.toLowerCase())&&!TOOLS_ELSEWHERE.has(c.label)).map(c=>command(c.label)),
-    Help: () => [['Movie Writer Help',()=>document.getElementById('browser-help').click()],['Send Feedback…',()=>{const ua=navigator.userAgent,br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'Browser',os=/Mac/.test(ua)?'Mac':/Win/.test(ua)?'Windows':/iPhone|iPad/.test(ua)?'iOS':/Android/.test(ua)?'Android':'Other';const body='What happened, or what would make Movie Writer better?\n\n\n\n---\n'+br+' on '+os+' · '+(mw.pages||'?')+' pages · Movie Writer web';location.href='mailto:nicholasgriffo@icloud.com?subject='+encodeURIComponent('Movie Writer feedback')+'&body='+encodeURIComponent(body);}],act('Keyboard Shortcuts','keys'),
-      ['Watch the walkthrough',()=>window.open('/watch','_blank','noopener')]]
+    Help: () => [['Movie Writer Help',()=>document.getElementById('browser-help').click()],['Send Feedback…',()=>{const ua=navigator.userAgent,br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'Browser',os=/Mac/.test(ua)?'Mac':/Win/.test(ua)?'Windows':/iPhone|iPad/.test(ua)?'iOS':/Android/.test(ua)?'Android':'Other';const body='What happened, or what would make Movie Writer better?\n\n\n\n---\n'+br+' on '+os+' · '+(mw.pages||'?')+' pages · Movie Writer web';location.href='mailto:nicholasgriffo@icloud.com?subject='+encodeURIComponent('Movie Writer feedback')+'&body='+encodeURIComponent(body);}],act('Keyboard Shortcuts','keys')]
   };
   function close(restore=false){
     if (!active) return;

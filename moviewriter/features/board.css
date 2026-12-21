@@ -181,6 +181,9 @@ body.board-dragging,body.board-dragging *{cursor:grabbing!important;user-select:
 .board-row:hover{background:var(--hover);border-color:var(--hair)}
 .board-row .board-tick{align-self:stretch;border-radius:2px;background:var(--tod)}
 .board-row .board-ie{justify-self:start}
+/* The time color alone is too faint to read as words (yellow on paper, blue on dark): mix in the text color, keep the hue */
+.board-ie{font-size:9px;color:color-mix(in srgb,var(--tod) 50%,var(--text));border-color:color-mix(in srgb,var(--tod) 75%,transparent)}
+body.paper .board-ie{color:color-mix(in srgb,var(--tod) 38%,var(--text));border-color:color-mix(in srgb,var(--tod) 75%,transparent)}
 .board-row .board-head{font:500 11.5px var(--sans);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .board-row .board-syn{padding:3px 6px;margin:-3px 0;font:400 13px/1.45 var(--sans);color:var(--dim);min-width:0}
 .board-row .board-syn:not(:focus){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

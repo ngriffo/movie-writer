@@ -1,1 +1,1 @@
-{"cleanUrls":true,"framework":null,"buildCommand":null,"outputDirectory":".","headers":[{"source":"/(.*)","headers":[{"key":"X-Content-Type-Options","value":"nosniff"}]}]}
+{"cleanUrls":true,"framework":null,"buildCommand":null,"outputDirectory":".","headers":[{"source":"/(.*)","headers":[{"key":"X-Content-Type-Options","value":"nosniff"}]}],"redirects":[{"source":"/watch","destination":"/?sample=hound","permanent":false}]}

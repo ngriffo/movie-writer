@@ -141,8 +141,7 @@
         <li>In Workspace settings, under Layouts and sidebar tabs, you can save a layout, reorder sidebar tabs, or open a panel in its own window.</li>
         <li>In Safari on a Mac, choose ${menu('File → Add to Dock')} to use Movie Writer in its own app window.</li>
       </ul>`,
-      actions: [['Workspace settings', () => mw.runCommand('Workspace settings')], ['Customize toolbar', () => mw.runCommand('Customize Toolbar…')],
-        ['Watch the walkthrough', () => window.open('/watch', '_blank', 'noopener')]]},
+      actions: [['Workspace settings', () => mw.runCommand('Workspace settings')], ['Customize toolbar', () => mw.runCommand('Customize Toolbar…')]]},
 
     {id: 'cowrite', title: 'Writing together', cowrite: true, body: `
       <p>Two writers on the same Wi-Fi can work on one script.</p>
@@ -272,7 +271,7 @@
       t.actions ? '<div class="help-actions">' + t.actions.map((a, i) => `<button type="button" data-help-run="${t.id}:${i}">${a[0]}</button>`).join('') + '</div>' : ''
     }</div></details>`).join('')}
       <p class="help-empty" hidden>No topics match. Try a shorter word.</p>
-      <p class="help-foot">Every command is also in the menus at the top, and in the command bar (⌘K). ${mw.NATIVE ? '' : '<a href="/watch" target="_blank" rel="noopener">Watch the walkthrough</a>.'}</p></div>`;
+      <p class="help-foot">Every command is also in the menus at the top, and in the command bar (⌘K). </p></div>`;
   document.body.append(dialog);
 
   const search = dialog.querySelector('.help-search');

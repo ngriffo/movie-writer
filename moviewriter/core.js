@@ -646,12 +646,19 @@ function refreshNow(){
   updateActive();
   emit('refresh', {blocks: bl, pageOf, pages: page});
 }
+/* Words a writer puts before the time: NEXT MORNING, LATE AFTERNOON, LATER THAT NIGHT */
+const TOD_LEAD = /^(?:(?:THE|THAT|NEXT|SAME|FOLLOWING|LATE|LATER|EARLY|MID|PRE|ANOTHER)[\s-]+)+(?=\S)/;
+const TOD_WORDS = [['night','NIGHT|EVENING|MIDNIGHT'],['dawn','DAWN|SUNRISE|DAYBREAK|FIRST LIGHT'],['dusk','DUSK|SUNSET|SUNDOWN|MAGIC HOUR|TWILIGHT'],['day','DAY|MORNING|AFTERNOON|NOON']]
+  .map(([k, w]) => [k, new RegExp('^(?:' + w + ')\\b'), new RegExp('^(?:' + w + ')$')]);
 function todOf(h){
-  const tail = h.toUpperCase().split(/\s+[-–—]\s+/).pop().trim();
-  if(/^(?:NIGHT|EVENING|MIDNIGHT)\b/.test(tail)) return 'night';
-  if(/^(?:DAWN|SUNRISE|DAYBREAK|FIRST LIGHT)\b/.test(tail)) return 'dawn';
-  if(/^(?:DUSK|SUNSET|MAGIC HOUR|TWILIGHT)\b/.test(tail)) return 'dusk';
-  if(/^(?:DAY|MORNING|AFTERNOON|NOON)\b/.test(tail)) return 'day';
+  // Notes in parentheses are not the time: NIGHT (1742 - FLASHBACK) is night
+  const segs = h.toUpperCase().replace(/\([^)]*(?:\)|$)/g, ' ').split(/\s+[-–—]\s+/).map(s => s.trim()).filter(Boolean);
+  for(let i = segs.length - 1; i >= 0; i--){
+    const last = i === segs.length - 1, s = segs[i].replace(TOD_LEAD, '');
+    // an earlier part counts only when it is nothing but a time: DAY - LATER, never NIGHT CLUB - LATER
+    const hit = TOD_WORDS.find(([, starts, whole]) => (last ? starts : whole).test(s));
+    if(hit) return hit[0];
+  }
   return '';
 }
 function sceneTime(head,previous){
