@@ -209,3 +209,96 @@ body.writer-layout #doc-actions{top:94px}
     text-overflow:ellipsis;
   }
 }
+@media screen {
+  body.writer-layout #film-name {flex:0 0 auto;text-align:left;padding-right:4px}
+  body.writer-layout #film-name.two-lines {white-space:normal;overflow-wrap:anywhere;line-height:1.1;text-wrap:balance}
+  body.writer-layout #film-name.overflowing {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+  body.writing-footer.editing-title-pages #position {visibility:hidden}
+  body.writing-footer #title-inspector {
+    inset:111px 14px 16px auto;width:min(264px,41vw);background:var(--paper-desk);
+    border:none;box-shadow:none;padding:6px 9px 20px;color:var(--ink);
+    font:13px/1.35 var(--sans);gap:14px;scrollbar-width:thin;
+  }
+  body.writing-footer #title-inspector header strong{font:600 16px/1.3 var(--sans);letter-spacing:-.025em}
+  body.writing-footer #title-inspector [data-modes]{background:none;padding:0;border:none;gap:18px}
+  body.writing-footer #title-inspector [data-modes] button{
+    flex:none;padding:4px 0 6px;background:none;color:var(--sub);border:0;
+    border-radius:0;box-shadow:none;font:500 13px var(--sans)
+  }
+  body.writing-footer #title-inspector [data-modes] button[aria-pressed=true]{
+    color:var(--ink);box-shadow:inset 0 -2px currentColor;font-weight:600
+  }
+  body.writing-footer #title-inspector section{border:0;padding:0;gap:12px}
+  body.writing-footer #title-inspector label:not(:has(>input[type=checkbox])){
+    font:500 12px var(--sans);letter-spacing:0;text-transform:none;color:var(--quiet);gap:5px
+  }
+  body.writing-footer #title-inspector :is(textarea,select,input:not([type=checkbox],[type=color],[type=range]),[data-picture],[data-addpage],[data-remove]){
+    background:var(--chrome);border:1px solid var(--rim);color:var(--ink);border-radius:9px;min-width:0
+  }
+  body.writing-footer #title-inspector :is(textarea,input,select,button):focus-visible{outline:2px solid var(--sub);outline-offset:1px}
+  body.writing-footer #title-inspector .cover-buttons button[aria-pressed=true]:not([data-fields],[data-custom]){background:var(--active);outline-color:var(--sub)}
+}
+@media screen and (min-width:601px) and (max-width:800px){
+  html body.writer-layout .hud.top:not(.tb-custom) .document-tabs{left:auto!important;right:115px!important;transform:none!important}
+  html body.writer-layout .hud.top .brand{padding-right:5px}
+  html body.writer-layout .hud.top #doc-menu{margin-left:2px}
+  body.writer-layout #film-name{padding-left:6px}
+}
+@media screen and (min-width:768px) and (max-width:800px){
+  html body.writer-layout .hud.top:not(.tb-custom) .document-tabs{right:170px!important}
+}
+@media screen {
+  body.writing-footer {
+    --tool-surface:color-mix(in srgb,var(--chrome) 65%,var(--paper-desk));
+    --tool-label:500 12px/1.4 var(--sans);
+    --tool-heading:600 16px/1.3 var(--sans);
+  }
+  body.writing-footer :is(.vz-win.glass,.room-pop,#workspace-settings,.floating-tools:has(.floating-action:not([hidden]))) {
+    background:var(--tool-surface)!important;
+    color:var(--ink)!important;
+    border:1px solid var(--rim)!important;
+    border-radius:17px!important;
+    box-shadow:var(--depth)!important;
+    backdrop-filter:blur(24px);
+    --text:var(--ink);
+    --dim:var(--quiet);
+    --faint:var(--sub);
+  }
+  body.writing-footer .floating-tools:not(.workspace-positioned){top:112px}
+  body.writing-footer .floating-tools:has(.floating-action:not([hidden])){gap:1px;padding:5px;align-items:stretch}
+  body.writing-footer .floating-tools .floating-action.glass {
+    font:var(--tool-label);letter-spacing:0;text-align:left;
+    min-height:32px;padding:6px 12px;
+    border:0!important;box-shadow:none!important;border-radius:12px;
+    background:transparent!important;color:var(--quiet)!important;backdrop-filter:none!important
+  }
+  body.writing-footer .floating-tools .floating-action:is(:hover,:focus-visible),
+  body.writing-footer.ins-reading-on .floating-tools .floating-action:last-child {
+    background:var(--active)!important;color:var(--ink)!important
+  }
+  body.writing-footer :is(.room-pop,.floating-action,.vz-win,#workspace-settings)::before,
+  body.writing-footer :is(.room-pop,.floating-action,.vz-win,#workspace-settings)::after {display:none!important}
+  body.writing-footer .vz-win{top:112px}
+  body.writing-footer .vz-wh{border:0;padding:13px 12px 8px 16px}
+  body.writing-footer :is(.vz-kick,#workspace-settings h2,#title-inspector header strong,.room-pop-head .room-lbl){
+    font:var(--tool-heading);color:var(--ink);letter-spacing:-.025em;text-transform:none
+  }
+  body.writing-footer .vz-seg{border:none;border-radius:16px;gap:2px}
+  body.writing-footer .vz-seg button{font:var(--tool-label);text-transform:none;letter-spacing:0;padding:5px 10px;border-radius:16px;color:var(--quiet)}
+  body.writing-footer .vz-seg button.on{background:var(--high);color:var(--reverse)}
+  body.writing-footer .vz-win .vz-h{font:var(--tool-label);text-transform:none;letter-spacing:0}
+  body.writing-footer #workspace-settings legend{font:600 13px var(--sans);text-transform:none;letter-spacing:0;color:var(--ink)}
+  body.writing-footer #workspace-settings fieldset{border:0}
+  body.writing-footer #workspace-settings .ws-segment{border:none;border-radius:16px;background:transparent}
+  body.writing-footer #workspace-settings .ws-segment button{border:0;border-radius:16px;font:var(--tool-label);color:var(--quiet)}
+  body.writing-footer #workspace-settings .ws-segment button[aria-pressed=true]{background:var(--high);color:var(--reverse);box-shadow:none}
+}
+@media screen {
+  body.writing-footer #title-inspector .cover-font-menu{background:var(--chrome);border:1px solid var(--rim);border-radius:9px;padding:7px 9px}
+  body.writing-footer #title-inspector .cover-font-list{background:var(--tool-surface);border-radius:12px;border:1px solid var(--rim);box-shadow:var(--depth)}
+  body.writing-footer #title-inspector section .cover-buttons button{min-width:32px;min-height:31px;border-radius:10px;border:0;background:var(--chrome);color:var(--ink)}
+  body.writing-footer #title-inspector section .cover-buttons button[aria-pressed=true]{outline:none;background:var(--active);box-shadow:inset 0 0 0 1px var(--sub)}
+  body.writing-footer .vz-win .vz-empty{background:var(--hover);border:0;border-radius:13px;color:var(--quiet)}
+  body.writing-footer .vz-win .vz-empty b{font:600 15px var(--sans);letter-spacing:-.01em;color:var(--ink)}
+  body.writing-footer .vz-win .vz-empty:hover{background:var(--active)}
+}

@@ -11,10 +11,41 @@ const field=$('#docName'),film=document.createElement('button');
 film.id='film-name';
 film.popoverTargetElement=menu;
 field.before(film);
+// Measure only when the title, font or toolbar geometry changes.
+let fitFrame;
+function scheduleTitleFit(){
+  cancelAnimationFrame(fitFrame);
+  fitFrame=requestAnimationFrame(()=>{
+    if(!film.offsetWidth)return;
+    const tabs=document.querySelector('.document-tabs');
+    const end=tabs.offsetWidth?tabs.getBoundingClientRect().left:search.getBoundingClientRect().left;
+    const room=Math.floor(end-film.getBoundingClientRect().left-(innerWidth<=800?26:40));
+    film.style.maxWidth=Math.max(64,room)+'px';
+    const cap=innerWidth<=767?23:innerWidth<=1050?26:31;
+    film.classList.remove('two-lines','overflowing');
+    function fit(min,max){
+      for(let size=max;size>=min;size--){
+        film.style.fontSize=size+'px';
+        if(film.scrollWidth<=film.clientWidth && film.scrollHeight<=Math.ceil(size*1.15*(film.classList.contains('two-lines')?2:1))+1)return true;
+      }
+      return false;
+    }
+    if(!fit(19,cap)){
+      film.classList.add('two-lines');
+      if(!fit(14,21))film.classList.add('overflowing');
+    }
+  });
+}
+window.addEventListener('resize',scheduleTitleFit);
+new ResizeObserver(scheduleTitleFit).observe($('.document-tabs'));
+document.fonts.ready.then(scheduleTitleFit);
+document.fonts.addEventListener('loadingdone',scheduleTitleFit);
 function syncTitle(){
   const name=field.value || 'Untitled';
   film.textContent=/^[A-Z]{5,}$/.test(name)?name[0]+name.slice(1).toLowerCase():name;
   film.title=name;
+  film.classList.remove('overflowing');
+  scheduleTitleFit();
 }
 syncTitle();
 MW.on('load',syncTitle);
@@ -55,7 +86,7 @@ function layout(){
  }
  const use=footer&&!top.classList.contains('tb-custom');
  if(use===document.body.classList.contains('writer-layout'))return;
- document.body.classList.toggle('writer-layout',use);
+ document.body.classList.toggle('writer-layout',use);scheduleTitleFit();
  if(use){icons()}else{search.innerHTML=original[0];settings.innerHTML=original[1];menu.hidePopover()}
  format();
 }
