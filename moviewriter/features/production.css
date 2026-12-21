@@ -256,3 +256,8 @@ body:not(.paper) .prod-bd-tag{background:rgba(12,13,17,.75)}
 
 .prod-pill.dawn{color:var(--dawn);border-color:color-mix(in srgb,var(--dawn) 40%,transparent);background:color-mix(in srgb,var(--dawn) 9%,transparent)}
 .prod-sheet.dawn{--tod:var(--dawn)}
+
+/* time-of-day labels: hue mixed into the text color so they stay readable on light and dark */
+.prod-pill:is(.day,.night,.dusk,.dawn){color:color-mix(in srgb,var(--pill) 50%,var(--text));border-color:color-mix(in srgb,var(--pill) 75%,transparent)}
+body.paper .prod-pill:is(.day,.night,.dusk,.dawn){color:color-mix(in srgb,var(--pill) 38%,var(--text))}
+.prod-pill.day{--pill:var(--day)}.prod-pill.night{--pill:var(--night)}.prod-pill.dusk{--pill:var(--dusk)}.prod-pill.dawn{--pill:var(--dawn)}

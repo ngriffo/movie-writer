@@ -125,7 +125,7 @@
     const body = range.slice(1).map(b => { const o = {t:b.dataset.t, x:MW.textOf(b)}; if(b.dataset.m) o.m = MW.getMeta(b); return o; });
     rawMeta(s, {sn: m.sn || label, omit: {h: MW.textOf(s), body}});
     range.slice(1).forEach(b => b.remove());
-    MW.setText(s, 'OMITTED'); seen.set(s, sig(s));
+    MW.setText(s, 'OMITTED');
     MW.setCaret(s, 0); MW.commit(); MW.scheduleSave(); MW.refreshNow();
     MW.toast('Scene ' + label + ' omitted');
   }
@@ -302,18 +302,14 @@
     let ie = '';
     if(m){ const k = m[1].replace(/\s|\./g, ''); ie = /\//.test(k) ? 'I/E' : (k === 'EST' ? 'EXT' : k); }
     const rest = m ? up.slice(m[0].length) : up;
-    const parts = rest.split(/\s+[-–—]\s+/);
+    const parts = rest.split(/\s+[-–—]\s+(?![^(]*\))/); // a dash inside (parentheses) is not a break
     const set = (parts.length > 1 ? parts.slice(0, -1).join(' - ') : parts[0]).trim();
     const time = parts.length > 1 ? parts[parts.length - 1].trim() : '';
     return {ie, set, time};
   }
-  function dnOf(time, prev){
-    if(/NIGHT|EVENING|MIDNIGHT/.test(time)) return 'N';
-    if(/DUSK|DAWN|SUNSET|SUNRISE|MAGIC HOUR|TWILIGHT/.test(time)) return /DAWN|SUNRISE/.test(time) ? 'DAWN' : 'DUSK';
-    if(/DAY|MORNING|AFTERNOON|NOON/.test(time)) return 'D';
-    if(/CONTINUOUS|LATER|SAME|MOMENTS/.test(time) && prev) return prev;
-    return '';
-  }
+  // the same reader as the Board and Insights, so all three agree
+  const DN = {night:'N', day:'D', dawn:'DAWN', dusk:'DUSK'};
+  const dnOf = (heading, prev) => DN[MW.sceneTime(heading, Object.keys(DN).find(k => DN[k] === prev) || '')] || '';
   const fmt8 = n => { if(!n) return '0'; const p = Math.floor(n / 8), r = n % 8; return (p ? p + (r ? ' ' : '') : '') + (r ? r + '/8' : ''); };
   function analyze(){
     const bl = MW.blocks(); const pageOf = MW.pageOf || new Map();
@@ -342,7 +338,7 @@
       s.heading = MW.textOf(s.b).toUpperCase().trim();
       const ph = parseHeading(s.omit ? (meta.omit.h || '') : s.heading);
       Object.assign(s, ph); if(s.omit){ s.ie = ''; s.time = ''; }
-      s.dn = s.omit ? '' : dnOf(ph.time, prevDN); if(s.dn) prevDN = s.dn;
+      s.dn = s.omit ? '' : dnOf(s.heading, prevDN); if(s.dn) prevDN = s.dn;
       const nxt = scenes[i + 1], lastB = s.blocks[s.blocks.length - 1];
       const px = (nxt ? nxt.b.offsetTop : lastB.offsetTop + lastB.offsetHeight) - s.b.offsetTop;
       s.e8 = s.omit ? 0 : Math.max(1, Math.round(px / pxPerPage * 8));
@@ -510,7 +506,7 @@
     const k = (l, v, sub) => '<div><label>' + l + '</label><b>' + v + '</b>' + (sub ? '<s>' + sub + '</s>' : '') + '</div>';
     rep.querySelector('.prod-kpis').innerHTML =
       k('Scenes', live.length, A.scenes.length - live.length ? (A.scenes.length - live.length) + ' omitted' : '') +
-      k('Pages', MW.pages || 1, fmt8(e8) + ' eighths') +
+      k('Pages', MW.pages || 1, fmt8(e8) + ' by scene') +
       k('Speaking', A.chars.size, 'roles') + k('Locations', locs, '') +
       k('Int / Ext', ints + '<i>/</i>' + exts, live.length - ints - exts ? (live.length - ints - exts) + ' mixed' : '') +
       k('Day / Night scenes', day + '<i>/</i>' + night, live.length - day - night ? (live.length - day - night) + ' other' : '') +

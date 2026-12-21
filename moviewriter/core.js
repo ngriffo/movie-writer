@@ -1287,20 +1287,89 @@ function lib(){
     LIB = mergeLib(local, window.__MW_NATIVE_LIBRARY);
     // one-time move off localStorage: keep a copy on disk, then stop using it so deleted scripts can't come back
     if(Object.keys(local).length){ native({type:'backupLegacy', data: JSON.stringify(local)}); try { localStorage.removeItem(LIB_KEY); } catch {} }
-  } else LIB = local;
+  } else { LIB = local; markSynced(+(localStorage.getItem(SAVED_AT) || 0)); }
   return LIB;
 }
-function saveLib(l){
+function saveLib(l, edited=false){
   LIB = l;
-  const json = JSON.stringify(l), at = Date.now();
-  if(NATIVE){ native({type:'persist', data: json}); return; }
-  idbPut(json, at);
-  try { localStorage.setItem(LIB_KEY, json); localStorage.setItem(SAVED_AT, String(at)); }
-  catch { try { localStorage.removeItem(LIB_KEY); localStorage.setItem(SAVED_AT, String(at)); } catch {} }
+  if(NATIVE){ native({type:'persist', data: JSON.stringify(l)}); return; }
+  if(!pullTabs()){ dirty = dirty || edited; pullBig().then(() => { writeLib(); dirty = false; }); return; } // still unsaved while waiting
+  writeLib();
 }
+/* A script only goes away when it is on this list. Being missing from another tab's copy is not enough. */
+const GONE_KEY = 'moviewriter.deleted';
+function gone(){ try { return new Set(JSON.parse(localStorage.getItem(GONE_KEY) || '[]')); } catch { return new Set(); } }
+function noteDeleted(){
+  const g = gone(), size = g.size; let back = false;
+  for(const id of synced.keys()) if(!LIB[id]) g.add(id);
+  for(const id of Object.keys(LIB)) if(g.delete(id)) back = true; // restored from a backup
+  if(back || g.size !== size) try { localStorage.setItem(GONE_KEY, JSON.stringify([...g].slice(-500))); } catch {}
+}
+function writeLib(){
+  noteDeleted();
+  const json = JSON.stringify(LIB), at = Math.max(Date.now(), libAt + 1);
+  let small = true;
+  try { localStorage.setItem(LIB_KEY, json); }
+  catch { small = false; try { localStorage.removeItem(LIB_KEY); } catch {} }
+  try { localStorage.setItem(SAVED_AT, String(at)); } catch {}
+  markSynced(at);
+  idbPut(json, at).catch(() => { if(!small) setStatus('Storage full', 'error'); });
+}
+/* Several tabs or windows share one library. Before writing, take in what the others saved,
+   so no tab writes over a script it has not seen. */
+let libAt = 0, synced = new Map(), dirty = false;
+function markSynced(at){ libAt = at; synced = new Map(Object.entries(LIB).map(([id, d]) => [id, d.updated || 0])); }
+const sameText = (a, b) => JSON.stringify([a.name, a.title || {}, a.blocks]) === JSON.stringify([b.name, b.title || {}, b.blocks]);
+function mergeTabs(theirs, at){
+  const open = state.id, mine = LIB[open], g = gone();
+  for(const id of Object.keys(LIB)) if(!theirs[id] && g.has(id) && synced.has(id) && !(id === open && dirty)) delete LIB[id]; // deleted in another tab
+  for(const [id, d] of Object.entries(theirs)){
+    const own = LIB[id];
+    if(!own){ if(!synced.has(id) && !g.has(id)) LIB[id] = d; continue; }   // new there, or deleted here
+    if((d.updated || 0) <= (synced.get(id) ?? -1)) continue; // unchanged there
+    if(id !== open){ if((d.updated || 0) >= (own.updated || 0)) LIB[id] = d; continue; }
+    if(sameText(d, own)) continue;
+    if(dirty){ // written in two tabs at the same moment: keep both
+      LIB['s' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)] = {...d, name: (d.name || 'Untitled') + ' (other window)'};
+      toast('This script was also changed in another window. Both versions are in your scripts.', 7000);
+    } else LIB[id] = d;
+  }
+  markSynced(at);
+  if(open && LIB[open] && LIB[open] !== mine) showSaved(LIB[open]);
+  if($('#libModal').classList.contains('open')) renderLib();
+}
+/* false: the library is too big for localStorage, so it has to come from IndexedDB */
+function pullTabs(){
+  const at = +(localStorage.getItem(SAVED_AT) || 0);
+  if(!LIB || at === libAt) return true;
+  const raw = localStorage.getItem(LIB_KEY);
+  if(!raw) return !at;
+  try { mergeTabs(JSON.parse(raw), at); } catch {}
+  return true;
+}
+async function pullBig(){
+  for(let i = 0; i < 10; i++){ // the other tab may still be writing
+    const at = +(localStorage.getItem(SAVED_AT) || 0), rec = await idbGet();
+    if(rec && rec.at >= at){ try { mergeTabs(JSON.parse(rec.json), rec.at); } catch {} return; }
+    await new Promise(r => setTimeout(r, 100));
+  }
+}
+/* the open script was changed in another tab: show that version, and stay at the same place */
+function showSaved(d){
+  const main = $('#main'), top = main.scrollTop, spot = document.hasFocus() && ed.contains(document.activeElement) && caret();
+  const at = spot && {block: blocks().indexOf(spot.b), off: spot.off};
+  state.name = d.name || 'Untitled'; state.title = d.title || {}; state.extra = d.extra || {};
+  $('#docName').value = state.name; renderTitle();
+  load(d.blocks); undo = []; redo = []; commit();
+  if(at && ed.children[at.block]) setCaret(ed.children[at.block], Math.min(at.off, ed.children[at.block].textContent.length));
+  main.scrollTop = top;
+  emit('load', {id: state.id});
+  clearTimeout(saveTimer); dirty = false; setStatus('Saved');
+}
+if(!NATIVE) window.addEventListener('storage', e => { if(e.key === SAVED_AT && LIB && !pullTabs()) pullBig(); });
 /* IndexedDB (browser) */
 function idb(){ return idb.p || (idb.p = new Promise((res, rej) => { if(!window.indexedDB) return rej(new Error('no indexedDB')); const r = indexedDB.open('moviewriter', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); }
-function idbPut(json, at){ idb().then(db => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put({json, at}, 'library'); }).catch(() => {}); }
+function idbPut(json, at){ return idb().then(db => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put({json, at}, 'library'); return new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = tx.onabort = () => rej(tx.error); }); }); }
 function idbGet(){ return idb().then(db => new Promise(res => { const q = db.transaction('kv').objectStore('kv').get('library'); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); })).catch(() => null); }
 async function loadIdbLibrary(){
   if(NATIVE) return;
@@ -1308,6 +1377,7 @@ async function loadIdbLibrary(){
   const localAt = +(localStorage.getItem(SAVED_AT) || 0);
   if(rec.at > localAt || !localStorage.getItem(LIB_KEY)){
     try { LIB = JSON.parse(rec.json); } catch { return; }
+    markSynced(rec.at);
     const cur = localStorage.getItem(CUR_KEY);
     if(cur && LIB[cur] && cur !== state.id) openScript(cur);
     else if(LIB[state.id] && (LIB[state.id].updated || 0) > Date.now() - 1e12) { /* current script already loaded */ }
@@ -1316,14 +1386,17 @@ async function loadIdbLibrary(){
 }
 let saveTimer = null;
 function setStatus(txt, cls=''){ const el = $('#saved'); el.className = 'status ' + cls; el.querySelector('em').textContent = txt; }
-function scheduleSave(){ emit('change'); setStatus('Writing', 'editing'); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 700); }
+function scheduleSave(){ dirty = true; emit('change'); setStatus('Writing', 'editing'); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 700); }
 function saveNow(){
   const l = lib();
+  if(!NATIVE) pullTabs();
+  if(!NATIVE && !l[state.id] && synced.size && !dirty) return; // deleted in another tab
   const previous = l[state.id] || {};
   const cursor = caret();
   const position = cursor ? {block: blocks().indexOf(cursor.b), offset: cursor.off} : previous.position || {};
   l[state.id] = {...previous, position: {...position, scroll: $('#main').scrollTop}, name: state.name, title: state.title, extra: state.extra, blocks: serialize(), updated: Date.now(), pages: refreshNow.pages || 1};
-  try { saveLib(l); localStorage.setItem(CUR_KEY, state.id); setStatus('Saved'); native({type:'title', title: state.name || 'MOVIE WRITER'}); }
+  const edited = dirty; dirty = false;
+  try { saveLib(l, edited); localStorage.setItem(CUR_KEY, state.id); setStatus('Saved'); native({type:'title', title: state.name || 'MOVIE WRITER'}); }
   catch(err){ setStatus('Storage full', 'error'); }
 }
 function updateSampleContact(doc){
@@ -1792,6 +1865,10 @@ $('#docName').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preven
 document.querySelectorAll('.tabs button[data-tab]').forEach(b => b.onclick = () => selectTab(b));
 window.addEventListener('resize', () => { fitDesk(); placeGlider(); refresh(); });
 window.addEventListener('beforeunload', () => { if(state.id) saveNow(); });
+// phones close or freeze a page without 'beforeunload'
+const saveIfDirty = () => { if(state.id && dirty) saveNow(); };
+window.addEventListener('pagehide', saveIfDirty);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') saveIfDirty(); });
 $('#main').addEventListener('scroll', () => sugg.open && sugg.hide());
 
 /* ---------- boot ---------- */
@@ -1885,7 +1962,7 @@ function boot(){
   };
   // Browser: a library too big for localStorage lives only in IndexedDB. Read it before anything can save over it.
   if(!NATIVE && !localStorage.getItem(LIB_KEY) && localStorage.getItem(SAVED_AT)){
-    idbGet().then(rec => { if(rec){ try { LIB = JSON.parse(rec.json); } catch {} } pick(); refreshNow(); });
+    idbGet().then(rec => { if(rec){ try { LIB = JSON.parse(rec.json); markSynced(rec.at); } catch {} } pick(); refreshNow(); });
   } else { pick(); if(!NATIVE) loadIdbLibrary(); }
   document.fonts && document.fonts.ready.then(() => { refreshNow(); placeGlider(); });
   placeGlider();
