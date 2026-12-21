@@ -680,7 +680,9 @@ const FILM_STOCKS = {
   agfacolor:    {name:'Agfacolor',    note:'European vintage', sat:0.6,          top:['#8f2f2f','#2f5f6f','#9f8f3f','#4f6f3f','#6f3f5f','#b0603f','#3f7f7f','#5f4f7f'], tod:{dawn:'#cc8070', day:'#c7b65e', dusk:'#80617a', night:'#52709a'}},
   ferraniacolor:{name:'Ferraniacolor',note:'Italian summer', sat:0.78,            top:['#e07a5a','#e8a83c','#4f9fb0','#d07090','#8fb04f','#c0905a','#6f98d0','#b07ab0'], tod:{dawn:'#df7552', day:'#f2bb57', dusk:'#a45263', night:'#2f7a80'}},
 };
-function stockId(){ const s = state.extra && state.extra.filmStock; return FILM_STOCKS[s] ? s : 'kodachrome'; }
+/* Film stock choice is parked for later: every script uses one look until a single 2027 palette is picked. Flip STOCKS_ON to bring the chooser back. */
+const STOCKS_ON = false;
+function stockId(){ const s = STOCKS_ON && state.extra && state.extra.filmStock; return FILM_STOCKS[s] ? s : 'kodachrome'; }
 function stockMore(st){
   if(st.more) return st.more;
   // the next ten: each lead color turned a little and lightened, so supporting roles stay in the stock's family
@@ -1702,7 +1704,7 @@ $('#palIn').addEventListener('keydown', e => {
 ].forEach(([g, l, f, k]) => addCommand(l, f, k, GROUPS[g]));
 addCommand('Cycle appearance', () => ACTIONS.theme(), '⌘⇧D', 'View');
 addCommand('Shuffle character colors', () => shuffleCastColors(), '', 'View');
-Object.entries(FILM_STOCKS).forEach(([id, s]) => addCommand('Film stock: ' + s.name, () => { setFilmStock(id); toast('Film stock: ' + s.name); }, '', 'View'));
+if (STOCKS_ON) Object.entries(FILM_STOCKS).forEach(([id, s]) => addCommand('Film stock: ' + s.name, () => { setFilmStock(id); toast('Film stock: ' + s.name); }, '', 'View'));
 addCommand('Frosted glass (off = Liquid Glass)', () => ACTIONS.glass(), '⌘⇧G', 'View', 'frosted');
 addCommand('Bold', () => ACTIONS.bold(), '⌘B', 'Format');
 addCommand('Italic', () => ACTIONS.italic(), '⌘I', 'Format');
@@ -1900,7 +1902,7 @@ window.MW = {
   commit, doUndo, doRedo, refresh, refreshNow, refreshIfPending, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
   parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, jumpTo, keepInView,
   characters, locations, cleanChar, sceneRange, openModal, closeModals, closeMenus, ACTIONS, on, emit,
-  addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, sceneTime, hueOf, colorOf, shuffleCastColors, FILM_STOCKS, stockId, setFilmStock, applyStock, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, saveWithSnapshot, boot,
+  addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, sceneTime, hueOf, colorOf, shuffleCastColors, FILM_STOCKS, STOCKS_ON, stockId, setFilmStock, applyStock, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, saveWithSnapshot, boot,
   get pageMetrics(){ return refreshNow.metrics; }, get pageOf(){ return refreshNow.pageOf; }, get pages(){ return refreshNow.pages; },
 };
 

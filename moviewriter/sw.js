@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "title-fit-163";
+const revision = "nostock-20261220b";
 const assets = [
   "/fonts/CormorantInfant-Italic.ttf",
   "/features/writing-chrome.css",
