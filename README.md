@@ -8,7 +8,7 @@ Write a screenplay, open the graph icon for Insights, or use the Scene Board to 
 
 ## Install
 
-1. [Download Movie Writer for Mac](https://github.com/ngriffo/movie-writer/releases/download/v1.4.4/MovieWriter-1.4.4-AppleSilicon.dmg).
+1. [Download Movie Writer for Mac](https://github.com/ngriffo/movie-writer/releases/download/v1.4.5/MovieWriter-1.4.5-AppleSilicon.dmg).
 2. Open the disk image, drag **Movie Writer** to **Applications**, then double-click it there.
 
 **Why macOS may ask for approval.** I distribute Movie Writer without an Apple Developer ID certificate. The current build uses an ad-hoc signature and hasn’t been notarized by Apple, so macOS may say it can’t verify the developer.

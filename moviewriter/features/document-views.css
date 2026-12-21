@@ -133,3 +133,12 @@
     body.mac main { padding-top:106px; }
   }
 }
+
+/* WebKit restyles the whole screenplay when inert or pointer-events changes.
+   Visibility keeps the cached layout and excludes hidden controls from focus and hit testing. */
+@media screen {
+  body.mac #document-workspace > :is(main,.board-root,.ins-dash),
+  body.mac.board-open :is(.rail,.dock) { opacity:1; pointer-events:auto; }
+  body.mac #document-workspace > :is(.board-root,.ins-dash):not(.open),
+  body.mac:is(.board-open,.ins-dash-on) #main { visibility:hidden; }
+}

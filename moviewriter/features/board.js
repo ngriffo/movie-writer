@@ -113,7 +113,7 @@ function model(){
 
 /* ---------- build shell ---------- */
 function build(){
-  root = el('div', 'board-root'); root.tabIndex = -1; root.inert=true; root.id = 'board-panel'; root.setAttribute('role', 'tabpanel'); root.setAttribute('aria-labelledby', 'board-tab');
+  root = el('div', 'board-root'); root.tabIndex = -1; if(!MW.NATIVE) root.inert=true; root.id = 'board-panel'; root.setAttribute('role', 'tabpanel'); root.setAttribute('aria-labelledby', 'board-tab');
   bar = el('header', 'board-bar');
   const brand = el('div', 'board-brand');
   brand.append(el('h2', 'board-name'));
@@ -869,7 +869,7 @@ function openBoard(m, focusBoard = true){
     current?.classList.add('board-cur');
   }
   D.body.classList.add('board-open'); MW.emit('document-view', 'board');
-  root.inert=false; root.classList.add('open');
+  if(!MW.NATIVE) root.inert=false; root.classList.add('open');
   if(focusBoard)root.focus({preventScroll: true});
 }
 function closeBoard(){
@@ -877,7 +877,7 @@ function closeBoard(){
   cancelDrag(); closePop(); hideTip();
   if(isEditable(D.activeElement) && root.contains(D.activeElement)) D.activeElement.blur();
   open = false;
-  root.inert=true; root.classList.remove('open');
+  if(!MW.NATIVE) root.inert=true; root.classList.remove('open');
   D.body.classList.remove('board-open'); MW.emit('document-view', 'script');
 }
 function toggleBoard(){ open ? closeBoard() : openBoard(); }

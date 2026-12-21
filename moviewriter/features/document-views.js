@@ -30,7 +30,7 @@
       tab.setAttribute('aria-selected', String(active));
     });
     const main = document.getElementById('main');
-    if(main.inert !== (view !== 'script')) main.inert = view !== 'script';
+    if(!MW.NATIVE && main.inert !== (view !== 'script')) main.inert = view !== 'script';
     // Chrome forces a synchronous layout when changing the focused tab's tabIndex.
     // Coalesce intermediate views and let the new panel paint first.
     cancelAnimationFrame(focusFrame);

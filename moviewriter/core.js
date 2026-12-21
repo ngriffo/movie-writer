@@ -496,6 +496,8 @@ function runtimeLabel(seconds){
 }
 const blockStats = new WeakMap();
 function refreshIfPending(){ if(refreshTimer !== null) refreshNow(); }
+// Keep the navigator nodes and drag handlers when an edit leaves their data unchanged.
+let sceneRows = [];
 function refreshNow(){
   clearTimeout(refreshTimer); refreshTimer = null;
   const bl = blocks();
@@ -504,8 +506,8 @@ function refreshNow(){
   bl.forEach(b => {
     const empty = !textOf(b);
     b.classList.toggle('ph', empty);
-    if(empty) b.dataset.ph = PH[b.dataset.t]; else delete b.dataset.ph;
-    if(isSceneHeading(b)){ sn++; b.dataset.n = sn; } else delete b.dataset.n;
+    if(empty){ if(b.dataset.ph !== PH[b.dataset.t]) b.dataset.ph = PH[b.dataset.t]; } else if(b.hasAttribute('data-ph')) delete b.dataset.ph;
+    if(isSceneHeading(b)){ sn++; if(b.dataset.n !== String(sn)) b.dataset.n = sn; } else if(b.hasAttribute('data-n')) delete b.dataset.n;
   });
   // pagination (estimate of printed layout; a feature module may replace MW.paginate)
   const layer = $('#pageLayer'); layer.innerHTML = '';
@@ -538,47 +540,63 @@ function refreshNow(){
   const page = refreshNow.pages, pageOf = refreshNow.pageOf;
 
   // scenes panel
-  const sp = $('#scenesPanel'); sp.innerHTML = '';
+  const sp = $('#scenesPanel');
   const scenes = bl.filter(isSceneHeading);
-  if(!scenes.length) sp.innerHTML = '<div class="empty-note">Scenes appear here as you write sluglines. Drag to reorder.</div>';
+  if(!scenes.length && !sp.querySelector('.empty-note')) sp.innerHTML = '<div class="empty-note">Scenes appear here as you write sluglines. Drag to reorder.</div>';
   const metrics = measurePages(bl,MW.pagination?.last,pageOf,page);
   refreshNow.metrics = metrics;
   const lens = scenes.map((b,i) => PAGE_H * ((metrics.start.get(scenes[i+1]) ?? metrics.extent) - metrics.start.get(b)));
   const maxLen = Math.max(1, ...lens);
-  let previousTime = '';
-  scenes.forEach((b, i) => {
-    const d = document.createElement('div'); d.className = 'scene-item'; d.draggable = true;
-    const head = textOf(b).toUpperCase();
-    previousTime = sceneTime(head,previousTime);
-    d.dataset.tod = previousTime;
-    if(state.opts.sceneColors && b.dataset.sceneTime!==previousTime)b.dataset.sceneTime=previousTime;
-    d.innerHTML = '<span class="n"></span><span class="h"></span><span class="meta"><span class="tag"></span><span class="bar"><i></i></span><span class="p"></span></span>';
-    d.querySelector('.n').textContent = String(b.dataset.n || i + 1).padStart(2, '0');
-    const location = head.replace(/^(INT\.?\/EXT|INT\/EXT|I\/E|INT|EXT|EST)\.?\s+/, '') || 'UNTITLED SCENE';
-    const place = location.split(/\s+[-–—]\s+/)[0];
-    const room = place.includes(',') ? place.slice(place.lastIndexOf(',')+1).trim() : '';
-    d.querySelector('.h').textContent = room || location;
-    const ie = (head.match(/^(INT\.?\/EXT|INT\/EXT|I\/E|INT|EXT|EST)/) || [''])[0].replace('.', '');
-    const tag = d.querySelector('.tag'); if(ie) tag.textContent = ie; else tag.remove();
-    d.querySelector('.bar i').style.width = Math.max(4, lens[i] / maxLen * 100) + '%';
-    d.querySelector('.p').textContent = eighths(lens[i]);
-    d.title = head + '  ·  p' + (pageOf.get(b) || 1);
-    d.onclick = () => { jumpTo(b); };
-    d._block = b;
-    d.addEventListener('dragstart', ev => { dragScene = b; d.classList.add('dragging'); ev.dataTransfer.effectAllowed = 'move'; });
-    d.addEventListener('dragend', () => { d.classList.remove('dragging'); dragScene = null; });
-    d.addEventListener('dragover', ev => { if(!dragScene) return; ev.preventDefault(); sp.querySelectorAll('.drop-before').forEach(x => x.classList.remove('drop-before')); d.classList.add('drop-before'); });
-    d.addEventListener('drop', ev => { ev.preventDefault(); d.classList.remove('drop-before'); moveScene(dragScene, b); });
-    sp.appendChild(d);
+  const rows = scenes.map((b,i) => ({b, head:textOf(b).toUpperCase(), number:b.dataset.n,
+    page:pageOf.get(b), length:lens[i], meta:b.dataset.m}));
+  const sameRows = rows.length === sceneRows.length && rows.every((r,i) => {
+    const old = sceneRows[i];
+    return r.b===old.b && r.head===old.head && r.number===old.number && r.page===old.page &&
+      r.length===old.length && r.meta===old.meta;
   });
-  if(scenes.length){
-    const end = document.createElement('div'); end.style.height = '40px';
-    end.addEventListener('dragover', ev => { if(dragScene) ev.preventDefault(); });
-    end.addEventListener('drop', ev => { ev.preventDefault(); moveScene(dragScene, null); });
-    sp.appendChild(end);
+  sceneRows = rows;
+  if(sameRows && state.opts.sceneColors){
+    for(const row of sp.querySelectorAll('.scene-item')) {
+      if(row._block.dataset.sceneTime!==row.dataset.tod) row._block.dataset.sceneTime=row.dataset.tod;
+    }
+  }
+  if(!sameRows && scenes.length){
+    sp.replaceChildren();
+    let previousTime = '';
+    scenes.forEach((b, i) => {
+      const d = document.createElement('div'); d.className = 'scene-item'; d.draggable = true;
+      const head = rows[i].head;
+      previousTime = sceneTime(head,previousTime);
+      d.dataset.tod = previousTime;
+      if(state.opts.sceneColors && b.dataset.sceneTime!==previousTime)b.dataset.sceneTime=previousTime;
+      d.innerHTML = '<span class="n"></span><span class="h"></span><span class="meta"><span class="tag"></span><span class="bar"><i></i></span><span class="p"></span></span>';
+      d.querySelector('.n').textContent = String(b.dataset.n || i + 1).padStart(2, '0');
+      const location = head.replace(/^(INT\.?\/EXT|INT\/EXT|I\/E|INT|EXT|EST)\.?\s+/, '') || 'UNTITLED SCENE';
+      const place = location.split(/\s+[-–—]\s+/)[0];
+      const room = place.includes(',') ? place.slice(place.lastIndexOf(',')+1).trim() : '';
+      d.querySelector('.h').textContent = room || location;
+      const ie = (head.match(/^(INT\.?\/EXT|INT\/EXT|I\/E|INT|EXT|EST)/) || [''])[0].replace('.', '');
+      const tag = d.querySelector('.tag'); if(ie) tag.textContent = ie; else tag.remove();
+      d.querySelector('.bar i').style.width = Math.max(4, lens[i] / maxLen * 100) + '%';
+      d.querySelector('.p').textContent = eighths(lens[i]);
+      d.title = head + '  ·  p' + (pageOf.get(b) || 1);
+      d.onclick = () => { jumpTo(b); };
+      d._block = b;
+      d.addEventListener('dragstart', ev => { dragScene = b; d.classList.add('dragging'); ev.dataTransfer.effectAllowed = 'move'; });
+      d.addEventListener('dragend', () => { d.classList.remove('dragging'); dragScene = null; });
+      d.addEventListener('dragover', ev => { if(!dragScene) return; ev.preventDefault(); sp.querySelectorAll('.drop-before').forEach(x => x.classList.remove('drop-before')); d.classList.add('drop-before'); });
+      d.addEventListener('drop', ev => { ev.preventDefault(); d.classList.remove('drop-before'); moveScene(dragScene, b); });
+      sp.appendChild(d);
+    });
+    {
+      const end = document.createElement('div'); end.style.height = '40px';
+      end.addEventListener('dragover', ev => { if(dragScene) ev.preventDefault(); });
+      end.addEventListener('drop', ev => { ev.preventDefault(); moveScene(dragScene, null); });
+      sp.appendChild(end);
+    }
   }
   // characters panel
-  const cp = $('#charsPanel'); cp.innerHTML = '';
+  const cp = $('#charsPanel');
   const counts = {}, firstAt = {};
   assignCastColors(bl);
   bl.forEach(b => { if(b.dataset.t === 'character'){ const n = cleanChar(textOf(b)); if(state.opts.characterColors){
@@ -586,20 +604,27 @@ function refreshNow(){
       if(b.style.getPropertyValue('--speaker-color')!==color)b.style.setProperty('--speaker-color',color);
     } if(!n) return; counts[n] = (counts[n]||0)+1; if(!firstAt[n]) firstAt[n] = []; firstAt[n].push(b); } });
   const names = Object.keys(counts).sort((a,b) => counts[b]-counts[a]);
-  if(!names.length) cp.innerHTML = '<div class="empty-note">Characters appear here once they speak. Click a name to step through their lines.</div>';
-  const top = counts[names[0]] || 1;
-  names.forEach(n => {
-    const d = document.createElement('div'); d.className = 'char-item';
-    d.style.setProperty('--c', 'color-mix(in srgb,' + colorOf(n) + ' 82%,#fff)');
-    d.innerHTML = '<span class="av"></span><div><div class="nm"></div><div class="share"><i></i></div></div><span class="ct"></span>';
-    d.querySelector('.av').textContent = n.split(/\s+/).map(w => w[0]).join('').slice(0, 2);
-    d.querySelector('.av').title = 'Change color'; d.querySelector('.av').onclick = e => { e.stopPropagation(); castColorPicker(n, d.querySelector('.av')); };
-    d.querySelector('.nm').textContent = n;d.querySelector('.nm').title=n;d.querySelector('.nm').onclick=e=>{e.stopPropagation();MW.insights.character(n);};
-    d.querySelector('.share i').style.width = (counts[n] / top * 100) + '%';
-    d.querySelector('.ct').textContent = counts[n];
-    let k = 0; d.onclick = () => { const arr = firstAt[n]; jumpTo(arr[k % arr.length]); k++; };
-    cp.appendChild(d);
-  });
+  const castKey = JSON.stringify(names.map(n => [n,counts[n],colorOf(n)]));
+  // Keep navigation targets current even if the visible counts did not change.
+  cp._firstAt = firstAt;
+  if(cp._castKey !== castKey){
+    cp._castKey = castKey;
+    cp.replaceChildren();
+    if(!names.length) cp.innerHTML = '<div class="empty-note">Characters appear here once they speak. Click a name to step through their lines.</div>';
+    const top = counts[names[0]] || 1;
+    names.forEach(n => {
+      const d = document.createElement('div'); d.className = 'char-item';
+      d.style.setProperty('--c', 'color-mix(in srgb,' + colorOf(n) + ' 82%,#fff)');
+      d.innerHTML = '<span class="av"></span><div><div class="nm"></div><div class="share"><i></i></div></div><span class="ct"></span>';
+      d.querySelector('.av').textContent = n.split(/\s+/).map(w => w[0]).join('').slice(0, 2);
+      d.querySelector('.av').title = 'Change color'; d.querySelector('.av').onclick = e => { e.stopPropagation(); castColorPicker(n, d.querySelector('.av')); };
+      d.querySelector('.nm').textContent = n;d.querySelector('.nm').title=n;d.querySelector('.nm').onclick=e=>{e.stopPropagation();MW.insights.character(n);};
+      d.querySelector('.share i').style.width = (counts[n] / top * 100) + '%';
+      d.querySelector('.ct').textContent = counts[n];
+      let k = 0; d.onclick = () => { const arr = cp._firstAt[n]; jumpTo(arr[k % arr.length]); k++; };
+      cp.appendChild(d);
+    });
+  }
   // stats
   let words = 0, seconds = 0;
   for(const block of bl){
