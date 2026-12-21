@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "shared-interface-20261220i";
+const revision = "mac-parity-144-59";
 const assets = [
   "/app-icons/192.png",
   "/app-icons/512.png",

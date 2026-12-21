@@ -43,11 +43,11 @@
     ['act:glass', 'Glass material', () => nav.querySelector(':scope>[data-act=glass]')],
     ['act:theme', 'Appearance', () => nav.querySelector(':scope>[data-act=theme]')],
     ['workspace', 'Workspace', () => document.getElementById('workspace-button')],
-    ['act:palette', mw.NATIVE ? 'Command bar' : 'Search', () => document.getElementById('all-tools')],
+    ['act:palette', 'Search', () => document.getElementById('all-tools')],
     ['help', 'Help', () => document.getElementById('browser-help')],
     ['element', 'Element', () => elementSel],
   ];
-  const builtinEls = () => BUILTIN.map(([id, name, el]) => [id, name, el()]).filter(([, , el]) => el && !(el.id === 'browser-help' && mw.NATIVE));
+  const builtinEls = () => BUILTIN.map(([id, name, el]) => [id, name, el()]).filter(([, , el]) => el);
   const commands = () => mw.commandList().filter(c => c.label !== 'Customize Toolbar…');
   const nameOf = id => id.startsWith('sep:') ? 'Separator' : id.startsWith('cmd:') ? id.slice(4) : (BUILTIN.find(b => b[0] === id)?.[1] || id);
   const newSep = () => 'sep:' + Math.random().toString(36).slice(2, 8);
@@ -147,7 +147,7 @@
     if (id.startsWith('sep:')) b.classList.add('is-sep');
     else if (id === 'tabs') b.innerHTML = '<span class="seg"><u>Script</u><u>Board</u><u>Insights</u></span>';
     else if (id === 'view') b.innerHTML = '<span class="seg"><u>Continuous</u><u>Pages</u></span>';
-    else if (id === 'act:palette') b.innerHTML = '<span class="word box">' + (mw.NATIVE ? 'Command' : 'Search') + ' <kbd>⌘K</kbd></span>';
+    else if (id === 'act:palette') b.innerHTML = '<span class="word box">' + 'Search' + ' <kbd>⌘K</kbd></span>';
     else if (id === 'help') b.innerHTML = '<span class="word box">Help</span>';
     else if (id === 'element') b.innerHTML = '<span class="word box">Action ▾</span>';
     else if (id.startsWith('cmd:') && ICON[id.slice(4)]) { b.classList.add('is-ico'); b.innerHTML = ICON[id.slice(4)]; }

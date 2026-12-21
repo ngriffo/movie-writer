@@ -1540,7 +1540,9 @@ function setOpt(k, v){
   document.querySelectorAll('[data-opt]').forEach(b=>{
     const active=b.dataset.opt==='liquid' ? !state.opts.frosted : !!state.opts[b.dataset.opt]; b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));
   });
-  native({type:'viewStates',values:{writingPages:!!state.opts.writingPages,paper:!!state.opts.paper,focus:!!state.opts.focus,liquid:!state.opts.frosted,frosted:!!state.opts.frosted,dim:!!state.opts.dim,typewriter:!!state.opts.typewriter,numbers:!!state.opts.numbers}});
+  native({type:'viewStates',values:{writingPages:!!state.opts.writingPages,paper:!!state.opts.paper,focus:!!state.opts.focus,liquid:!state.opts.frosted,frosted:!!state.opts.frosted,dim:!!state.opts.dim,typewriter:!!state.opts.typewriter,numbers:!!state.opts.numbers,
+    boldHeadings:!state.opts.plainHeadings,underlineHeadings:!!state.opts.underlineHeadings,
+    sceneColors:!!state.opts.sceneColors,characterColors:!!state.opts.characterColors,printColors:!!state.opts.printColors}});
   native({type:'theme', paper: !!state.opts.paper}); native({type:'glass', style: state.opts.frosted ? 'frosted' : 'liquid'}); emit('opts', state.opts);
   if(changed && k === 'writingPages') toast(v ? 'Page View' : 'Continuous');
   if(changed && k === 'dim') toast(v ? 'Spotlight' : 'Spotlight off');
@@ -1578,7 +1580,7 @@ document.addEventListener('keydown', e => {
   const mod = e.metaKey || e.ctrlKey; if(!mod) { if(e.key === 'Escape') closeModals(); return; }
   const k = e.key.toLowerCase();
   if(k === 's' && !e.shiftKey){ e.preventDefault(); if(NATIVE) ACTIONS.save(); else saveWithSnapshot(); }
-  else if(k === 'o'){ e.preventDefault(); NATIVE ? ACTIONS.library() : ACTIONS.import(); }
+  else if(k === 'o'){ e.preventDefault(); ACTIONS.import(); }
   else if(k === 'p'){ e.preventDefault(); ACTIONS.print(); }
   else if(k === '/'){ e.preventDefault(); ACTIONS.keys(); }
   else if(k === 'k' && !e.shiftKey){ e.preventDefault(); $('#palModal').classList.contains('open') ? closeModals() : openPalette(); }
@@ -1669,7 +1671,7 @@ $('#palIn').addEventListener('keydown', e => {
   else if(e.key === 'Enter'){ e.preventDefault(); runPal(palIdx); }
 });
 [
-  ['file','Library',() => ACTIONS.library(),'⌘O'], ['file','New script',() => ACTIONS.new()], ['file','Import Fountain / FDX / FadeIn…',() => ACTIONS.import()],
+  ['file','Library',() => ACTIONS.library(),NATIVE?'⌘⇧O':''], ['file','New script',() => ACTIONS.new()], ['file','Import Fountain / FDX / FadeIn…',() => ACTIONS.import(),'⌘O'],
   ['file','Save screenplay',() => ACTIONS.save(),'⌘S'], ['file','Export Fountain',() => ACTIONS.exportFountain()], ['file','Export Final Draft (.fdx)',() => ACTIONS.exportFdx()], ['file','Print / PDF',() => ACTIONS.print(),'⌘P'],
   ['file','Edit title page',() => ACTIONS.titlepage()],
 ].forEach(([g, l, f, k]) => addCommand(l, f, k, GROUPS[g]));

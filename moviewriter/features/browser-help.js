@@ -1,6 +1,6 @@
 (() => {
   const mw = window.MW;
-  if (mw.NATIVE) return;
+
 
   /* Movie Writer Help: one list of topics. Each topic is a disclosure row
      (details/summary) that opens to short how-to text, in the manner of the
@@ -252,7 +252,19 @@
   const dialog = document.createElement('dialog');
   dialog.id = 'browser-help-dialog';
   dialog.setAttribute('aria-labelledby', 'browser-help-title');
-  const shown = topics.filter(t => !t.cowrite || mw.coWrite);
+  const shown = topics.filter(t => (!t.cowrite || mw.coWrite) && !(mw.NATIVE && t.id === 'feedback'));
+  if (mw.NATIVE) {
+    const saving = topics.find(t => t.id === 'saving');
+    saving.body = '<p>Your work saves automatically as you type and stays on this computer.</p><p>' +
+      menu('File → Save As…') + ' saves this script as one .moviewriter file, with everything in it.</p>';
+    saving.actions = saving.actions.slice(0, 1);
+    const workspace = topics.find(t => t.id === 'workspace');
+    workspace.actions = workspace.actions.slice(0, 2);
+    workspace.body = workspace.body.replace(/<li>In Safari.*?<\/li>/, '');
+    const pages = topics.find(t => t.id === 'pages');
+    pages.actions[0][1] = mw.ACTIONS.print;
+    pages.body = pages.body.replace('File → Export PDF…', 'File → Print / Export PDF…');
+  }
   dialog.innerHTML = `<div class="help-head"><div class="help-top"><h2 id="browser-help-title">Movie Writer Help</h2>
       <button type="button" class="btn" data-help-close>Done</button></div>
       <input type="text" class="help-search" placeholder="Search help" aria-label="Search help" autocomplete="off" spellcheck="false"></div>
@@ -260,7 +272,7 @@
       t.actions ? '<div class="help-actions">' + t.actions.map((a, i) => `<button type="button" data-help-run="${t.id}:${i}">${a[0]}</button>`).join('') + '</div>' : ''
     }</div></details>`).join('')}
       <p class="help-empty" hidden>No topics match. Try a shorter word.</p>
-      <p class="help-foot">Every command is also in the menus at the top, and in the command bar (⌘K). <a href="/watch" target="_blank" rel="noopener">Watch the walkthrough</a>.</p></div>`;
+      <p class="help-foot">Every command is also in the menus at the top, and in the command bar (⌘K). ${mw.NATIVE ? '' : '<a href="/watch" target="_blank" rel="noopener">Watch the walkthrough</a>.'}</p></div>`;
   document.body.append(dialog);
 
   const search = dialog.querySelector('.help-search');

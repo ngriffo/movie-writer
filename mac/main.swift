@@ -456,18 +456,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         _ = app
         _ = top("File", [
             item("New Script", "MW.ACTIONS.new()", "n"),
-            item("Library…", "MW.ACTIONS.library()", "o"),
-            item("Import Scripts…", "MW.ACTIONS.import()", "o", [.command, .shift]),
+            item("Open…", "MW.ACTIONS.import()", "o"),
+            item("Scripts…", "MW.ACTIONS.library()", "o", [.command, .shift]),
             { let i = NSMenuItem(title: "Import Folder…", action: #selector(importFolder(_:)), keyEquivalent: "o"); i.keyEquivalentModifierMask = [.command, .option, .shift]; i.target = self; return i }(),
             .separator(),
             item("Save", "MW.ACTIONS.save()", "s"),
             item("Save As…", "MW.ACTIONS.save(true)", "s", [.command, .option]),
             item("Export Fountain…", "MW.ACTIONS.exportFountain()"),
-            item("Export Final Draft (.fdx)…", "MW.ACTIONS.exportFdx()", "e", [.command, .shift]),
+            item("Save as Final Draft (.fdx)…", "MW.ACTIONS.exportFdx()", "e", [.command, .shift]),
             .separator(),
-            item("Title Page…", "MW.ACTIONS.titlepage()"),
             { let i=NSMenuItem(title:"Use Original PDF Page Breaks…",action:#selector(useReferencePDF(_:)),keyEquivalent:"");i.target=self;return i }(),
             { let i=NSMenuItem(title:"Compare with Original PDF…",action:#selector(compareOriginal(_:)),keyEquivalent:"");i.target=self;return i }(),
+            toggle("printColors","Print in color","MW.setOpt('printColors',!MW.state.opts.printColors)"),
+            cmd("Print Revised Pages…","Print Revised Pages…"),
             item("Print / Export PDF…", "MW.ACTIONS.print()", "p"),
         ])
         let edit = NSMenu(title: "Edit")
@@ -485,6 +486,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let emi = NSMenuItem(); emi.submenu = edit; main.addItem(emi)
 
         _ = top("Format", [
+            item("Title Page…", "MW.ACTIONS.titlepage()"),
+            toggle("boldHeadings","Bold scene headings","MW.setOpt('plainHeadings',!MW.state.opts.plainHeadings)"),
+            toggle("underlineHeadings","Underline scene headings","MW.setOpt('underlineHeadings',!MW.state.opts.underlineHeadings)"),
+            toggle("numbers","Scene numbers","MW.ACTIONS.numbers()"),
+            .separator(),
+            cmd("Dual Dialogue","Dual Dialogue","d"),
             cmd("Insert Picture…","Insert picture…"),
             cmd("Format Picture…","Format picture…"),
             .separator(),
@@ -518,7 +525,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let view = top("View", [
             item("Insights", "MW.insights.toggle()", "i", [.command, .shift]),
             item("Workspace Settings…","MW.workspaceSettings.open()"),
-            item("Command Bar", "MW.ACTIONS.palette()", "k"),
+            item("Scene Board","MW.board.open('cards')"),
+            cmd("Customize Toolbar…","Customize Toolbar…"),
+            item("Search Commands…", "MW.ACTIONS.palette()", "k"),
             .separator(),
             toggle("writingPages","Separate Writing Pages","MW.writingPages.choose(!MW.state.opts.writingPages)"),
             toggle("focus","Focus Mode", "MW.ACTIONS.focus()", "f"),
@@ -528,10 +537,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             item("Switch Glass Material","MW.ACTIONS.glass()", "g", [.command,.shift]),
             toggle("dim","Spotlight Current Line", "MW.ACTIONS.dim()"),
             toggle("typewriter","Typewriter Scrolling", "MW.ACTIONS.typewriter()"),
-            toggle("numbers","Scene Numbers", "MW.ACTIONS.numbers()"),
+            toggle("sceneColors","Color scene headings by time of day","MW.setOpt('sceneColors',!MW.state.opts.sceneColors)"),
+            toggle("characterColors","Color character names","MW.setOpt('characterColors',!MW.state.opts.characterColors)"),
             .separator(),
         ])
-        for (id, title) in [("visible","Show Floating Tools"), ("goal","Daily Progress"), ("note","Margin Note"), ("proof","Page Proof"), ("read","Table Read")] {
+        for (id, title) in [("visible","Show Floating Tools"), ("note","Margin Note"), ("proof","Page Proof"), ("read","Table Read")] {
             let entry = item(title, "MW.floatingTools.toggle('\(id)')")
             floatingMenu.addItem(entry)
             floatingItems[id] = entry
@@ -557,7 +567,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             NSMenuItem(title: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: ""),
         ])
         workspacePanels.install(in:win)
-        let help = top("Help", [item("Quick Start", "MW.openWelcomeGuide()")])
+        let help = top("Help", [item("Movie Writer Help","document.getElementById('browser-help').click()"),item("Quick Start", "MW.openWelcomeGuide()")])
         NSApp.helpMenu = help
         NSApp.windowsMenu = win
         NSApp.mainMenu = main

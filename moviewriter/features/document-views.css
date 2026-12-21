@@ -94,28 +94,42 @@
     .board-seg-glider { width:68px; }
   }
   @media(max-width:1300px){
-    body:not(.mac) .top { gap:6px; }
-    body:not(.mac) .top .doc-name { min-width:116px; flex:0 1 170px; }
+    body .top.hud { gap:6px; }
+    body .top.hud .doc-name { min-width:116px; flex:0 1 170px; }
     .top .file-link { flex:none; max-width:135px; letter-spacing:.1em; }
   }
   @media(max-width:1200px){
     .top .file-link { width:24px; height:28px; font-size:0; padding:0; color:var(--dim); }
     .top .file-link::before { content:''; display:block; margin:auto; width:16px; height:14px; background:currentColor;
       clip-path:polygon(0 0,40% 0,53% 17%,100% 17%,100% 100%,0 100%,0 0,9% 10%,9% 90%,91% 90%,91% 27%,49% 27%,36% 10%,9% 10%); }
-    body:not(.mac) .top .tools { min-width:0; flex:0 1 auto; overflow-x:auto; }
-    body:not(.mac) .top .tools > * { flex-shrink:0; }
-    body:not(.mac) .top .doc-name { flex-basis:116px; }
+    body .top.hud .tools { min-width:0; flex:0 1 auto; overflow-x:auto; }
+    body .top.hud .tools > * { flex-shrink:0; }
+    body .top.hud .doc-name { flex-basis:116px; }
     .top .browser-tools kbd { display:none; }
   }
-  @media(max-width:1080px){
-    body:not(.mac) .top .tools .ico { width:27px; }
-    body:not(.mac) .top :is(.browser-tools,.browser-help) { padding-inline:6px; }
+  @media(max-width:1160px){
+    body .top.hud .tools .ico { width:27px; }
+    body .top.hud :is(.browser-tools,.browser-help) { padding-inline:6px; }
     .top .writing-view button { padding-inline:4px; }
     .top .document-tabs button { padding-inline:6px; }
   }
   @media(max-width:940px){
-    body:not(.mac) .top .tools { flex:1 1 100%; justify-content:safe center; }
-    body:not(.mac) .top > .spacer { display:block; }
-    body:not(.mac) .top { column-gap:4px; }
+    body .top.hud .tools { flex:1 1 100%; justify-content:safe center; }
+    body .top.hud > .spacer { display:block; }
+    body .top.hud { column-gap:4px; }
+  }
+}
+
+/* AppKit supplies the menu bar. Reserve only the toolbar and traffic lights. */
+@media screen {
+  body.mac #document-workspace { top:60px; }
+  body.mac #title-inspector,body.mac #toast,body.mac .room-find { top:64px; }
+  @media(max-width:1000px) {
+    body.mac .top.hud { flex-wrap:wrap; height:80px; align-content:center; row-gap:1px; column-gap:4px; }
+    body.mac .top.hud .tools { flex:1 1 100%; justify-content:safe center; }
+    body.mac #document-workspace { top:90px; }
+    body.mac :is(.rail,.floating-tools):not(.workspace-positioned),
+    body.mac :is(#title-inspector,#toast,.room-find,#toolbar-customize) { top:94px; }
+    body.mac main { padding-top:106px; }
   }
 }
