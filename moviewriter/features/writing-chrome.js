@@ -17,7 +17,7 @@ const search=$('#all-tools'),settings=$('#workspace-button');
 const original=[search.innerHTML,settings.innerHTML];
 const chips=[...document.querySelectorAll('.chip .l')],short=chips.map(el=>el.textContent);
 function layout(){
- const use=wide.matches&&!document.body.classList.contains('workspace-arranging');
+ const use=wide.matches&&!top.classList.contains('tb-custom')&&!document.body.classList.contains('workspace-arranging');
  if(use===document.body.classList.contains('writer-layout'))return;
  document.body.classList.toggle('writer-layout',use);
  if(use){corner.append(readout,zoom);icons()}else{$('#ftType').before(readout,zoom);search.innerHTML=original[0];settings.innerHTML=original[1];menu.hidePopover()}

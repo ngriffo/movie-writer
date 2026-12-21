@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "shared-tokens-155";
+const revision = "writing-chrome-rollback-156";
 const assets = [
   "/features/writing-chrome.css",
   "/features/writing-chrome.js",
@@ -8,7 +8,6 @@ const assets = [
   "/app-icons/apple-touch-icon.png",
   "/app-icons/movie-writer.svg",
   "/app-icons/toolbar-wordmark.png",
-  "/tokens.css",
   "/core.css",
   "/core.js",
   "/features/board.css",

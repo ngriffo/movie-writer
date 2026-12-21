@@ -3,36 +3,36 @@
    one solid ink action, everything else is text; corners are tight (4px), no pills. */
 .tb-off{display:none!important}
 .top.tb-custom .tools{gap:2px}
-.top.tb-custom .tools>.document-tabs,.top.tb-custom .tools>.writing-view{margin:0 var(--space-1);flex:none}
-.tb-cmd{flex:none;height:30px;padding:0 10px;border:1px solid var(--hair2);border-radius:var(--radius-control);background:transparent;color:var(--dim);font:500 11.5px var(--sans);white-space:nowrap;cursor:pointer;transition:background .2s,color .2s}
+.top.tb-custom .tools>.document-tabs,.top.tb-custom .tools>.writing-view{margin:0 4px;flex:none}
+.tb-cmd{flex:none;height:30px;padding:0 10px;border:1px solid var(--hair2);border-radius:8px;background:transparent;color:var(--dim);font:500 11.5px var(--sans);white-space:nowrap;cursor:pointer;transition:background .2s,color .2s}
 .tb-cmd:hover{background:var(--hover);color:var(--text)}
 
-#toolbar-customize{position:fixed;z-index:60;top:76px;left:50%;transform:translateX(-50%);width:min(780px,calc(100vw - 24px));max-height:calc(100vh - 96px);display:flex;flex-direction:column;padding:0;border-radius:var(--radius-panel);background:var(--surface-popover);color:var(--text);border:1px solid var(--hair2);box-shadow:0 30px 80px #0004,0 2px 8px #0002;font:13px var(--sans);overflow:hidden;animation:tbc-in .32s cubic-bezier(.22,.8,.24,1)}
+#toolbar-customize{position:fixed;z-index:60;top:76px;left:50%;transform:translateX(-50%);width:min(780px,calc(100vw - 24px));max-height:calc(100vh - 96px);display:flex;flex-direction:column;padding:0;border-radius:16px;background:var(--panel-solid);color:var(--text);border:1px solid var(--hair2);box-shadow:0 30px 80px #0004,0 2px 8px #0002;font:13px var(--sans);overflow:hidden;animation:tbc-in .32s cubic-bezier(.22,.8,.24,1)}
 body.mac #toolbar-customize{top:64px}
 @keyframes tbc-in{from{opacity:0;transform:translate(-50%,-6px)}}
 #toolbar-customize[hidden]{display:none}
 #toolbar-customize>*{flex:none}
 
 /* header: kicker + serif title, like "SCRIPT / PENETRATION" in Insights */
-.tbc-head{display:flex;align-items:flex-end;justify-content:space-between;padding:22px var(--space-group) var(--space-4);border-bottom:1px solid var(--hair)}
+.tbc-head{display:flex;align-items:flex-end;justify-content:space-between;padding:22px 24px 16px;border-bottom:1px solid var(--hair)}
 .tbc-head label,.tbc-sec label{display:block;font:400 8.5px var(--mono);letter-spacing:.26em;text-transform:uppercase;color:var(--faint)}
 .tbc-head h2{margin:6px 0 0;font:400 30px/1 var(--serif);letter-spacing:-.03em}
-.tbc-head .btn{height:32px;padding:0 var(--space-4);border-radius:9px;font:500 12.5px var(--sans);background:var(--text);color:var(--panel-solid);border:0;cursor:pointer;transition:opacity .15s}
+.tbc-head .btn{height:32px;padding:0 16px;border-radius:9px;font:500 12.5px var(--sans);background:var(--text);color:var(--panel-solid);border:0;cursor:pointer;transition:opacity .15s}
 .tbc-head .btn:hover{opacity:.85}
 
-.tbc-sec{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-3);padding:18px var(--space-group) 9px}
+.tbc-sec{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:18px 24px 9px}
 .tbc-sec span{font:11px var(--sans);color:var(--faint)}
 .tbc-sec input{width:200px;height:24px;padding:0 0 2px;font:12.5px var(--sans);color:var(--text);background:transparent;border:0;border-bottom:1px solid var(--hair2);border-radius:0;outline:none}
 .tbc-sec input:focus{border-bottom-color:var(--text)}
 
 /* the miniature bar */
-.tbc-bar{display:flex;align-items:center;gap:10px;margin:0 var(--space-group);min-height:44px;padding:5px var(--space-2) 5px 14px;border:1px solid var(--hair2);border-radius:11px;background:var(--hover);transition:box-shadow .2s}
+.tbc-bar{display:flex;align-items:center;gap:10px;margin:0 24px;min-height:44px;padding:5px 8px 5px 14px;border:1px solid var(--hair2);border-radius:11px;background:var(--hover);transition:box-shadow .2s}
 #toolbar-customize.is-target .tbc-bar{box-shadow:0 0 0 1.5px var(--text)}
 .tbc-logo{flex:none;width:52px;height:26px;background:var(--text);-webkit-mask:url('../app-icons/toolbar-wordmark.png') center/contain no-repeat;mask:url('../app-icons/toolbar-wordmark.png') center/contain no-repeat;opacity:.9}
 .tbc-rule{flex:none;width:1px;height:20px;background:var(--hair2)}
 .tbc-strip{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:2px;min-height:32px}
-.tbc-tok{position:relative;display:inline-flex;align-items:center;justify-content:center;height:30px;min-width:30px;padding:0 6px;border-radius:var(--radius-control);color:var(--dim);cursor:grab;touch-action:none;user-select:none;outline:none}
-.tbc-tok:hover,.tbc-tok:focus-visible{background:var(--surface-popover);color:var(--text);box-shadow:0 0 0 1px var(--hair2)}
+.tbc-tok{position:relative;display:inline-flex;align-items:center;justify-content:center;height:30px;min-width:30px;padding:0 6px;border-radius:8px;color:var(--dim);cursor:grab;touch-action:none;user-select:none;outline:none}
+.tbc-tok:hover,.tbc-tok:focus-visible{background:var(--panel-solid);color:var(--text);box-shadow:0 0 0 1px var(--hair2)}
 .tbc-tok svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .tbc-tok svg .fill{fill:currentColor;stroke:none}
 .tbc-tok .word{font:500 11.5px var(--sans);white-space:nowrap}
@@ -40,7 +40,7 @@ body.mac #toolbar-customize{top:64px}
 .tbc-tok kbd{font:400 9px var(--mono);color:var(--faint);margin-left:4px}
 .tbc-tok .seg{display:inline-flex;gap:1px;padding:2px;border:1px solid var(--hair2);border-radius:4px;font:500 10.5px var(--sans)}
 .tbc-tok .seg u{text-decoration:none;padding:2px 6px;border-radius:3px}
-.tbc-tok .seg u:first-child{background:var(--surface-popover);color:var(--text)}
+.tbc-tok .seg u:first-child{background:var(--panel-solid);color:var(--text)}
 .tbc-tok.is-sep{min-width:12px;padding:0}
 .tbc-tok.is-sep::before{content:'';width:1px;height:18px;background:var(--hair2)}
 .tbc-x{position:absolute;top:-5px;right:-5px;width:15px;height:15px;border-radius:50%;display:none;place-items:center;font:600 10px/1 var(--sans);font-style:normal;background:var(--text);color:var(--panel-solid);cursor:pointer}
@@ -50,16 +50,16 @@ body.mac #toolbar-customize{top:64px}
 .tbc-empty{font:12px var(--sans);color:var(--faint);padding:0 6px}
 
 /* the index: groups left, tools right */
-.tbc-index{flex:1 1 auto!important;display:grid;grid-template-columns:176px 1fr;min-height:0;height:min(330px,calc(100vh - 380px));margin:0 var(--space-group);border:var(--border-hairline);border-radius:11px;overflow:hidden}
+.tbc-index{flex:1 1 auto!important;display:grid;grid-template-columns:176px 1fr;min-height:0;height:min(330px,calc(100vh - 380px));margin:0 24px;border:1px solid var(--hair);border-radius:11px;overflow:hidden}
 .tbc-groups{overflow:auto;padding:6px 0;border-right:1px solid var(--hair);background:var(--hover)}
-.tbc-groups button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:var(--space-2);padding:var(--space-2) 14px;border:0;background:transparent;color:var(--dim);font:400 9px var(--mono);letter-spacing:.18em;text-transform:uppercase;text-align:left;cursor:pointer}
+.tbc-groups button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;border:0;background:transparent;color:var(--dim);font:400 9px var(--mono);letter-spacing:.18em;text-transform:uppercase;text-align:left;cursor:pointer}
 .tbc-groups button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tbc-groups button em{font-style:normal;letter-spacing:0;color:var(--faint)}
 .tbc-groups button:hover{color:var(--text)}
-.tbc-groups button[aria-pressed=true]{color:var(--text);background:var(--surface-popover);box-shadow:inset 2px 0 0 var(--text)}
-.tbc-lib{overflow:auto;padding:var(--space-1) 0}
-.tbc-gh{padding:var(--space-3) var(--space-4) var(--space-1);font:400 8.5px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--faint)}
-.tbc-row{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4);border-bottom:1px solid var(--hair);cursor:pointer;user-select:none;touch-action:none;outline:none}
+.tbc-groups button[aria-pressed=true]{color:var(--text);background:var(--panel-solid);box-shadow:inset 2px 0 0 var(--text)}
+.tbc-lib{overflow:auto;padding:4px 0}
+.tbc-gh{padding:12px 16px 4px;font:400 8.5px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--faint)}
+.tbc-row{display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--hair);cursor:pointer;user-select:none;touch-action:none;outline:none}
 .tbc-row:last-child{border-bottom:0}
 .tbc-row:hover,.tbc-row:focus-visible{background:var(--hover)}
 .tbc-row span{flex:1;min-width:0;font:13px var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -69,7 +69,7 @@ body.mac #toolbar-customize{top:64px}
 .tbc-row.is-in .box::after{content:'';width:7px;height:4px;border:solid var(--panel-solid);border-width:0 0 1.6px 1.6px;transform:translateY(-1px) rotate(-45deg)}
 .tbc-row[data-id="sep:new"] .box{border-style:dashed}
 
-.tbc-foot{display:flex;align-items:center;gap:22px;padding:14px var(--space-group) var(--space-4);margin-top:16px;border-top:1px solid var(--hair)}
+.tbc-foot{display:flex;align-items:center;gap:22px;padding:14px 24px 16px;margin-top:16px;border-top:1px solid var(--hair)}
 .tbc-foot span{flex:1}
 .tbc-foot button{padding:0;border:0;background:none;font:400 9px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--dim);cursor:pointer;border-bottom:1px solid transparent}
 .tbc-foot button:hover{color:var(--text);border-bottom-color:var(--text)}
@@ -84,8 +84,8 @@ body.tbc-dragging,body.tbc-dragging *{cursor:grabbing!important}
 #toolbar-customize kbd{background:none;border:0;box-shadow:none;padding:0;min-width:0}
 #toolbar-customize kbd:empty{display:none}
 .tb-glyph{font:600 15px/1 var(--sans);color:currentColor}
-.tbc-tok .tb-glyph{font-size:var(--type-label)}
-.tb-element{flex:none;height:28px;margin:0 var(--space-1);padding:0 22px 0 9px;border:1px solid var(--hair2);border-radius:var(--radius-control);background:var(--hover) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.4'/%3E%3C/svg%3E") right 8px center/8px no-repeat;color:var(--text);font:500 11.5px var(--sans);appearance:none;-webkit-appearance:none;cursor:pointer}
+.tbc-tok .tb-glyph{font-size:14px}
+.tb-element{flex:none;height:28px;margin:0 4px;padding:0 22px 0 9px;border:1px solid var(--hair2);border-radius:8px;background:var(--hover) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.4'/%3E%3C/svg%3E") right 8px center/8px no-repeat;color:var(--text);font:500 11.5px var(--sans);appearance:none;-webkit-appearance:none;cursor:pointer}
 .tb-element:hover{border-color:var(--faint)}
 .top .ico.tb-made.on{color:var(--text);background:var(--hover)}
 /* Dialog polish: no mouse focus ring, one-row preview, only the index scrolls. */
