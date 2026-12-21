@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "seamless-focus-166";
+const revision = "kodachrome-20261220c";
 const assets = [
   "/fonts/CormorantInfant-Italic.ttf",
   "/features/writing-chrome.css",

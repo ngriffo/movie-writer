@@ -683,7 +683,7 @@ const FILM_STOCKS = {
 };
 /* Film stock choice is parked for later: every script uses one look until a single 2027 palette is picked. Flip STOCKS_ON to bring the chooser back. */
 const STOCKS_ON = false;
-function stockId(){ const s = STOCKS_ON && state.extra && state.extra.filmStock; return FILM_STOCKS[s] ? s : 'solaris'; }
+function stockId(){ const s = STOCKS_ON && state.extra && state.extra.filmStock; return FILM_STOCKS[s] ? s : 'kodachrome'; }
 function stockMore(st){
   if(st.more) return st.more;
   // the next ten: each lead color turned a little and lightened, so supporting roles stay in the stock's family
