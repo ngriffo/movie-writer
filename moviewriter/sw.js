@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "nostock-20261220b";
+const revision = "workspace-focus-164";
 const assets = [
   "/fonts/CormorantInfant-Italic.ttf",
   "/features/writing-chrome.css",

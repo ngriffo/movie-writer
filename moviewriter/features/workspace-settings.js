@@ -7,6 +7,7 @@
   panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','workspace-heading');
   panel.innerHTML=`
     <header><h2 id="workspace-heading">Workspace</h2><button type="button" data-command="close" aria-label="Close workspace settings">×</button></header>
+    <label class="ws-focus-mode"><input type="checkbox" data-opt="focus" aria-keyshortcuts="Meta+Shift+F">Focus Mode<kbd>⌘⇧F</kbd></label>
     <fieldset><legend>Appearance</legend>
       <div class="ws-segment" role="group" aria-label="Appearance">
         <button data-ws-mode="light">Light</button>
@@ -185,6 +186,7 @@
   panel.querySelectorAll('[data-opt]').forEach(cb=>cb.onchange=()=>{
     const key=cb.dataset.opt, v='invert' in cb.dataset?!cb.checked:cb.checked;
     if(key==='writingPages' && mw.writingPages) mw.writingPages.choose(v); else mw.setOpt(key,v);
+    if(key==='focus')close(false);
   });
   $('#ws-texttools').onchange=e=>{ mw.toolbarCustomize?.textTools?.(e.target.checked); optSync(); };
   mw.on?.('opts',optSync);
@@ -236,7 +238,7 @@
   function open(){
     if(!mw.workspace)return;
     named(layout.value);sync();panel.hidden=false;button.setAttribute('aria-expanded','true');
-    $('.ws-status').textContent='';position();layout.focus();
+    $('.ws-status').textContent='';position();panel.scrollTop=0;$('.ws-focus-mode input').focus({preventScroll:true});
   }
   function changed(){layout.value='';$('[data-command=delete]').disabled=true;sync();}
   button.onclick=()=>{
