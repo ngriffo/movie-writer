@@ -12,7 +12,7 @@ for(const [value,label] of [['false','Continuous'],['true','Pages']]){
  const b=document.createElement('button');b.textContent=label;b.onclick=()=>{menu.hidePopover();$('.writing-view [data-pages="'+value+'"]').click()};menu.append(b)
 }
 const corner=document.createElement('div');corner.id='position';document.body.append(corner);
-const wide=matchMedia('(min-width:768px)'), top=$('.top'), readout=$('.readout'), zoom=$('#deskZoom');
+const wide=matchMedia('(min-width:601px)'), top=$('.top'), readout=$('.readout'), zoom=$('#deskZoom');
 const search=$('#all-tools'),settings=$('#workspace-button');
 const original=[search.innerHTML,settings.innerHTML];
 const chips=[...document.querySelectorAll('.chip .l')],short=chips.map(el=>el.textContent);

@@ -144,3 +144,14 @@ body.writer-layout #position{pointer-events:auto}
 @media(max-width:1280px){html body.writer-layout #position{bottom:2px!important}html body.writer-layout #dock.hud{bottom:41px!important}}
 @media(max-width:880px){html body.writer-layout .top .tools [data-act=print]{display:none!important} html body.writer-layout .hud.top .tools{gap:2px!important}}
 }
+@media screen and (min-width:601px) and (max-width:767px){
+  html body.writer-layout .hud.top.glass{left:6px!important;right:6px!important;padding:0 7px!important}
+  html body.writer-layout .hud.top .brand{margin-right:3px!important}
+  html body.writer-layout .toolbar-wordmark{width:56px}
+  html body.writer-layout .hud.top .document-tabs button{min-width:0!important;padding:0 7px!important;font-size:12px!important}
+  html body.writer-layout .hud.top .tools{gap:0!important}
+  html body.writer-layout .hud.top .tools #all-tools kbd{display:none!important}
+  html body.writer-layout .hud.top .tools>:is(.ico,#all-tools){width:30px!important;padding:0 3px!important}
+  html body.writer-layout .hud.top #docName{max-width:calc(50vw - 202px)!important}
+  html body.writer-layout .hud.top .tools [data-act=print]{display:none!important}
+}

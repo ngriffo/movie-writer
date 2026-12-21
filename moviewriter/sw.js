@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "writing-chrome-153";
+const revision = "writing-chrome-154";
 const assets = [
   "/features/writing-chrome.css",
   "/features/writing-chrome.js",
@@ -72,6 +72,7 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
     await cache.addAll(assets.map(path => new Request(path, {cache: 'reload', credentials: 'omit'})));
+    await self.skipWaiting();
   })());
 });
 
