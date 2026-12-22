@@ -10,7 +10,18 @@ const cleanName = n => String(n ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200
 const VERSION = 2; // both sides must speak the same one
 const NAME = 'moviewriter.writerName', FLAG = 'moviewriter.together';
 const myName = () => cleanName(localStorage.getItem(NAME));
-const linkOf = r => location.origin + '/#write=' + r.key + '.' + r.host.slice(0, 16);
+const linkOf = r => location.origin + (r.key.length === 12 ? '/#' + r.key.match(/.{4}/g).join('-') : '/#write=' + r.key + '.' + r.host.slice(0, 16));
+const INVITE = /^#(write=|[a-z2-9]{4}-)/i;
+// #k7mq-2xrb-9tfl, or the long links made before 12-22
+function readLink(hash){
+  const long = /^#write=([\w-]{44})\.([\w-]{16})$/.exec(hash); if(long) return {key: long[1], host: long[2]};
+  const code = /^#([a-hjkmnp-z2-9]{4})-([a-hjkmnp-z2-9]{4})-([a-hjkmnp-z2-9]{4})[^a-z0-9]*$/.exec(hash.toLowerCase()); return code && {key: code[1] + code[2] + code[3], host: ''};
+}
+function newCode(){ // no i, l, o, 0 or 1, so it can be read out loud
+  const set = 'abcdefghjkmnpqrstuvwxyz23456789'; let out = '';
+  while(out.length < 12) for(const n of crypto.getRandomValues(new Uint8Array(24))) if(n < 248 && out.length < 12) out += set[n % 31];
+  return out;
+}
 
 /* ---------- what is kept on this computer, so a session survives closing the page ---------- */
 const db = new Promise((ok, no) => {
@@ -95,6 +106,7 @@ function onMessage(s, p, kind, d){
     }
     if(p.id !== s.peer) return; // nothing else is heard from anyone who was not let in
   } else {
+    if(!s.hostMark){ if(kind === 'host') s.hostMark = p.user; else if(kind !== 'old') return; } // from here on, only this host is heard
     if(!p.user.startsWith(s.hostMark)) return;
     if(kind === 'old' || (kind === 'host' && d?.v !== VERSION)){ s.asked = false; card('old'); return; }
     if(kind === 'host'){
@@ -148,11 +160,11 @@ async function arrive(s, d){
   let copy; try { shell.receiveOnly(u); copy = shell.copy(); } finally { shell.close(); }
   s.opening = true; MW.board.close(); MW.insights.close();
   const [id] = MW.addToLibrary([copy]); s.record.id = id;
-  s.record.partner = {user: s.peers.get(s.peer), name: s.hostName || 'Your partner'};
+  s.record.host = s.hostMark; s.record.partner = {user: s.peers.get(s.peer), name: s.hostName || 'Your partner'};
   await hold(id); await dropChanges(id, s.record); flag(id, true); keepChange(id, u);
   MW.openScript(id); s.opening = false; s.fresh = true;
-  if(location.hash.startsWith('#write=')) history.replaceState(history.state, '', location.pathname + (location.search === '?write' ? '' : location.search));
-  mount(s, [u], 'copy'); joined(s);
+  if(INVITE.test(location.hash)) history.replaceState(history.state, '', location.pathname + (location.search === '?write' ? '' : location.search));
+  mount(s, [u], 'copy'); status(true); joined(s);
 }
 function takeDrafts(s, d){
   if(!d || typeof d !== 'object') return;
@@ -202,10 +214,10 @@ async function host(notes){
   if(typeof movieWriterDemo === 'object' && saved?.source === movieWriterDemo.source){ // the sample stays as it is; you write in a copy
     MW.saveNow(); const [id] = MW.addToLibrary([{...structuredClone(MW.lib()[st.id]), source: ''}]); MW.openScript(id);
   }
-  const {saved: me, user} = await newIdentity(), key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(33)))).replace(/\+/g, '-').replace(/\//g, '_');
+  const {saved: me, user} = await newIdentity(), key = newCode();
   const record = {id: MW.state.id, v: VERSION, role: 'host', key, host: user, me, notes, partner: null};
   await hold(record.id); await dropChanges(record.id, record); flag(record.id, true);
-  S = session(record); mount(S); status(); connect(); return record;
+  S = session(record); mount(S); status(true); connect(); return record;
 }
 async function resume(){
   const id = MW.state.id, opened = MW.lib()[id]?.updated || 0;
@@ -243,7 +255,7 @@ async function leave(){
 function finish(s){
   clearTimeout(s.slow); s.link?.close(); s.doc?.close(); release?.(); release = null;
   if(s.record.id){ dropChanges(s.record.id); flag(s.record.id, false); }
-  if(location.hash.startsWith('#write=')) history.replaceState(history.state, '', location.pathname + (location.search === '?write' ? '' : location.search));
+  if(INVITE.test(location.hash)) history.replaceState(history.state, '', location.pathname + (location.search === '?write' ? '' : location.search));
   status(); drawCursor();
 }
 function ended(s){ const name = who(); S = null; MW.saveNow(); finish(s); shut(); MW.toast(name + ' left. The full script is in your scripts.', 6000); }
@@ -265,8 +277,8 @@ addEventListener('pagehide', () => { if(S?.doc && S.record.id === MW.state.id) S
 
 /* someone opened a link */
 export async function join(hash){
-  const m = /^#write=([\w-]{44})\.([\w-]{16})$/.exec(hash); if(!m){ card('bad'); return; }
-  const mine = (await allRecords()).find(r => r.key === m[1]);
+  const m = readLink(hash); if(!m){ card('bad'); return; }
+  const mine = (await allRecords()).find(r => r.key === m.key);
   if(mine){
     history.replaceState(history.state, '', location.pathname + (location.search === '?write' ? '' : location.search));
     if(MW.lib()[mine.id]){ if(MW.state.id !== mine.id) MW.openScript(mine.id); else await resume(); for(let i = 0; i < 40 && !S; i++) await new Promise(ok => setTimeout(ok, 50)); show(); return; }
@@ -274,7 +286,7 @@ export async function join(hash){
   }
   if(S) pause();
   const {saved: me} = await newIdentity();
-  S = session({id: '', v: VERSION, role: 'guest', key: m[1], host: m[2], me, notes: true, partner: null}, {hostMark: m[2], asked: false});
+  S = session({id: '', v: VERSION, role: 'guest', key: m.key, host: m.host, me, notes: true, partner: null}, {hostMark: m.host, asked: false});
   card('join'); connect();
 }
 async function ask(name){
@@ -299,13 +311,24 @@ function heads(state){ // wait, ask, here
 const button = el('button'), line = el('span', 'sep'); button.id = 'tw-button'; button.type = 'button'; button.hidden = line.hidden = true; line.id = 'tw-line';
 ($('#film-name') || $('#docName')).before(button, line); button.onclick = () => show(button);
 let shown = '';
-function status(){
+// a new link: the header opens a space, then the heads fade up in it
+function easeIn(){
+  if(still.matches) return;
+  [button, line].forEach(e => {
+    const c = getComputedStyle(e), size = {width: c.width, marginLeft: c.marginLeft, marginRight: c.marginRight, paddingLeft: c.paddingLeft, paddingRight: c.paddingRight}; if(c.display === 'none') return;
+    const none = Object.fromEntries(Object.keys(size).map(k => [k, '0px']));
+    e.animate([{...none, overflow: 'hidden'}, {...size, overflow: 'hidden'}], {duration: 2600, easing: 'cubic-bezier(.45,0,.2,1)'});
+    e.animate([{opacity: 0}, {opacity: 1}], {duration: 3600, delay: 1200, easing: 'ease-in-out', fill: 'backwards'});
+  });
+}
+function status(slowly){
   const now = !S?.doc ? '' : live() ? 'here' : 'wait';
   body.classList.toggle('tw-two', now === 'here');
   const word = $('.toolbar-wordmark'); if(word) word.setAttribute('aria-label', now === 'here' ? '2 Movie Writers' : 'Movie Writer');
   button.hidden = line.hidden = !now;
   if(now && now !== shown){ button.replaceChildren(heads(now)); button.title = now === 'here' ? 'Writing with ' + who() : 'Waiting for ' + who(); button.setAttribute('aria-label', button.title); }
   if(now !== shown) dispatchEvent(new Event('resize')); // the title makes room
+  if(slowly === true && now && !shown) easeIn();
   shown = now;
 }
 

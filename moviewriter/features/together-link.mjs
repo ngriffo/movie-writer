@@ -11,9 +11,17 @@ export async function newIdentity(){
   return {saved, user: (await importUserIdentity(saved)).userId};
 }
 
+// the short code is stretched into a long key; doing that slowly makes guessing codes hopeless
+async function stretch(key){
+  if(key.length !== 12) return key;
+  const text = t => new TextEncoder().encode(t), base = await crypto.subtle.importKey('raw', text(key), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({name: 'PBKDF2', hash: 'SHA-256', salt: text('movie-writer/write-together'), iterations: 600000}, base, 384);
+  return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, '0')).join('');
+}
+
 /* on: {peer({id, user}), gone(id), message(peer, kind, data), trouble(code)} */
 export async function openLink(key, saved, on){
-  const identity = await importUserIdentity(saved);
+  const identity = await importUserIdentity(saved); key = await stretch(key);
   const room = joinRoom({
     appId: 'movie-writer.vercel.app/write', password: key.slice(16), identity,
     rtcConfig: {iceServers: ADDRESS_BOOK}, relayConfig: {warnOnRelayFailure: false, redundancy: 8}, maxReceiveBytes: 64 * 1024 * 1024

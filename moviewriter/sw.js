@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "audit-20261221p";
+const revision = "audit-20261222a";
 const assets = [
   "/fonts/CormorantInfant-Italic.ttf",
   "/features/phone.css",
@@ -89,7 +89,7 @@ self.addEventListener('activate', event => {
     await self.clients.claim();
     // someone who opened an invitation on an older copy of the page: open it again on this one
     if(old.length) for(const page of await self.clients.matchAll({type: 'window'})){
-      const at = new URL(page.url); if(at.hash.startsWith('#write=') && at.search !== '?write') page.navigate('/?write' + at.hash).catch(() => {});
+      const at = new URL(page.url); if(/^#(write=|[a-z2-9]{4}-)/i.test(at.hash) && at.search !== '?write') page.navigate('/?write' + at.hash).catch(() => {});
     }
   })());
 });

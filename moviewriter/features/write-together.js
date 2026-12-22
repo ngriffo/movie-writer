@@ -4,7 +4,7 @@ const MW = window.MW;
 if(!MW || MW.together || MW.NATIVE) return;
 if(!window.RTCPeerConnection || !window.indexedDB){
   const sorry = () => MW.toast('Live writing is turned off on this device. Try another browser or computer.', 7000);
-  MW.addCommand('Write Together…', sorry, '', 'File'); MW.on('document-ready', () => { if(location.hash.startsWith('#write=')) sorry(); }); return;
+  MW.addCommand('Write Together…', sorry, '', 'File'); MW.on('document-ready', () => { if(/^#(write=|[a-z2-9]{4}-)/i.test(location.hash)) sorry(); }); return;
 }
 const here = document.currentScript.src, at = f => new URL(f, here).href;
 const parts = ['write-together.mjs', 'together-doc.mjs', 'together-link.mjs', '../vendor/together/together.mjs'];
@@ -19,7 +19,7 @@ async function arrives(file){
 }
 let loading = null;
 const load = () => loading ||= Promise.all(parts.map(arrives)).then(() => import(at('write-together.mjs'))).catch(e => { loading = null; throw e; });
-const invited = () => location.hash.startsWith('#write=');
+const invited = () => /^#(write=|[a-z2-9]{4}-)/i.test(location.hash);
 const AGAIN = 'moviewriter.togetherAgain';
 const run = go => load().then(t => { sessionStorage.removeItem(AGAIN); return go(t); }).catch(e => {
   console.warn('Write Together', e);
