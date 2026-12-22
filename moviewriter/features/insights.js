@@ -439,8 +439,12 @@
   }
 
   /* ---------- engine ---------- */
+  // Safari drops a line that starts right after another was cut off, so give it a moment
+  let cutAt = -1e9;
+  function cut(){ if(!hasTTS) return; try { if(speechSynthesis.speaking || speechSynthesis.pending) cutAt = performance.now(); speechSynthesis.cancel(); } catch(e){} }
+  const breath = () => Math.max(0, 150 - (performance.now() - cutAt));
   function clearTimers(){ clearTimeout(TR.timer); clearTimeout(TR.watch); clearTimeout(TR.endWatch); TR.timer = TR.watch = TR.endWatch = null; }
-  function hush(){ if(TR.waitMine){ TR.waitMine.classList.remove('ins-hidden-line', 'ins-mine'); TR.waitMine = null; } TR.tok++; clearTimers(); if(hasTTS){ try { speechSynthesis.cancel(); } catch(e){} } live(false); }
+  function hush(){ if(TR.waitMine){ TR.waitMine.classList.remove('ins-hidden-line', 'ins-mine'); TR.waitMine = null; } TR.tok++; clearTimers(); cut(); live(false); }
   function startBlock(){
     let b = MW.curBlock && MW.curBlock();
     if(!b) b = document.querySelector('#editor .b.active');
@@ -521,7 +525,7 @@
         }, 2600);
       }
     };
-    sayPart(0);
+    const gap = breath(); gap ? TR.timer = setTimeout(() => sayPart(0), gap) : sayPart(0);
   }
   function waitForMe(b){
     const me = settings().me;
@@ -617,6 +621,30 @@
       if(a.dataset.a === 'hideMine' || a.dataset.a === 'onlyMine'){ const st = settings(); st[a.dataset.a] = !st[a.dataset.a]; persist(); mapScenes(); renderCast(); }
     });
   }
+  // Movie Actor: one speech in its character's voice (no name: the narrator), then done(). Works silently, in time, with no voices.
+  let sayId = 0, sayTimer = null, sayUtt = null;
+  function sayStop(){ sayId++; clearTimeout(sayTimer); if(!TR.on) cut(); }
+  function say(who, line, done){
+    sayStop();
+    const id = sayId, cfg = cfgFor(who || NARR), rate = clamp(settings().rate * (cfg.rate || 1), 0.3, 3);
+    const parts = chunks(line.replace(/\b([A-Z]{4,})\b/g, w => w.charAt(0) + w.slice(1).toLowerCase()));
+    const quiet = k => { if(id !== sayId) return; clearTimeout(sayTimer); sayTimer = setTimeout(() => { if(id === sayId) done(); }, Math.max(850, words(parts.slice(k).join(' ')) * 60000 / (175 * rate))); };
+    const part = (k, tries = 0) => {
+      if(id !== sayId) return;
+      if(k >= parts.length){ clearTimeout(sayTimer); done(); return; }
+      let begun = false;
+      const u = sayUtt = new SpeechSynthesisUtterance(parts[k]);
+      if(cfg.voice){ u.voice = cfg.voice; u.lang = cfg.voice.lang; }
+      u.pitch = clamp(cfg.pitch || 1, 0, 2); u.rate = rate;
+      // no start: read in silence. No end: move on well after it should have finished
+      u.onstart = () => { if(id !== sayId) return; begun = true; clearTimeout(sayTimer); sayTimer = setTimeout(() => { if(id !== sayId) return; try { speechSynthesis.cancel(); } catch(e){} part(k + 1); }, 4000 + words(parts[k]) * 60000 / (165 * rate) * 2.5); };
+      u.onend = () => { if(id !== sayId) return; if(begun) return part(k + 1); clearTimeout(sayTimer); tries < 2 ? sayTimer = setTimeout(() => part(k, tries + 1), 200) : quiet(k); };
+      u.onerror = () => quiet(k);
+      clearTimeout(sayTimer); sayTimer = setTimeout(() => { if(id !== sayId) return; try { speechSynthesis.cancel(); } catch(e){} quiet(k); }, 2600);
+      try { speechSynthesis.speak(u); } catch(e){ quiet(k); }
+    };
+    const gap = breath(); !hasTTS ? quiet(0) : gap ? sayTimer = setTimeout(() => part(0), gap) : part(0);
+  }
   function audition(nm){
     if(!hasTTS || !allVoices().length){ MW.toast('No speech voices on this computer'); return; }
     if(TR.on && TR.playing) pause();
@@ -706,6 +734,7 @@
       if(e.target.closest('[data-x=close]')){ closeDash(); return; }
       if(e.target.closest('[data-x=read]')){ closeDash(); setTimeout(startRead, 60); return; }
       const pr=e.target.closest('[data-ch=practice]');
+      if(pr && MW.actor && !document.body.classList.contains('phone')){ closeDash(); MW.actor.enter(pr.dataset.value); return; }
       if(pr){ const st=settings(); st.me=pr.dataset.value; persist(); mapScenes(); closeDash(); MW.toast('You’re reading '+st.me+'. The read waits for you on their lines. Press Space to go on.',4500); setTimeout(startRead, 60); return; }
       const all=e.target.closest('[data-ch=all]');
       if(all){ const open=all.dataset.open!=='1'; dash.querySelectorAll('.ch-sc').forEach(d=>d.open=open); all.dataset.open=open?'1':'0'; all.textContent=open?'Close all':'Open all'; return; }
@@ -1090,6 +1119,13 @@
     }catch(err){console.error(err);MW.toast('Could not make the sides PDF.',4000);}
     finally{host.remove();}
   }
+  // Movie Actor works before Insights was ever opened
+  function fresh(){ if(dirty || !dashData) prepare(); }
+  function sidesList(name){
+    fresh(); const c = dashData?.cast.find(x => x.name === name); if(!c) return [];
+    const n = new Map(); let sc = -1; dashBlocks.forEach((b, i) => { while(dashData.scenes[sc + 1]?.i <= i) sc++; if(b.dataset.t === 'character' && cleanName(textOf(b)) === name) n.set(sc, (n.get(sc) || 0) + 1); });
+    return [...new Set([...c.scenes, ...(sidesNamed ? c.named || [] : [])])].sort((a, b) => a - b).map(k => { const s = dashData.scenes[k]; return {n: s.opening ? '' : dashBlocks[s.i].dataset.n || s.n, head: s.opening ? 'Opening' : s.head, page: s.pg || Math.floor(s.p0) + 1, lines: n.get(k) || 0}; });
+  }
   function exportReport(kind){
     if(kind==='summary'){exportDashboard();return;}
     const D=dashData,script=MW.state.name||'Screenplay';
@@ -1237,5 +1273,5 @@
   }, true);
   window.addEventListener('beforeunload', () => { if(hasTTS) try { speechSynthesis.cancel(); } catch(e){} });
 
-  MW.insights = {location:head=>{openDash();detail={type:'location',value:siteFor({head}).name};renderDash();},character:name=>{openDash();detail={type:'character',value:name};renderDash();},analyze, collect, open: openDash, close: closeDash, toggle: toggleDash, read: startRead, stop, pause, resume, step, castVoices: () => toggleCast(true), get reading(){ return TR.on; }, get state(){ return TR; }};
+  MW.insights = {say, sayStop, sidesList, sides: name => { fresh(); return exportSides(name); }, location:head=>{openDash();detail={type:'location',value:siteFor({head}).name};renderDash();},character:name=>{openDash();detail={type:'character',value:name};renderDash();},analyze, collect, open: openDash, close: closeDash, toggle: toggleDash, read: startRead, stop, pause, resume, step, castVoices: () => toggleCast(true), get reading(){ return TR.on; }, get state(){ return TR; }};
 })();

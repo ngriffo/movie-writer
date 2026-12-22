@@ -1,0 +1,62 @@
+/* Movie Actor: running lines, the table read and sides */
+html body:not(#x) :is(#movie-actor,.ac-tabs,#ac-voices,.ac-head)[hidden]{display:none!important}
+@media screen{
+  html body.actor:not(#x) .toolbar-wordmark{width:71px;-webkit-mask:url('../app-icons/movie-actor.svg') 2.5px .5px/68.6975px 31.25px no-repeat;mask:url('../app-icons/movie-actor.svg') 2.5px .5px/68.6975px 31.25px no-repeat}
+  body.actor .browser-menubar [data-name=Edit],body.actor :is(.ins-cast-practice,.ins-cast .ins-me){display:none!important}
+  body.actor .ins-cast{left:50%}
+  body.actor .ins-cast-row{grid-template-columns:26px minmax(110px,1fr) 180px 90px 90px 26px 40px}
+  body.actor .ins-cast-row.narr>span:empty{display:none}
+  .ac-view{display:flex;flex-direction:column;min-height:0;margin:12px 20px 0;background:var(--page);color:var(--page-ink);box-shadow:0 1px 5px #16304814,0 0 0 1px #25354b0b;--ln:color-mix(in srgb,var(--page-ink) 15%,transparent);--dm:color-mix(in srgb,var(--page-ink) 68%,transparent);--mine:color-mix(in srgb,#f3d94a 40%,var(--page))}
+  .ac-part{position:relative;margin:0 10px 12px 0;flex:none}
+  .ac-part select{appearance:none;-webkit-appearance:none;width:100%;height:42px;padding:0 36px 0 14px;border:1px solid var(--hair2);border-radius:11px;background:var(--page);color:var(--page-ink);font:600 15px var(--sans);cursor:pointer;text-overflow:ellipsis}
+  .ac-part::after{content:'';position:absolute;right:16px;top:15px;width:7px;height:7px;border:solid var(--page-ink);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
+  .ac-head{flex:none;display:flex;justify-content:space-between;align-items:baseline;gap:20px;padding:26px 48px 0;font:400 13px var(--sans);color:var(--dm)}
+  .ac-head b{font:650 17px var(--sans);color:var(--page-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ac-head span{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .ac-page{flex:1;min-height:0;overflow:auto;padding:22px 48px 30px;outline:0;scrollbar-width:thin}
+  .ac-run,.ac-end{max-width:800px}
+  .ac-page b{display:block;font:500 14px/1.4 'Paper Mono',monospace;letter-spacing:.06em}
+  .ac-page p{margin:0;font:400 23px/1.55 'Paper Mono',monospace;overflow-wrap:anywhere}
+  .ac-page i{font-style:normal;font-size:.8em;color:var(--dm)}
+  .ac-say{margin:0 0 24px;color:var(--page-ink)}
+  .ac-say.past{color:var(--dm)}
+  .ac-say b{margin-bottom:4px}
+  .ac-mine{margin:0 -26px;padding:20px 26px 22px;border-radius:14px;background:color-mix(in srgb,var(--mine) 45%,transparent)}
+  .ac-mine.yours{background:var(--mine)}
+  .ac-mine b{font-weight:650;margin-bottom:4px}
+  .ac-mine p{font-size:25px}
+  .ac-hid{visibility:hidden}
+  [data-tab=read] .ac-page p{font-size:18px}
+  [data-tab=read] .ac-say{margin:0 -14px 8px;padding:8px 14px;border-radius:10px}
+  [data-tab=read] .ac-say.now{background:color-mix(in srgb,var(--page-ink) 8%,transparent)}
+  .ac-bar{flex:none;display:flex;align-items:center;gap:12px;padding:18px 48px 24px;border-top:1px solid var(--ln)}
+  .ac-bar:empty{display:none}
+  .ac-seg{display:flex;margin-right:auto;padding:4px;border-radius:12px;background:color-mix(in srgb,var(--page-ink) 7%,transparent)}
+  .ac-seg button{height:38px;padding:0 16px;border:0;border-radius:9px;background:none;color:inherit;font:500 14px var(--sans);cursor:pointer;white-space:nowrap}
+  .ac-seg button[aria-pressed=true]{background:var(--page);box-shadow:0 1px 3px #0003;font-weight:600}
+  body:not(.paper) .ac-seg button[aria-pressed=true]{background:color-mix(in srgb,var(--page-ink) 18%,transparent)}
+  .ac-b{height:54px;padding:0 24px;border:1px solid color-mix(in srgb,var(--page-ink) 22%,transparent);border-radius:14px;background:none;color:inherit;font:550 16px var(--sans);cursor:pointer;white-space:nowrap}
+  .ac-b:hover{background:color-mix(in srgb,var(--page-ink) 5%,transparent)}
+  .ac-b.go{min-width:230px;border:0;background:var(--page-ink);color:var(--page);font:650 19px var(--sans)}
+  .ac-b.go:hover{background:color-mix(in srgb,var(--page-ink) 88%,var(--page))}
+  #movie-actor :is(button,select):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+  #movie-actor .ac-b.go:focus-visible{outline-color:var(--page-ink)}
+  .ac-page h1{font:700 30px/1.15 var(--mk-type);letter-spacing:-.012em;margin:16px 0 22px;overflow-wrap:anywhere}
+  .ac-who table{width:100%;border-collapse:collapse;font:400 16px var(--mk-type)}
+  .ac-who th{text-align:left;font-weight:600;font-size:13px;padding:0 0 8px;border-bottom:1.5px solid}
+  .ac-who td{padding:12px 0;border-bottom:1px solid var(--ln);white-space:pre-wrap;overflow-wrap:anywhere}
+  .ac-who :is(th,td):nth-child(n+2){text-align:right;width:90px;font-variant-numeric:tabular-nums}
+  .ac-who tr[data-who]{cursor:pointer}
+  .ac-who tr[data-who]:hover td{background:color-mix(in srgb,var(--page-ink) 4%,transparent)}
+  .ac-who td button{border:0;background:none;padding:0;color:inherit;font:600 16px var(--mk-type);cursor:pointer;text-align:left}
+  .ac-end{margin:0 auto;padding:40px 0;text-align:center}
+  .ac-end h1{font-size:34px;margin:0 0 10px}
+  .ac-end>p{font:400 18px var(--mk-type);color:var(--dm)}
+  .ac-end .ac-mine{margin:22px 0 0;text-align:left}
+  .ac-end .ac-mine p{font-size:20px}
+  .ac-btns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:34px}
+}
+@media screen and (max-width:1100px){.ac-head{padding:22px 34px 0}.ac-page{padding:18px 34px 24px}.ac-bar{padding:16px 34px 20px;gap:10px;flex-wrap:wrap;justify-content:flex-end}.ac-b{padding:0 18px}.ac-b.go{min-width:170px}}
+@media screen and (max-width:900px){body.actor .top #film-name{max-width:calc(100vw - 640px)!important;min-width:90px}html body.actor.writer-layout .hud.top .ac-tabs button{min-width:0!important;padding:0 11px!important}html body.actor.writer-layout .hud.top #all-tools kbd{display:none!important}html body.actor.writer-layout .hud.top.hud .document-tabs.ac-tabs:not(#x){left:auto!important;right:196px!important;transform:none!important}}
+@media screen and (max-width:740px){body.actor .top :is(#film-name,#doc-menu){display:none!important}}
+@media print{#movie-actor,#ac-voices{display:none!important}}

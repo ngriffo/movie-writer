@@ -51,12 +51,17 @@
   const maker = {
     File: () => [act('Open…  ⌘O','import'),act('Scripts…','library'),['Save  ⌘S',()=>mw.saveWithSnapshot()],[mw.maker.pdfName+' PDF…  ⌘P',()=>mw.maker.makePdf()],['Save Movie Writer Project…',()=>mw.saveProject(true)],act('Back Up All Scripts…','backupAll')],
     Edit: () => [['Undo',()=>mw.doUndo()],['Redo',()=>mw.doRedo()]],
-    View: () => [['Movie Writer',()=>mw.maker.leave()],['Breakdown',()=>mw.maker.show('breakdown'),mw.maker.side==='breakdown'],['Schedule',()=>mw.maker.show('schedule'),mw.maker.side==='schedule'],['Workspace Settings…',()=>mw.workspaceSettings.open()],act('Search Commands…','palette')],
+    View: () => [['Movie Writer',()=>mw.maker.leave()],['Movie Actor',()=>mw.actor.enter()],['Breakdown',()=>mw.maker.show('breakdown'),mw.maker.side==='breakdown'],['Schedule',()=>mw.maker.show('schedule'),mw.maker.side==='schedule'],['Workspace Settings…',()=>mw.workspaceSettings.open()],act('Search Commands…','palette')],
+    Help: menus.Help
+  };
+  const actor = {
+    File: () => [act('Open…  ⌘O','import'),act('Scripts…','library'),['Save Sides PDF…  ⌘P',()=>mw.actor.pdf()]],
+    View: () => [['Movie Writer',()=>mw.actor.leave()],['Movie Maker',()=>mw.maker.enter()],...[['Lines','lines'],['Table Read','read'],['Sides','sides']].map(([n,k])=>[n,()=>mw.actor.show(k),mw.actor.tab===k]),['Workspace Settings…',()=>mw.workspaceSettings.open()],act('Search Commands…','palette')],
     Help: menus.Help
   };
   const writerView = menus.View;
-  menus.View = () => [...writerView().filter(([l])=>l!=='Movie Maker'),...(mw.maker?[['Movie Maker',()=>mw.maker.enter()]]:[])];
-  const listFor = name => (mw.maker?.on && maker[name] || menus[name])();
+  menus.View = () => [...writerView().filter(([l])=>!['Movie Maker','Movie Actor'].includes(l)),...(mw.maker?[['Movie Maker',()=>mw.maker.enter()]]:[]),...(mw.actor?[['Movie Actor',()=>mw.actor.enter()]]:[])];
+  const listFor = name => (mw.actor?.on && actor[name] || mw.maker?.on && maker[name] || menus[name])();
   const step = (button, dir) => { const all=[...bar.children].filter(b=>b.offsetWidth); return all[(all.indexOf(button)+dir+all.length)%all.length]; };
   // rows whose name differs from the command they run
   const keys={'Undo':'⌘Z','Redo':'⌘⇧Z','Insights':'⌘⇧I','Scene Board':'⌘⇧B','Search Commands…':'⌘K','Keyboard Shortcuts':'⌘/'};
@@ -104,7 +109,7 @@
   }
   for(const name of Object.keys(menus)){
     const button=document.createElement('button');
-    button.type='button';button.textContent=name;if(!maker[name])button.dataset.writing='';button.setAttribute('aria-haspopup','menu');
+    button.type='button';button.textContent=name;button.dataset.name=name;if(!maker[name])button.dataset.writing='';button.setAttribute('aria-haspopup','menu');
     button.setAttribute('aria-expanded','false');
     button.onpointerdown=()=>{
       titleContext=Boolean(document.activeElement.closest('.title-flow,#title-inspector'));

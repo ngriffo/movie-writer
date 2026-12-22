@@ -115,7 +115,7 @@
       <p>Click any number, bar or name to see the detail behind it. Click a scene to jump to it in the script.</p>
       <p>Click any name to open that character's page: how many scenes and lines they have, where they show up across the script, who they share scenes with, and all their dialogue, scene by scene.</p>
       <p>${menu('Export sides')} downloads a PDF of their scenes on the real script pages, with page numbers kept. Other scenes on those pages are crossed out, and START and END mark where each scene begins and ends. A checkbox adds scenes where the character is named but silent.</p>
-      <p>${menu('Practice this part')} starts a table read with you reading that role. Location pages can export a location list the same way.</p>`,
+      <p>${menu('Practice this part')} opens Movie Actor with that part, ready to run lines. Location pages can export a location list the same way.</p>`,
       actions: [['Open Insights', mw.ACTIONS.insights]]},
 
     {id: 'tableread', title: 'Table read', body: `
@@ -128,7 +128,7 @@
       actions: [['Table read', () => mw.insights.read()], ['Cast voices', () => mw.runCommand('Table read: cast voices')]]},
 
     {id: 'maker', title: 'Movie Maker', body: `
-      <p>Click the logo to switch to Movie Maker, and again to come back. It opens the breakdown of the same script: every set, scene, prop and cast member.</p>
+      <p>Click the logo to go from Movie Writer to Movie Maker, then Movie Actor, then back. Movie Maker opens the breakdown of the same script: every set, scene, prop and cast member.</p>
       <ul>
         <li>Words you tag in the script with ${k('⌥T')} appear on their set. Click ${k('+')} to add something the script doesn't mention.</li>
         <li>Click an item to check it off. Click a scene to open it in the script.</li>
@@ -142,6 +142,18 @@
         <li>Display changes the text size, the spacing and the grid lines.</li>
       </ul>`,
       actions: [['Open Movie Maker', () => mw.maker?.enter()]]},
+
+    {id: 'actor', title: 'Movie Actor', body: `
+      <p>Click the logo until it says Movie Actor, then choose your part. The scenes you speak in are on the left.</p>
+      <ul>
+        <li>Lines reads everyone else aloud and waits for you. Press Start, say your line, then press Next line, or ${k('Space')}.</li>
+        <li>Show, First letters and Hide change how much of your line you see. Peek uncovers it when you are stuck.</li>
+        <li>At the end of a scene, the lines you peeked at come back so you can run just those.</li>
+        <li>Table Read reads the whole script aloud, scene by scene.</li>
+        <li>Sides lists your scenes. Save PDF, or ${k('⌘P')}, saves them on the real script pages.</li>
+        <li>Voices changes the voice for each character.</li>
+      </ul>`,
+      actions: [['Open Movie Actor', () => mw.actor?.enter()]]},
 
     {id: 'production', title: 'Breakdown and reports', body: `
       <p>Select a word such as a prop or a costume and press ${k('⌥T')} to tag it for the breakdown.</p>
