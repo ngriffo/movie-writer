@@ -35,7 +35,7 @@
     {id: 'writing', title: 'Writing a scene', body: `
       <p>A screenplay is made of elements: Scene Heading, Action, Character, Parenthetical, Dialogue, Transition and Shot. The current element shows in the Element bar at the bottom of the window.</p>
       <ul>
-        <li>${k('Return')} moves to the element that usually comes next, as in Final Draft. Scene Heading goes to Action. Character goes to Dialogue. Dialogue goes to the next Character.</li>
+        <li>${k('Return')} moves to the element that usually comes next, as in Final Draft. Scene Heading goes to Action. Character goes to Dialogue. Dialogue goes to Action. Press ${k('Tab')} there for the next Character.</li>
         <li>${k('Return')} on an empty line changes it. An empty Action becomes Character. An empty Character becomes Action.</li>
         <li>${k('Tab')} on an Action line makes a Character. After a character name, Tab makes a Parenthetical. Tab on an empty Character makes a Transition.</li>
         <li>Type ( on an empty dialogue line to start a parenthetical.</li>
@@ -171,7 +171,7 @@
       </dl>
       <h4>While you write</h4>
       <dl class="help-keys">
-        <dt>${k('Return')}</dt><dd>Next element: scene heading to action, character to dialogue, dialogue to character</dd>
+        <dt>${k('Return')}</dt><dd>Next element: scene heading to action, character to dialogue, dialogue to action</dd>
         <dt>${k('Return')}</dt><dd>On an empty line, action becomes character and character becomes action</dd>
         <dt>${k('Tab')}</dt><dd>Action to character, or dialogue to parenthetical</dd>
         <dt>${k('(')}</dt><dd>On an empty dialogue line, starts a parenthetical</dd>
