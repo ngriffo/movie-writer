@@ -51,10 +51,36 @@ $('#scenesPanel').addEventListener('click', e => { if(small.matches && e.target.
 
 /* title page: a tap opens the form; scrolling past it does nothing */
 for(const type of ['pointerdown', 'mousedown']) addEventListener(type, e => {
-  if(!small.matches || !e.target.closest?.('#titlePage')) return;
+  if(!small.matches || !e.target.closest?.('#titlePage,.front-sheet')) return;
   e.stopPropagation(); if(type === 'mousedown') e.preventDefault();
 }, true);
-$('#titlePage').addEventListener('click', () => { if(small.matches) MW.coverDesigner.open(0, 0, false); });
+$('#desk').addEventListener('click', e => { if(small.matches && e.target.closest('#titlePage,.front-sheet')) MW.coverDesigner.open(0, 0, false); });
+// big title lettering shrinks just enough for its longest word to fit, and empty lines around the words take no room.
+// Written as style rules, so the title page itself is never touched.
+const pen = document.createElement('canvas').getContext('2d'), fit = el('style'); document.head.append(fit);
+function fitTitles(){
+  if(!small.matches) return;
+  const room = document.documentElement.clientWidth - 44, rules = [];
+  document.querySelectorAll('#titlePage,.front-sheet').forEach((page, n) => {
+    if(page.querySelector('.cover-object')) return;
+    [...page.children].forEach((flow, f) => {
+      if(!flow.matches('.title-flow')) return;
+      const at = `body.phone #desk>:nth-child(${[...page.parentNode.children].indexOf(page) + 1})>:nth-child(${f + 1})`, lines = [...flow.children], full = lines.map(p => !!p.textContent.trim());
+      if(!full.includes(true)){ if(n || f) rules.push(at + '{display:none!important}'); return; }
+      lines.forEach((p, i) => {
+        if(i < full.indexOf(true) || i > full.lastIndexOf(true)){ rules.push(at + `>:nth-child(${i + 1}){display:none!important}`); return; }
+        let widest = 0;
+        [p, ...p.querySelectorAll('span')].forEach(e => {
+          const c = getComputedStyle(e), gap = parseFloat(c.letterSpacing) || 0; pen.font = `${c.fontStyle} ${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
+          e.textContent.split(/\s+/).forEach(w => { widest = Math.max(widest, pen.measureText(w).width + gap * w.length); });
+        });
+        if(widest > room) rules.push(at + `>:nth-child(${i + 1}){zoom:${(room / widest).toFixed(3)}}`);
+      });
+    });
+  });
+  fit.textContent = '@media screen and (max-width:600px){' + rules.join('') + '}';
+}
+const fresh = new MutationObserver(fitTitles); fresh.observe($('#desk'), {childList: true}); fresh.observe($('#titlePage'), {childList: true}); document.fonts?.ready.then(fitTitles);
 const titleDone = el('button', 'ph-title-done', 'Done');
 titleDone.onclick = () => { document.activeElement?.blur(); MW.coverDesigner.hide(); };
 $('#title-inspector header').append(titleDone);
@@ -85,7 +111,7 @@ function layout(){
     body.style.setProperty('--ph-zoom', (document.documentElement.clientWidth / 816).toFixed(4));
     if(body.classList.contains('writing-pages')) $('.writing-view [data-pages=false]').click();
   } else body.classList.remove('ph-edit', 'ph-scenes');
-  mark();
+  mark(); fitTitles();
 }
 small.addEventListener('change', layout); addEventListener('resize', layout); layout();
 })();

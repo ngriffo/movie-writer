@@ -1429,7 +1429,7 @@ function openScript(id){
     if(state.id !== id) return;
     const main = $('#main');
     const firstPage = $('#scriptSheet').getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop - 96;
-    main.scrollTop = Number.isFinite(position.scroll) ? position.scroll : Math.max(0, firstPage);
+    main.scrollTop = Number.isFinite(position.scroll) ? position.scroll : document.body.classList.contains('phone') ? 0 : Math.max(0, firstPage);
   });
   native({type:'openedScript',id});
   emit('load', {id});
