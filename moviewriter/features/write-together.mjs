@@ -10,7 +10,7 @@ const cleanName = n => String(n ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200
 const VERSION = 2; // both sides must speak the same one
 const NAME = 'moviewriter.writerName', FLAG = 'moviewriter.together';
 const myName = () => cleanName(localStorage.getItem(NAME));
-const linkOf = r => location.origin + (r.key.length === 12 ? '/#' + r.key.match(/.{4}/g).join('-') : '/#write=' + r.key + '.' + r.host.slice(0, 16));
+const linkOf = r => location.origin + (r.key.length === 12 ? '/write#' + r.key.match(/.{4}/g).join('-') : '/#write=' + r.key + '.' + r.host.slice(0, 16));
 const INVITE = /^#(write=|[a-z2-9]{4}-)/i;
 // #k7mq-2xrb-9tfl, or the long links made before 12-22
 function readLink(hash){
@@ -363,9 +363,16 @@ function field(value, label, action, ro){
   const f = el('form', 'tw-field'), i = el('input'); i.value = value; i.setAttribute('aria-label', label); i.placeholder = ro ? '' : label; i.readOnly = !!ro; if(!ro){ i.maxLength = 40; i.autocomplete = 'given-name'; } i.spellcheck = false;
   const b = el('button', 'tw-b main', action[0]); f.append(i, b); f.onsubmit = e => { e.preventDefault(); action[1](i, b); }; return f;
 }
+// the code, large; an older long link keeps its field
+const linkField = () => field(linkOf(S.record).replace(/^https?:\/\//, ''), 'Link', ['copy link', (i, b) => copyLink(b)], true);
+function code(){
+  if(S.record.key.length !== 12) return [linkField()];
+  const d = el('div', 'tw-code'); d.setAttribute('role', 'img'); d.setAttribute('aria-label', 'Code ' + [...S.record.key].join(' ')); d.append(...S.record.key.match(/.{4}/g).map(t => el('span', '', t)));
+  const b = btn('copy link', () => copyLink(b), true); b.classList.add('wide'); return [d, b];
+}
 async function copyLink(b){
   const text = linkOf(S.record); let ok = true;
-  try { await navigator.clipboard.writeText(text); } catch { const i = box?.querySelector('input[readonly]'); i?.select(); ok = !!i && document.execCommand('copy'); }
+  try { await navigator.clipboard.writeText(text); } catch { const c = box?.querySelector('.tw-code'); if(c){ c.nextSibling.remove(); c.replaceWith(linkField()); b = box.querySelector('.tw-field button'); } const i = box?.querySelector('input[readonly]'); i?.select(); ok = !!i && document.execCommand('copy'); }
   if(b) b.textContent = ok ? 'copied' : 'copy it by hand'; return ok;
 }
 const VIEWS = {
@@ -378,11 +385,11 @@ const VIEWS = {
       let copied = false; try { await navigator.clipboard.write([new ClipboardItem({'text/plain': text})]); copied = true; } catch {}
       try { await made; } catch(e){ console.warn('Write Together', e); shut(); MW.toast('Write Together could not start. Your script is safe on this computer.', 5000); return; }
       if(!copied) try { await navigator.clipboard.writeText(linkOf(S.record)); copied = true; } catch {}
-      card('link'); if(copied) box.querySelector('.tw-field button').textContent = 'copied';
+      card('link'); if(copied) box.querySelector('.tw-b.main').textContent = 'copied';
     };
     return ['wait', big('write, together.'), field(myName(), 'your name', ['copy link', go]), l, dim('Your script goes straight to your partner, encrypted. It is never in the link, and MovieWriter never hosts it, copies it or sees it.')];
   },
-  link: () => ['wait', big('share this link', 'with another MovieWriter.'), field(linkOf(S.record).replace(/^https?:\/\//, ''), 'Link', ['copy link', (i, b) => copyLink(b)], true),
+  link: () => ['wait', big('share this link', 'with another MovieWriter.'), ...code(),
     dim('Keep this script open until they join.'), row(btn('close the link', leave), btn('keep writing', shut))],
   ask: () => ['ask', big(S.asking.name + ' wants to write with you', 'on ' + (MW.state.name || 'Untitled') + '.'), row(btn('not now', () => { const p = S?.asking; if(p){ S.asking = null; S.turned.set(p.user, (S.turned.get(p.user) || 0) + 1); S.link.send(p.id, 'no'); } shut(); }), btn('let in', letIn, true)),
     dim(S.asking.name + ' keeps a copy of the script' + (S.record.notes ? ', your drafts and notes.' : '.'))],

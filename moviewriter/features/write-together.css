@@ -15,6 +15,10 @@
 .tw-b{height:38px;padding:0 16px;border-radius:9px;border:1px solid var(--tw-edge);background:transparent;color:var(--tw-ink);font:inherit;white-space:nowrap;cursor:pointer}
 .tw-b.main{background:var(--tw-ink);color:var(--tw-bg);border-color:var(--tw-ink)}
 .tw-card :is(.tw-b,input):focus-visible{outline:2px solid var(--tw-ink);outline-offset:2px}
+.tw-b.wide{width:100%}
+.tw-code{display:flex;width:100%;border:solid var(--tw-edge);border-width:1px 0}
+.tw-code span{flex:1;padding-left:.06em;font-size:29px;line-height:70px;font-weight:500;letter-spacing:.06em;user-select:all;-webkit-user-select:all}
+.tw-code span+span{border-left:1px solid var(--tw-edge)}
 .tw-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .tw-check{display:flex;gap:9px;align-items:center;font-size:12px;cursor:pointer}
 .tw-check input{width:14px;height:14px;margin:0;accent-color:var(--tw-ink)}
@@ -41,6 +45,7 @@ body:not(.paper) #tw-button :is(.l,.r){stroke-width:2.4}
 
 @media screen and (max-width:600px){
   .tw-in{padding:26px 20px 22px;gap:18px}
+  .tw-code span{font-size:clamp(21px,7.2vw,29px)}
   .tw-field input{font-size:16px;height:44px}.tw-b{height:44px}
   html body.phone .hud.top>#tw-button:not([hidden]){display:inline-flex!important;order:1;margin:0;padding:8px 4px}
   html body.phone .hud.top>:is(#ph-more,#ph-done){order:2}

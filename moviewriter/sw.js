@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "audit-20261222e";
+const revision = "audit-20261222f";
 const assets = [
   "/fonts/CormorantInfant-Italic.ttf",
   "/features/phone.css",
