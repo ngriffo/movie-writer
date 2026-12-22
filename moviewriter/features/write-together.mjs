@@ -81,6 +81,7 @@ function onTrouble(s, code){
   if(code === 'peer-connect-failed' || code === 'relay-failed'){ s.failed = code; if(open && open !== 'ask' && (s.asked || s.record.role === 'host')) card('failed'); }
 }
 function onMessage(s, p, kind, d){
+  if(s.held){ s.held.push([p, kind, d]); return; } // the first copy is still being opened
   const host = s.record.role === 'host', known = s.record.partner?.user === p.user;
   if(host){
     if(kind === 'ask'){
@@ -102,8 +103,14 @@ function onMessage(s, p, kind, d){
     }
     if(kind === 'no'){ s.asked = false; card('no'); return; }
     if(kind === 'full'){ s.asked = false; if(!s.doc) card('full'); return; }
-    if(kind === 'in'){ s.peer = p.id; s.link.send(p.id, s.doc ? 'have' : 'new', s.doc ? s.doc.vector() : {}); if(s.doc) joined(s); return; }
-    if(kind === 'all' && !s.doc && s.peer === p.id){ arrive(s, d); return; }
+    if(kind === 'in'){ s.peer = p.id; if(!s.doc) s.record.notes = d?.notes === true; // both send notes, or neither does
+      s.link.send(p.id, s.doc ? 'have' : 'new', s.doc ? s.doc.vector() : {}); if(s.doc) joined(s); return; }
+    if(kind === 'all' && !s.doc && s.peer === p.id){
+      s.held = [];
+      arrive(s, d).catch(e => { console.warn('Write Together', e); if(S === s){ S = null; finish(s); shut(); MW.toast('The script could not be opened. Ask your partner for a new link.', 6000); } })
+        .then(() => { const h = s.held; s.held = null; if(S === s) h.forEach(m => onMessage(s, ...m)); });
+      return;
+    }
     if(kind === 'drafts' && s.doc && s.fresh){ s.fresh = false; takeDrafts(s, d); return; }
     if(p.id !== s.peer) return;
   }
@@ -114,7 +121,7 @@ function onMessage(s, p, kind, d){
   else if(kind === 'bye') ended(s);
 }
 function admit(s, p){
-  s.peer = p.id; s.link.send(p.id, 'in');
+  s.peer = p.id; s.link.send(p.id, 'in', {notes: !!s.record.notes});
 }
 function joined(s){
   const first = !s.met; s.met = true; s.failed = ''; s.lastCursor = ''; status(); sendCursor();
@@ -130,11 +137,11 @@ async function arrive(s, d){
   const u = new Uint8Array(d), shell = openDoc({notes: true, update(){}, drawn(){}});
   let copy; try { shell.receiveOnly(u); copy = shell.copy(); } finally { shell.close(); }
   s.opening = true; MW.board.close(); MW.insights.close();
-  const [id] = MW.addToLibrary([copy]); s.record.id = id; s.record.notes = true;
+  const [id] = MW.addToLibrary([copy]); s.record.id = id;
   s.record.partner = {user: s.peers.get(s.peer), name: s.hostName || 'Your partner'};
   await hold(id); await dropChanges(id, s.record); flag(id, true); keepChange(id, u);
   MW.openScript(id); s.opening = false; s.fresh = true;
-  if(location.hash.startsWith('#write=')) history.replaceState(history.state, '', location.pathname + location.search);
+  if(location.hash.startsWith('#write=')) history.replaceState(history.state, '', location.pathname + (location.search === '?write' ? '' : location.search));
   mount(s, [u], 'copy'); joined(s);
 }
 function takeDrafts(s, d){
@@ -225,7 +232,7 @@ async function leave(){
 function finish(s){
   clearTimeout(s.slow); s.link?.close(); s.doc?.close(); release?.(); release = null;
   if(s.record.id){ dropChanges(s.record.id); flag(s.record.id, false); }
-  if(location.hash.startsWith('#write=')) history.replaceState(history.state, '', location.pathname + location.search);
+  if(location.hash.startsWith('#write=')) history.replaceState(history.state, '', location.pathname + (location.search === '?write' ? '' : location.search));
   status(); drawCursor();
 }
 function ended(s){ const name = who(); S = null; MW.saveNow(); finish(s); shut(); MW.toast(name + ' left. The full script is in your scripts.', 6000); }
@@ -241,7 +248,7 @@ export async function join(hash){
   const m = /^#write=([\w-]{44})\.([\w-]{16})$/.exec(hash); if(!m){ card('bad'); return; }
   const mine = (await allRecords()).find(r => r.key === m[1]);
   if(mine){
-    history.replaceState(history.state, '', location.pathname + location.search);
+    history.replaceState(history.state, '', location.pathname + (location.search === '?write' ? '' : location.search));
     if(MW.lib()[mine.id]){ if(MW.state.id !== mine.id) MW.openScript(mine.id); else await resume(); for(let i = 0; i < 40 && !S; i++) await new Promise(ok => setTimeout(ok, 50)); show(); return; }
     await dropChanges(mine.id); flag(mine.id, false);
   }
