@@ -5,7 +5,8 @@
    they are read and left out. The PDF reader (vendor/pdfjs) loads only when a PDF is opened. */
 (() => {
 const root = typeof window !== 'undefined' ? window : globalThis;
-const base = typeof document !== 'undefined' && document.currentScript ? new URL('../vendor/pdfjs/', document.currentScript.src).href : '';
+const here = typeof document !== 'undefined' && document.currentScript ? document.currentScript.src : '';
+const base = here && new URL('../vendor/pdfjs/', here).href;
 const SCENE = /^(INT\.?\s*\/\s*EXT|EXT\.?\s*\/\s*INT|I\s*\/\s*E|INT|EXT|EST)\b[\s.:\-–—]/i;
 const NUM = /^[A-Z]{0,2}\d{1,4}[A-Z]{0,3}[.)]?$/;
 const PAGE_NO = /^(page\s*)?[-–—(]?\s*[A-Z]{0,2}\d{1,4}[A-Z]{0,2}\s*[-–—)]?\.?$/i;
@@ -75,7 +76,8 @@ function clean(pages){
   const often = Math.max(2, Math.min(4, pages.length * .3));
   pages.forEach(p => {
     p.lines = p.lines.filter(l => {
-      if(zone(l, p)) l.segs = l.segs.filter(s => seen.get(key(s)) < often && !PAGE_NO.test(s.text) && !ROMAN.test(s.text) && !REV.test(s.text));
+      const head = l.segs.find(s => SCENE.test(s.text));            // a scene number at the very top is not a page number
+      if(zone(l, p)) l.segs = l.segs.filter(s => (head && (s === head || (NUM.test(s.text) && s.x < head.x))) || seen.get(key(s)) < often && !PAGE_NO.test(s.text) && !ROMAN.test(s.text) && !REV.test(s.text));
       const text = l.segs.map(s => s.text).join(' ');
       l.segs = l.segs.filter(s => !/^\*+$/.test(s.text));       // revision marks
       return l.segs.length && !CONTINUED.test(text.replace(/^\S*\d\S*\s+|\s+\S*\d\S*$/g, m => NUM.test(m.trim()) ? '' : m));
@@ -158,15 +160,18 @@ function columns(pages){
 }
 
 function parse(pages, imp){
+  const scan = !!pages.scan;
   pages = pages.map(p => ({...p, lines: p.lines || lineUp(p.items)}));
   const roman = new Set(pages.filter(p => p.lines.some(l => (l.y < 70 || l.y > p.h - 58) && l.segs.some(s => ROMAN.test(s.text)))));
   clean(pages);
   const blank = pages.filter(p => !p.lines.length).length;
-  if(!pages.some(p => p.lines.length)) throw Error('this PDF is a scan (pictures of pages), so there is no text to read');
+  if(!pages.some(p => p.lines.length)) throw Error('this PDF is a scan (pictures of pages) and no words could be read from it');
   const first = pages.findIndex(p => p.lines.length);
   const hasTitle = isTitle(pages[first], pages[first + 1]);
   let covers = hasTitle ? 1 : 0;
   while(covers && covers < 4 && pages[first + covers + 1] && roman.has(pages[first + covers])) covers++;
+  // a scan can carry several cover sheets (title, credits, dedication) before the first scene
+  if(covers && scan){ const n = pages.slice(first).findIndex(p => p.lines.some(l => l.segs.some(s => SCENE.test(s.text)))); if(n > 1 && n < 5 && pages.slice(first, first + n).every(p => p.lines.length < 30)) covers = n; }
   const body = pages.slice(first + covers).filter(p => p.lines.length);
   const g = columns(body);
   const before = []; body.forEach(p => p.lines.forEach((l, i) => { if(i && l.segs.some(s => SCENE.test(s.text) && Math.abs(s.x - g.L) < 3)) before.push(Math.round((l.y - p.lines[i - 1].y) / g.lh) - 1); }));
@@ -192,7 +197,7 @@ function parse(pages, imp){
   // continue a paragraph; a line that stopped short although the next word had room was broken by the writer
   const add = (s, y) => {
     const word = s.text.split(/[\s-]/)[0].length * cw, prev = cur.pieces.at(-1);
-    const hard = cur.x2 + cw + word < cur.right - 2.5 * cw && cur.t !== 'scene' && cur.t !== 'parenthetical' && y > cur.y;
+    const hard = !scan && cur.x2 + cw + word < cur.right - 2.5 * cw && cur.t !== 'scene' && cur.t !== 'parenthetical' && y > cur.y;
     const text = cur.pieces.map(p => p[0]).join('').trimEnd();
     const glue = hard ? '\n' : /[^\s-]-$/.test(text) || /\S\/$/.test(text) ? '' : ' ';
     prev[0] = prev[0].trimEnd(); const next = s.pieces.map(p => [...p]); next[0][0] = next[0][0].trimStart();
@@ -303,6 +308,10 @@ function parse(pages, imp){
   const scenes = blocks.filter(b => b.t === 'scene').length, cues = blocks.filter(b => b.t === 'character').length;
   if(!scenes && cues < 3) throw Error('this PDF does not look like a screenplay');
   const title = hasTitle ? titleOf(pages.slice(first, first + covers), L, R, imp) : {title:'', credit:'', author:'', source:'', date:'', contact:''};
+  if(scan && hasTitle && !title.author){
+    const words = pages.slice(first, first + covers).flatMap(p => p.lines.map(l => l.segs.map(s => s.text).join(' '))), at = words.findIndex(w => /\bby:?$/i.test(w));
+    if(at >= 0 && words[at + 1]){ title.author = words[at + 1]; title.credit = (/^by/i.test(words[at]) && /^(written|screenplay|story)/i.test(words[at - 1] || '') ? words[at - 1] + ' ' : '') + words[at]; title.contact = ''; }
+  }
   const warnings = blank > 1 ? [blank + ' pages had no text to read'] : [];
   // page settings measured from the PDF, so pages break close to where they did
   // (some apps hang (MORE) below the last line instead of giving it a line of its own)
@@ -317,7 +326,7 @@ function parse(pages, imp){
 }
 
 /* ---------- reading the file ---------- */
-async function pagesOf(bytes){
+async function pagesOf(bytes, progress){
   const pdfjs = await import(base + 'pdf.min.mjs');
   pdfjs.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs';
   const task = pdfjs.getDocument({data: bytes.slice(), isEvalSupported: false, fontExtraProperties: true, cMapUrl: base + 'cmaps/', cMapPacked: true, standardFontDataUrl: base + 'standard_fonts/', wasmUrl: base + 'wasm/'});
@@ -339,6 +348,12 @@ async function pagesOf(bytes){
       }
       out.push({w: view.width, h: view.height, items}); page.cleanup();
     }
+    // pictures of pages: read the words off them (a site's stamp on every page does not count as text)
+    const empty = out.filter(p => p.items.reduce((n, i) => n + i.s.trim().length, 0) < 90).length;
+    if(empty > out.length * .6 && !root.MW?.NATIVE){
+      let reader; try { reader = await import(new URL('scan-reader.mjs', here).href); } catch { throw Error('the scan reader could not load. Check your connection and try again'); }
+      const pages = await reader.readScan(doc, progress); pages.scan = true; return pages;
+    }
     return out;
   } catch(err){
     if(err?.name === 'PasswordException') throw Error('this PDF is locked with a password');
@@ -346,7 +361,13 @@ async function pagesOf(bytes){
     throw err;
   } finally { await task.destroy(); }
 }
-async function read(bytes){ return parse(await pagesOf(bytes), root.MW.importer); }
+async function read(bytes){
+  let shown = 0;
+  const progress = (n, all) => { if(n && n < all && Date.now() - shown < 700) return; shown = Date.now(); root.MW.toast(n ? `Reading scan: page ${n} of ${all}` : 'This PDF is a scan. Reading the pages…', 60000); };
+  const pages = await pagesOf(bytes, progress), res = parse(pages, root.MW.importer);
+  if(pages.scan){ res.pdf.scan = true; res.warnings.push('Read from a scan, so check the spelling'); }
+  return res;
+}
 const API = {parse, pagesOf, read};
 if(typeof module !== 'undefined' && module.exports) module.exports = API;
 else if(root.MW) root.MW.pdfImport = API;
