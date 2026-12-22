@@ -133,7 +133,7 @@ export function openDoc({notes, host, update, drawn}){
     return ids;
   }
   function local(){
-    if(dead || composing) return;
+    if(dead) return;
     const els = MW.blocks(), data = MW.serialize().map(item), ids = match(els, data);
     const want = ids.map((id, n) => { id ??= newId(); idOf.set(els[n], id); elOf.set(id, els[n]); return id; });
     const facts = readInfo(), step = write(want, data, facts);
@@ -338,12 +338,26 @@ export function openDoc({notes, host, update, drawn}){
     });
   });
   doc.on('update', (u, origin) => update(u, origin !== REMOTE));
-  const onStart = () => { composing = true; }, onEnd = () => { composing = false; setTimeout(() => { local(); const l = late; late = []; l.forEach(receive); }); };
-  MW.ed.addEventListener('compositionstart', onStart); MW.ed.addEventListener('compositionend', onEnd);
+  /* A word the keyboard has not finished (suggestions on a phone, accents) must not be redrawn under the writer.
+     Only changes to that one line wait for it; a second copy tells which ones those are. Everything else shows at once. */
+  let ahead = null, quiet = 0;
+  const flush = () => { clearTimeout(quiet); composing = false; if(dead) return; local(); const l = late; late = []; l.forEach(receive); };
+  const rest = () => { clearTimeout(quiet); quiet = setTimeout(flush, 2500); }; // some keyboards never say that they finished
+  const onStart = () => { composing = true; rest(); }, onEnd = () => { composing = false; setTimeout(flush); }, onInput = () => { if(composing) rest(); };
+  MW.ed.addEventListener('compositionstart', onStart); MW.ed.addEventListener('compositionupdate', onStart); MW.ed.addEventListener('compositionend', onEnd); MW.ed.addEventListener('input', onInput);
+  doc.on('update', u => { if(ahead) Y.applyUpdate(ahead, u); });
+  function mustWait(u){
+    const el = getSelection().anchorNode, b = (el?.nodeType === 1 ? el : el?.parentElement)?.closest?.('.b'), id = b && idOf.get(b);
+    if(!id || !cells.has(id)) return true;
+    if(!ahead){ ahead = new Y.Doc(); Y.applyUpdate(ahead, Y.encodeStateAsUpdate(doc)); }
+    Y.applyUpdate(ahead, u);
+    const now = cells.get(id), then = ahead.getMap('lines').get(id), look = c => J([c.get('t'), c.get('x').toDelta(), c.get('m')]);
+    return !(then instanceof Y.Map) || look(now) !== look(then) || !ahead.getArray('order').toArray().includes(id);
+  }
   function receive(u){
     if(dead) return;
-    if(composing){ late.push(u); return; }
-    local(); selectionBefore = selection();
+    local();
+    if(composing && mustWait(u)){ late.push(u); return; } selectionBefore = selection();
     Y.applyUpdate(doc, u, REMOTE); if(host) tidy(); draw();
   }
   /* the host settles what two people did at the same moment, or while they were apart */
@@ -509,7 +523,7 @@ export function openDoc({notes, host, update, drawn}){
     settle: () => settle(true),
     close(){
       dead = true; doc.destroy(); if(started){ delete MW.liveUndo; MW.resetUndo(); }
-      MW.ed.removeEventListener('compositionstart', onStart); MW.ed.removeEventListener('compositionend', onEnd);
+      clearTimeout(quiet); ahead?.destroy(); MW.ed.removeEventListener('compositionstart', onStart); MW.ed.removeEventListener('compositionupdate', onStart); MW.ed.removeEventListener('compositionend', onEnd); MW.ed.removeEventListener('input', onInput);
     }
   };
 }

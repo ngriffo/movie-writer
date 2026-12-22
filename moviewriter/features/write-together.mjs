@@ -183,11 +183,14 @@ function mount(s, updates, trust){
   updates ? s.doc.resume(updates, trust) : s.doc.fill();
   s.doc.start();
 }
-function push(){ clearTimeout(soon); soon = 0; if(S?.doc && S.record.id === MW.state.id){ S.doc.local(); sendCursor(); drawCursor(); } }
-MW.on('change', () => { if(S?.doc && !soon) soon = setTimeout(push, 110); });
-MW.on('refresh', () => { if(S?.doc){ if(!soon) soon = setTimeout(push, 110); S.doc.settle(); drawCursor(); } });
+// every letter goes out almost at once; only a very long script on a slow device waits a little longer
+let pace = 20;
+const later = () => { if(!soon) soon = setTimeout(push, pace); };
+function push(){ clearTimeout(soon); soon = 0; if(S?.doc && S.record.id === MW.state.id){ const t = performance.now(); S.doc.local(); sendCursor(); drawCursor(); pace = Math.max(20, Math.min(110, 3 * (performance.now() - t))); } }
+MW.on('change', () => { if(S?.doc) later(); });
+MW.on('refresh', () => { if(S?.doc){ later(); S.doc.settle(); drawCursor(); } });
 function sendCursor(){ if(!live()) return; const at = S.doc.cursor(), k = JSON.stringify(at); if(at && k !== S.lastCursor){ S.lastCursor = k; tell('cursor', {at}); } }
-document.addEventListener('selectionchange', () => { if(live() && !soon) soon = setTimeout(push, 110); });
+document.addEventListener('selectionchange', () => { if(live()) later(); });
 
 /* the partner's cursor, with their name */
 const mark = el('div', 'tw-cursor'), tag = el('b'); mark.append(tag); mark.hidden = true; mark.setAttribute('aria-hidden', 'true'); $('#scriptSheet').append(mark);
