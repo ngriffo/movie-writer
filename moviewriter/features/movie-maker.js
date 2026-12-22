@@ -12,7 +12,7 @@
   const by = (a, b) => String(a).localeCompare(String(b), undefined, {numeric:true, sensitivity:'base'});
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   const curly = s => s.replace(/(\w)'/g, '$1’');
-  const title = s => curly(String(s).toLowerCase().replace(/(^|[^a-z0-9'’])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/(\d)([a-z])\b/g, (m, d, c) => d + c.toUpperCase()));
+  const title = s => curly(String(s).toLowerCase().replace(/(^|[^a-z0-9'’])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/(\d)([a-z])\b/g, (m, d, c) => d + c.toUpperCase()).replace(/\b(pov|tv|fbi|cia|nyc|usa)\b/gi, m => m.toUpperCase()));
   const itemName = s => { const t = String(s).trim(); return curly((t === t.toUpperCase() ? t.toLowerCase() : t).replace(/^[a-z]/, c => c.toUpperCase())); };
   const f8 = n => { const p = Math.floor(n / 8), r = n % 8; return ((p || '') + (p && r ? ' ' : '') + (r ? r + '/8' : '')) || '0'; };
   const sum = L => L.reduce((n, s) => n + s.e8, 0);
@@ -20,13 +20,19 @@
   const LEFT = ['setdressing', 'vehicles', 'animals', 'sfx', 'vfx', 'sound', 'music'], RIGHT = ['props', 'wardrobe', 'makeup', 'extras', 'stunts'];
   const ALWAYS = new Set(['setdressing', 'props', 'sfx', 'wardrobe']);
 
+  const WHEN = /^((late|early|next|same|that|the|following|moments|a few|minutes|hours|days)\s+)*(day|night|dawn|dusk|morning|evening|afternoon|noon|midnight|sunset|sunrise|later|continuous|same)$/i;
+
   /* ================= data ================= */
   function read(){
     MW.refreshIfPending();
     const A = MW.production.analyze();
     const scenes = A.scenes.filter(s => !s.omit), sets = new Map();
     scenes.forEach(s => {
-      const name = title((s.set || 'No location').replace(/\s+[-–—]\s+/g, ', ')), key = s.ie + '|' + s.set;
+      // "WAREHOUSE - DAY - LATER" is the Warehouse; the extra time words belong with the time
+      const parts = (s.set || '').replace(/\s+/g, ' ').split(/\s[-–—]\s/), when = parts.slice(1).filter(p => WHEN.test(p));
+      const place = parts.filter((p, i) => !i || !WHEN.test(p)).join(' - ');
+      if (when.length) s.time = [...when, s.time].filter(Boolean).join(', ');
+      const name = title((place || 'No location').replace(/ - /g, ', ')), key = s.ie + '|' + place;
       s.home = sets.get(key) || sets.set(key, {key, name, ie:s.ie, scenes:[]}).get(key);
       s.home.scenes.push(s);
       s.people = [...s.cast.keys()].sort((a, b) => A.castId.get(a) - A.castId.get(b));
