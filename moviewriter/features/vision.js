@@ -248,6 +248,6 @@ mw.on('refresh', () => { if(boardEl && !boardEl.hidden) renderBoard(); });
 mw.on('load', () => changed());
 mw.addMenuItem && mw.addMenuItem('View', 'Vision', () => toggle(), '⌥⌘V');
 mw.addMenuItem && mw.addMenuItem('View', 'Vision board', openBoard);
-document.addEventListener('keydown', e => { if(e.altKey && e.metaKey && e.code === 'KeyV'){ e.preventDefault(); toggle(); } });
+document.addEventListener('keydown', e => { if(e.altKey && (e.metaKey || e.ctrlKey) && e.code === 'KeyV'){ e.preventDefault(); toggle(); } });
 mw.vision = {get isOpen(){ return !win.hidden; }, toggle, open: openBoard, close: closeBoard, add: addFiles, tether, ids, pool, sceneFor};
 })();

@@ -128,7 +128,7 @@
       actions: [['Table read', () => mw.insights.read()], ['Cast voices', () => mw.runCommand('Table read: cast voices')]]},
 
     {id: 'production', title: 'Breakdown and reports', body: `
-      <p>Select a word such as a prop or a costume and press ${k('⌘⇧T')} or ${k('⌥T')} to tag it for the breakdown. Some browsers keep ⌘⇧T for themselves, so use ⌥T there.</p>
+      <p>Select a word such as a prop or a costume and press ${k('⌥T')} to tag it for the breakdown.</p>
       <p>${menu('Reports')} lists scenes, characters and locations, with breakdown sheets for each scene. ${menu('Export stripboard CSV')} saves a file you can open in a scheduling program or spreadsheet.</p>`,
       actions: [['Reports', () => mw.runCommand('Reports')]]},
 
@@ -154,31 +154,53 @@
       actions: [['Invite a writer', () => mw.runCommand('Start shared writing session…')], ['Join a writer', () => mw.runCommand('Join shared writing session…')]]},
 
     {id: 'keys', title: 'Keyboard shortcuts', body: `
-      <p>On Windows, use Ctrl where you see ${k('⌘')}, Alt where you see ${k('⌥')}, and Enter where you see Return.</p>
+      <p>On Windows, use Ctrl where you see ${k('⌘')}, Alt where you see ${k('⌥')}, Shift where you see ${k('⇧')}, and Enter where you see Return. On a Mac, if the browser keeps one of these for itself, hold Control instead of ${k('⌘')}.</p>
+      <h4>Look</h4>
       <dl class="help-keys">
-        <dt>${k('⌘O')}</dt><dd>Open a file</dd>
-        <dt>${k('⌘S')}</dt><dd>Save now</dd>
-        <dt>${k('⌘P')}</dt><dd>Print</dd>
-        <dt>${k('⌘Z')} ${k('⌘⇧Z')}</dt><dd>Undo, redo</dd>
-        <dt>${k('⌘1')} to ${k('⌘7')}</dt><dd>Scene Heading, Action, Character, Parenthetical, Dialogue, Transition, Shot</dd>
+        <dt>${k('⌘⇧D')}</dt><dd>Switch between light, dark and Black Desk</dd>
+        <dt>${k('⌘⇧F')}</dt><dd>Focus mode, just the page. Press again to come back</dd>
+        <dt>${k('⌘\\')}</dt><dd>Show or hide the sidebar</dd>
+        <dt>${k('⌘+')} ${k('⌘−')}</dt><dd>Zoom in, zoom out</dd>
+        <dt>${k('⌘0')} ${k('⌘⇧0')}</dt><dd>Actual size, fit to width</dd>
+        <dt>${k('⌘⇧P')}</dt><dd>Page view</dd>
+      </dl>
+      <h4>While you write</h4>
+      <dl class="help-keys">
+        <dt>${k('Return')}</dt><dd>Next element: scene heading to action, character to dialogue, dialogue to character</dd>
+        <dt>${k('Return')}</dt><dd>On an empty line, action becomes character and character becomes action</dd>
+        <dt>${k('Tab')}</dt><dd>Action to character, or dialogue to parenthetical</dd>
+        <dt>${k('(')}</dt><dd>On an empty dialogue line, starts a parenthetical</dd>
+        <dt>${k('int.')} ${k('ext.')}</dt><dd>Typed on an action line, makes a scene heading</dd>
+        <dt>${k('↑')} ${k('↓')} ${k('Return')}</dt><dd>Pick a suggested name, place or time</dd>
+        <dt>${k('⌘1')} to ${k('⌘7')}</dt><dd>Scene heading, action, character, parenthetical, dialogue, transition, shot</dd>
         <dt>${k('⌘B')} ${k('⌘I')} ${k('⌘U')}</dt><dd>Bold, italic, underline</dd>
         <dt>${k('⌘D')}</dt><dd>Dual dialogue</dd>
-        <dt>${k('⌘K')}</dt><dd>Search commands and scenes</dd>
+        <dt>${k('⌘Z')} ${k('⌘⇧Z')}</dt><dd>Undo, redo</dd>
+      </dl>
+      <h4>Find, notes and drafts</h4>
+      <dl class="help-keys">
+        <dt>${k('⌘K')}</dt><dd>Search every command and scene</dd>
         <dt>${k('⌘F')} ${k('⌥⌘F')}</dt><dd>Find, find and replace</dd>
-        <dt>${k('⌘⇧M')}</dt><dd>Add a note</dd>
+        <dt>${k('⌘⇧M')}</dt><dd>Add a note to this line</dd>
         <dt>${k('⌘⇧S')}</dt><dd>Save a draft snapshot</dd>
-        <dt>${k('⌥T')}</dt><dd>Tag for breakdown</dd>
-        <dt>${k('⌘⇧P')}</dt><dd>Page view</dd>
+        <dt>${k('⌥T')}</dt><dd>Tag the selected words for breakdown</dd>
+      </dl>
+      <h4>Go to</h4>
+      <dl class="help-keys">
         <dt>${k('⌘⇧B')}</dt><dd>Scene Board</dd>
         <dt>${k('⌘⇧I')}</dt><dd>Insights</dd>
-        <dt>${k('⌘⇧R')}</dt><dd>Table read from the cursor</dd>
-        <dt>${k('⌘\\')}</dt><dd>Show or hide the sidebar</dd>
-        <dt>${k('⌘⇧F')}</dt><dd>Focus mode</dd>
-        <dt>${k('⌘⇧D')}</dt><dd>Change appearance</dd>
-        <dt>${k('⌘+')} ${k('⌘−')} ${k('⌘0')}</dt><dd>Zoom in, zoom out, actual size</dd>
-        <dt>${k('⌘/')}</dt><dd>Keyboard reference card</dd>
-      </dl>`,
-      actions: [['Keyboard reference', mw.ACTIONS.keys]]},
+        <dt>${k('⌥⌘V')}</dt><dd>Vision board</dd>
+        <dt>${k('⌘⇧R')}</dt><dd>Start or stop the table read</dd>
+        <dt>${k('Esc')}</dt><dd>Close what is open</dd>
+      </dl>
+      <h4>Files</h4>
+      <dl class="help-keys">
+        <dt>${k('⌘O')}</dt><dd>Open a script</dd>
+        <dt>${k('⌘S')}</dt><dd>Save now</dd>
+        <dt>${k('⌘P')}</dt><dd>Print</dd>
+        <dt>${k('⌘/')}</dt><dd>Open this list</dd>
+      </dl>
+`},
 
     {id: 'feedback', title: 'Send feedback', body: `
       <p>Found a problem, or something you wish Movie Writer did? Choose ${menu('Help → Send Feedback')}. It opens an email with your browser and page count filled in. Write what happened and send it.</p>`,
@@ -238,6 +260,7 @@
     #browser-help-dialog .help-body b{font-weight:500;color:var(--text)}
     #browser-help-dialog kbd{font:11px/1 var(--mono);color:var(--text);border:1px solid var(--hair2);border-radius:4px;padding:2px 5px;white-space:nowrap;background:transparent}
     #browser-help-dialog .help-keys{display:grid;grid-template-columns:max-content 1fr;gap:8px 18px;margin:4px 0 12px;align-items:baseline}
+    #browser-help-dialog .help-body h4{margin:16px 0 6px;font:500 13px/1.4 var(--sans);color:var(--text)}
     #browser-help-dialog .help-keys dt{white-space:nowrap}
     #browser-help-dialog .help-keys dd{margin:0}
     #browser-help-dialog .help-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
@@ -312,18 +335,25 @@
     dialog.close();
     action();
   });
-  dialog.addEventListener('keydown', event => { event.stopPropagation(); if (event.key === 'Escape') { event.preventDefault(); dialog.close(); } });
+  dialog.addEventListener('keydown', event => { if (event.metaKey || event.ctrlKey) return; event.stopPropagation(); if (event.key === 'Escape') { event.preventDefault(); dialog.close(); } });
   // a dropdown, not a card over the app: click anywhere outside closes it
   document.addEventListener('pointerdown', event => {
     if (dialog.open && !dialog.contains(event.target) && !event.target.closest('#browser-help')) dialog.close();
   }, true);
   dialog.addEventListener('close', () => { if (search.value) { search.value = ''; filter(); } });
 
-  document.getElementById('browser-help')?.addEventListener('click', () => {
-    if (dialog.open) { dialog.close(); return; }
+  // open(topic) goes straight to one topic, such as the keyboard shortcuts
+  function open(id) {
     window.mwDropUnder?.(dialog, document.getElementById('browser-help'), Math.min(420, innerWidth - 16));
-    dialog.show();
-    dialog.querySelector('.help-list').scrollTop = 0;
-    search.focus();
-  });
+    if (!dialog.open) dialog.show();
+    const list = dialog.querySelector('.help-list'), row = id && rows.find(d => d.dataset.topic === id);
+    if (search.value) { search.value = ''; filter(); }
+    if (row) rows.forEach(d => { d.open = d === row; });
+    list.scrollTop = row ? row.offsetTop - list.offsetTop : 0;
+    if (row) row.querySelector('summary').focus({preventScroll: true}); else search.focus();
+  }
+  mw.help = {open};
+  const topicOpen = id => dialog.open && rows.find(d => d.dataset.topic === id)?.open;
+  mw.ACTIONS.keys = () => topicOpen('keys') ? dialog.close() : open('keys');
+  document.getElementById('browser-help')?.addEventListener('click', () => dialog.open ? dialog.close() : open());
 })();

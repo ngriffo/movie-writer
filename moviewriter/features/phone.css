@@ -83,6 +83,17 @@
   /* iPhones zoom the whole page when a text box is smaller than 16px */
   body.phone :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea):not(#docName){font-size:16px!important}
 
+  /* wide panels that would run off a phone */
+  body.phone .ins-cast{left:50%!important;width:calc(100vw - 16px)!important;max-width:none;max-height:70dvh}
+  body.phone .ins-cast-row{grid-template-columns:26px minmax(0,1fr) 40px 26px 40px;row-gap:8px}
+  body.phone .ins-cast-row>select{grid-column:2/6;grid-row:2;min-width:0}
+  body.phone .ins-cast-row>.ins-rng{display:none}
+  body.phone .prod-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body.phone .prod-kpis>div:nth-child(n+5){grid-column:span 2}
+  body.phone .prod-sheets{grid-template-columns:minmax(0,1fr)}
+  body.phone .pagination-zoom,body.phone .pagination-switch{display:none}
+  body.phone .pagination-bar{left:8px;right:8px;justify-content:space-between}
+
   /* menu */
   #ph-menu{position:fixed;inset:auto 0 0 0;width:auto;max-height:80dvh;margin:0;padding:8px 8px calc(12px + env(safe-area-inset-bottom));border:0;border-radius:18px 18px 0 0;background:var(--ph-bar);color:var(--ph-ink);box-shadow:0 -8px 40px #0003;overflow:auto}
   #ph-menu::backdrop{background:rgba(0,0,0,.35)}

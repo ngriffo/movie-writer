@@ -203,7 +203,7 @@
   let pick = null, pickIdx = 0;
   function openPicker(sel){
     sel = sel || readSelection() || (lastSel && lastSel.b.parentNode === ed ? lastSel : null);
-    if(!sel){ MW.toast('Select a word or phrase to tag  ·  ⌘⇧T'); return; }
+    if(!sel){ MW.toast('Select a word or phrase to tag  ·  ⌥T'); return; }
     pick = sel; pickIdx = 0;
     const have = new Set(tagsOf(sel.b).filter(t => String(t.text).toUpperCase() === sel.text.toUpperCase()).map(t => t.cat));
     picker.innerHTML = '<div class="prod-pk-head"><label>Breakdown tag</label><q></q></div><div class="prod-pk-grid"></div><div class="prod-pk-foot"><span><kbd>letter</kbd> tag</span><span><kbd>↑↓←→</kbd> move</span><span><kbd>↵</kbd> apply</span><span><kbd>esc</kbd></span></div>';
@@ -251,7 +251,7 @@
 
   // floating "Tag" chip over a selection while the Breakdown tab is open
   const tagChip = document.createElement('button');
-  tagChip.className = 'prod-tagchip glass'; tagChip.innerHTML = '<i></i>Tag<kbd>⌘⇧T</kbd>';
+  tagChip.className = 'prod-tagchip glass'; tagChip.innerHTML = '<i></i>Tag<kbd>⌥T</kbd>';
   tagChip.onmousedown = e => { e.preventDefault(); openPicker(); };
   document.body.appendChild(tagChip);
   function placeTagChip(s){
@@ -388,8 +388,8 @@
     const open = prod().open || {};
     let html = '<div class="prod-bd-head"><div><label>Elements</label><b>' + total + '</b></div><div><label>Tagged</label><b>' +
       [...A.elems.entries()].filter(([c]) => c !== 'cast').reduce((s, [, m]) => s + m.size, 0) + '</b></div>' +
-      '<button class="prod-bd-tag" data-p="tag" title="Tag selected text"><i></i>Tag selection<kbd>⌘⇧T</kbd></button></div>';
-    if(!total) html += '<div class="empty-note">Select a word in the script and press <kbd>⌘⇧T</kbd> to tag a prop, vehicle, stunt… Speaking characters are counted as Cast automatically.</div>';
+      '<button class="prod-bd-tag" data-p="tag" title="Tag selected text"><i></i>Tag selection<kbd>⌥T</kbd></button></div>';
+    if(!total) html += '<div class="empty-note">Select a word in the script and press <kbd>⌥T</kbd> to tag a prop, vehicle, stunt… Speaking characters are counted as Cast automatically.</div>';
     CATS.forEach(c => {
       const m = A.elems.get(c.id); if(!m || !m.size) return;
       const list = [...m.values()].sort((a, b) => b.scenes.size - a.scenes.size || a.label.localeCompare(b.label));
@@ -509,7 +509,7 @@
       k('Pages', MW.pages || 1, fmt8(e8) + ' by scene') +
       k('Speaking', A.chars.size, 'roles') + k('Locations', locs, '') +
       k('Int / Ext', ints + '<i>/</i>' + exts, live.length - ints - exts ? (live.length - ints - exts) + ' mixed' : '') +
-      k('Day / Night scenes', day + '<i>/</i>' + night, live.length - day - night ? (live.length - day - night) + ' other' : '') +
+      k('Day / Night', day + '<i>/</i>' + night, live.length - day - night ? (live.length - day - night) + ' other' : '') +
       k('Tagged', tagged, 'elements') +
       k('Revision', revs()?.summary().name || 'None', revs()?.summary().pages ? revs().summary().pages + ' pages changed' : '');
   }
@@ -618,7 +618,7 @@
   const cLock = add('Lock scene numbers', () => prod().locked ? unlockNumbers() : lockNumbers());
   add('Omit scene', omitScene);
   add('Restore omitted scene', restoreScene);
-  add('Tag selection for breakdown…', () => openPicker(), '⌘⇧T');
+  add('Tag selection for breakdown…', () => openPicker(), '⌥T');
   const cHl = add('Breakdown highlights', () => { const p = prod(); p.hl = p.hl === false; drawHighlights(); updateLabels(); MW.scheduleSave(); MW.toast('Breakdown highlights ' + (p.hl === false ? 'off' : 'on')); });
   add('Reports', () => openReports());
   add('Reports: Characters', () => openReports('chars'));

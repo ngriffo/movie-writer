@@ -151,7 +151,7 @@
 /* No glowing dots anywhere. Names sit flush left where a dot used to be. */
 .ins-char .ch-name>i,.ins-char .ch-chip i,.ins-sp-who i,.ins-gap-n i,
 .ins-brand i,.ins-live i,.pagination-brand i,.prod-tagchip i,.prod-bd-tag i,
-.prod-bd-cat header i,.prod-pk-item i{display:none!important}
-.ins-rng input::-webkit-slider-thumb,.prod-swatch .chip-c,.prod-swatch.on,.rev-set.on{box-shadow:none!important}
+.prod-bd-cat header i,.prod-pk-item i,.prod-cell label i{display:none!important}
+.ins-cast-row .ins-av,.ins-tr-av.narr,.ins-rng input::-webkit-slider-thumb,.prod-swatch .chip-c,.prod-swatch.on,.rev-set.on{box-shadow:none!important}
 .prod-swatch .chip-c{box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)!important}
 

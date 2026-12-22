@@ -23,7 +23,7 @@
     input.click();
   },'','File');
   // already in another menu under its own name
-  const VIEW_ELSEWHERE = new Set(['Insights dashboard','Board','Board: Index cards','Workspace settings','Scene numbers','Keyboard reference']);
+  const VIEW_ELSEWHERE = new Set(['Insights dashboard','Board','Board: Index cards','Workspace settings','Scene numbers','Keyboard shortcuts']);
   const TOOL_GROUPS = new Set(['production','writers’ room',"writers' room",'tools','collaboration','scenes','navigation']);
   const TOOLS_ELSEWHERE = new Set(['Find','Find & replace','Print Revised Pages…']);
   const menus = {
@@ -45,8 +45,10 @@
       ['Separate Writing Pages',()=>mw.writingPages.choose(!mw.state.opts.writingPages),!!mw.state.opts.writingPages],...group('view').filter(([l])=>!VIEW_ELSEWHERE.has(l))],
     /* Tools holds only what has no other menu; Search (⌘K) still finds every command */
     Tools: () => mw.commandList().filter(c=>TOOL_GROUPS.has(c.group.toLowerCase())&&!TOOLS_ELSEWHERE.has(c.label)).map(c=>command(c.label)),
-    Help: () => [['Movie Writer Help',()=>document.getElementById('browser-help').click()],['Send Feedback…',()=>{const ua=navigator.userAgent,br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'Browser',os=/Mac/.test(ua)?'Mac':/Win/.test(ua)?'Windows':/iPhone|iPad/.test(ua)?'iOS':/Android/.test(ua)?'Android':'Other';const body='What happened, or what would make Movie Writer better?\n\n\n\n---\n'+br+' on '+os+' · '+(mw.pages||'?')+' pages · Movie Writer web';location.href='mailto:nicholasgriffo@icloud.com?subject='+encodeURIComponent('Movie Writer feedback')+'&body='+encodeURIComponent(body);}],act('Keyboard Shortcuts','keys')]
+    Help: () => [['Movie Writer Help',()=>document.getElementById('browser-help').click()],['Keyboard Shortcuts',()=>mw.help.open('keys')],['Send Feedback…',()=>{const ua=navigator.userAgent,br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'Browser',os=/Mac/.test(ua)?'Mac':/Win/.test(ua)?'Windows':/iPhone|iPad/.test(ua)?'iOS':/Android/.test(ua)?'Android':'Other';const body='What happened, or what would make Movie Writer better?\n\n\n\n---\n'+br+' on '+os+' · '+(mw.pages||'?')+' pages · Movie Writer web';location.href='mailto:nicholasgriffo@icloud.com?subject='+encodeURIComponent('Movie Writer feedback')+'&body='+encodeURIComponent(body);}],act('Keyboard Shortcuts','keys')]
   };
+  // rows whose name differs from the command they run
+  const keys={'Undo':'⌘Z','Redo':'⌘⇧Z','Insights':'⌘⇧I','Scene Board':'⌘⇧B','Search Commands…':'⌘K','Keyboard Shortcuts':'⌘/'};
   function close(restore=false){
     if (!active) return;
     active.setAttribute('aria-expanded','false');
@@ -59,12 +61,14 @@
     button.setAttribute('aria-expanded','true');
     menu.setAttribute('aria-label',button.textContent);
     menu.replaceChildren();
+    const commandKeys=new Map(mw.commandList().filter(c=>c.kbd).map(c=>[c.label,c.kbd]));
     for(const [label,run,checked] of menus[button.textContent]()){
       const row=document.createElement('button');
       row.type='button';
-      const shortcut=label.match(/\s+(⌘\S+)$/);
+      const typed=label.match(/\s+(⌘\S+)$/), known=keys[label] || commandKeys.get(label) || commandKeys.get('Element: '+label);
+      const shortcut=typed || (known && [0,known]);
       const name=document.createElement('span');
-      name.textContent=shortcut?label.slice(0,shortcut.index):label;
+      name.textContent=typed?label.slice(0,typed.index):label;
       row.append(name);
       if(shortcut){
         const key=document.createElement('kbd');

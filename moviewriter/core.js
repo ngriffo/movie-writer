@@ -1587,21 +1587,37 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModals);
 document.querySelectorAll('.modal-bg').forEach(m => m.addEventListener('mousedown', e => { if(e.target === m) closeModals(); }));
 document.querySelectorAll('[data-menu]').forEach(b => b.onclick = e => { e.stopPropagation(); const m = b.parentElement; const was = m.classList.contains('open'); closeMenus(); if(!was) m.classList.add('open'); });
 document.addEventListener('click', closeMenus);
-/* Messages sit on the page itself, just under the toolbar, in the page's own color. */
+/* Messages sit on the page itself, centered on it, just under the toolbar. While one is up it follows the page
+   (focus mode, sidebar, window size) and takes the page's own color as it changes, so it never shows as a box. */
+let toastBar = 97;
 function placeToast(t){
-  const bar = $('.top.hud')?.getBoundingClientRect(), sheet = $('#scriptSheet')?.getBoundingClientRect(), small = innerWidth <= 600;
-  let top = Math.max(small ? 60 : 40, bar?.bottom || 0) + (small ? 16 : 36);
-  let x = sheet?.width ? sheet.left + sheet.width / 2 : innerWidth / 2, wide = sheet?.width || innerWidth;
-  t.style.visibility = 'hidden';
-  let el = document.elementFromPoint(Math.min(innerWidth - 2, Math.max(2, x)), top + 8);
-  t.style.visibility = '';
-  const onPage = !!el?.closest('#main');
-  if(!onPage){ if(!small) top += 46; x = innerWidth / 2; wide = innerWidth; }    // Board, Insights, a window
-  let color = [255, 255, 255];
-  while(el && el !== document.documentElement){ const c = getComputedStyle(el).backgroundColor.match(/[\d.]+/g); if(c && (c[3] === undefined || +c[3] > .5)){ color = c.slice(0, 3); break; } el = el.parentElement; }
-  const room = Math.min(640, wide - 32, 2 * Math.min(x, innerWidth - x) - 16);   // over script text it covers whole lines
+  const small = innerWidth <= 600, bar = $('.top.hud');
+  if(bar?.offsetHeight) toastBar = bar.offsetTop + bar.offsetHeight;
+  let top = toastBar + (small ? 16 : 36), x = innerWidth / 2, wide = innerWidth, behind = document.body, cover = 0;
+  const body = document.body.classList, panel = body.contains('board-open') ? $('.board-root') : body.contains('ins-dash-on') ? $('.ins-dash') : null;
+  if(panel){ behind = panel; if(!small) top += 46; }
+  else {
+    const page = $('#scriptSheet')?.getBoundingClientRect();
+    if(page?.width){
+      const left = Math.max(0, page.left), right = Math.min(innerWidth, page.right);
+      if(right - left > 200){ x = page.left >= 0 && page.right <= innerWidth ? page.left + page.width / 2 : (left + right) / 2; wide = right - left; }
+      const under = [...document.querySelectorAll('.sheet')].find(s => { const r = s.getBoundingClientRect(); return r.width && r.top < top + 34 && r.bottom > top; });
+      if(under){ behind = under; cover = .74; }        // over script text it covers whole lines
+    }
+  }
+  let color = null;
+  for(let el = behind; el && !color; el = el.parentElement){ const c = getComputedStyle(el).backgroundColor.match(/[\d.]+/g); if(c && (c[3] === undefined || +c[3] > .9)) color = c.slice(0, 3); }
+  color ||= [255, 255, 255];
+  const room = Math.min(640, wide - 32), key = [top, x, room, cover, color].join();
+  if(t._at === key) return;
+  t._at = key;
   t.classList.toggle('on-dark', (0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2]) / 255 < .5);
-  Object.assign(t.style, {top: top + 'px', left: x + 'px', maxWidth: room + 'px', minWidth: (onPage ? Math.min(room, wide * .74) : 0) + 'px', background: 'rgb(' + color.join() + ')'});
+  Object.assign(t.style, {top: top + 'px', left: x + 'px', maxWidth: room + 'px', minWidth: Math.min(room, wide * cover) + 'px', background: cover ? 'rgb(' + color.join() + ')' : 'none'});
+}
+function followToast(){
+  cancelAnimationFrame(followToast.frame);
+  const t = $('#toast'), step = () => { if(toast.animation?.playState !== 'running') return; placeToast(t); followToast.frame = requestAnimationFrame(step); };
+  step();
 }
 /* A message ending in … is work still going on: it stays, with moving dots, until the next message. */
 function toast(msg, ms=1300){
@@ -1616,6 +1632,7 @@ function toast(msg, ms=1300){
   toast.animation = t.animate(going ? [{opacity:1}, {opacity:1}] : [{opacity:1}, {opacity:1, offset:.6}, {opacity:0}], {
     duration: ms, easing: 'linear', fill: 'backwards'
   });
+  followToast();
 }
 
 const appearanceIds=['light','dark','mixed'];
@@ -1630,7 +1647,7 @@ function syncAppearance(){
   const mode=appearanceMode(),select=$('#appearanceChoice');
   if(select.dataset.current===mode && select.value===mode)return;
   select.value=mode;select.dataset.current=mode;
-  $('#appearanceHint').textContent='Appearance · '+select.selectedOptions[0].textContent;
+  $('#appearanceHint').textContent='Appearance · '+select.selectedOptions[0].textContent+'  ⌘⇧D';
   native({type:'appearanceState',mode});
 }
 function chooseAppearance(mode){
@@ -1691,7 +1708,7 @@ const ACTIONS = {
   print(){ saveNow(); window.print(); },
   exportPdf(){ saveNow(); toast('In the print window, set Destination to “Save as PDF”, Paper size to US Letter, and turn off Headers and footers.', 9000); setTimeout(() => window.print(), 700); },
   titlepage: openTitleDesigner,
-  keys(){ openModal('#keysModal'); },
+  keys(){},   // features/browser-help.js opens the list
   theme(){ cycleAppearance(); },
   palette(){ openPalette(); },
   bold(){ toggleFormat('b'); }, italic(){ toggleFormat('i'); }, underline(){ toggleFormat('u'); },
@@ -1802,7 +1819,7 @@ $('#palIn').addEventListener('keydown', e => {
   ['file','Save screenplay',() => ACTIONS.save(),'⌘S'], ['file','Export Fountain',() => ACTIONS.exportFountain()], ['file','Export Final Draft (.fdx)',() => ACTIONS.exportFdx()], ['file','Print / PDF',() => ACTIONS.print(),'⌘P'],
   ['file','Edit title page',() => ACTIONS.titlepage()],
 ].forEach(([g, l, f, k]) => addCommand(l, f, k, GROUPS[g]));
-addCommand('Cycle appearance', () => ACTIONS.theme(), '⌘⇧D', 'View');
+addCommand('Light, dark or Black Desk', () => ACTIONS.theme(), '⌘⇧D', 'View');
 addCommand('Shuffle character colors', () => shuffleCastColors(), '', 'View');
 if (STOCKS_ON) Object.entries(FILM_STOCKS).forEach(([id, s]) => addCommand('Film stock: ' + s.name, () => { setFilmStock(id); toast('Film stock: ' + s.name); }, '', 'View'));
 addCommand('Frosted glass (off = Liquid Glass)', () => ACTIONS.glass(), '⌘⇧G', 'View', 'frosted');
@@ -1815,7 +1832,7 @@ addCommand('Toggle sidebar', () => ACTIONS.sidebar(), '⌘\\', 'View');
 addCommand('Spotlight current line', () => ACTIONS.dim(), '', 'View', 'dim');
 addCommand('Typewriter scrolling', () => ACTIONS.typewriter(), '', 'View', 'typewriter');
 addCommand('Scene numbers', () => ACTIONS.numbers(), '', 'View', 'numbers');
-addCommand('Keyboard reference', () => ACTIONS.keys(), '⌘/', 'View');
+addCommand('Keyboard shortcuts', () => ACTIONS.keys(), '⌘/', 'View');
 TYPES.forEach((t, i) => addCommand('Element: ' + LABEL[t], () => { const b = curBlock() || lastActive; if(b){ commit(); setType(b, t); commit(); } }, '⌘' + (i+1), 'Elements'));
 
 /* ---------- fit page to window ---------- */
@@ -1850,7 +1867,7 @@ function zoomWritingPage(command){
   else if(command==='fit' || deskSteps.includes(+command)) deskChoice=String(command);
   else return;
   deskAuto=false;localStorage.setItem(deskZoomKey,deskChoice);fitDesk();
-  toast(deskChoice==='fit' ? 'Fit to window' : Math.round(deskScale*100)+'%');
+  toast(deskChoice==='fit' ? 'Fit to width' : Math.round(deskScale*100)+'%');
   const next=extent.getBoundingClientRect();
   main.scrollLeft+=next.left+anchorX*deskScale-x; main.scrollTop+=next.top+anchorY*deskScale-y;
 }
