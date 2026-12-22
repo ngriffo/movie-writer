@@ -107,6 +107,7 @@ html body.writer-layout .top #docName{font-size:13px!important;letter-spacing:.0
 html body.writer-layout .top .tools svg{color:var(--ink)!important}
 html body.writer-layout .hud:before,html body.writer-layout .hud:after{display:none!important}
 html body.writing-footer:not([data-navigator=float]) .rail .scene-item .p{top:31px!important}
+html body.writing-footer:not([data-navigator=float]) .rail .scene-item .meta{min-height:15px}
 html body.writing-footer:not([data-navigator=float]) .rail .scene-item .h{margin-right:0}
 html body.writing-footer:not([data-navigator=float]) .rail .scene-item{padding:10px 14px!important}
 html body.writer-layout #main{clip-path:inset(111px 0 70px)}
