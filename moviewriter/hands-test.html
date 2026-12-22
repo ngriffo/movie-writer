@@ -73,6 +73,10 @@ function ask(S, log){
   });
 }
 m.onclick = e => { const k = e.target.dataset.k; if (k === 'start') start(); else if (k === 'next') start.step?.go?.(); else if (k === 'over'){ at = 0; results.length = 0; home(); } };
+// the screen stays lit from the first tap until the page is closed, and again after coming back to it
+let lock = null, used = false;
+async function lit(){ if (!used || document.hidden || lock && !lock.released) return; try { lock = await navigator.wakeLock.request('screen'); } catch {} }
+addEventListener('click', () => { used = true; lit(); }, true); document.addEventListener('visibilitychange', lit);
 const stop = () => { if (mic?.on || speechSynthesis.speaking){ run++; mic?.end(); speechSynthesis.cancel(); home(); } };
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }); addEventListener('pagehide', stop);
 speechSynthesis.getVoices(); home();
