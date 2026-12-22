@@ -5,7 +5,7 @@ const MW = window.MW, J = JSON.stringify;
 
 // what goes to the partner. Drafts, notes and Vision pictures stay here unless the writer ticks the box; pictures always stay.
 const PRIVATE_META = new Set(['notes', 'vision', 'synopsis', 'tags']);
-const SHARED_EXTRA = ['layout', 'castSeed', 'castColors', 'castCustom', 'filmStock', 'pageLocks'];
+const SHARED_EXTRA = ['layout', 'castSeed', 'castColors', 'castCustom', 'filmStock', 'pageLocks', 'makerHead', 'makerAway'];
 const DRAFTS_EXTRA = ['room', 'sceneTakes', 'board', 'production'];
 const newId = () => crypto.randomUUID().slice(0, 13);
 const parse = s => { try { return JSON.parse(s); } catch { return undefined; } };

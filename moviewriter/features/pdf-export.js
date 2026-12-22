@@ -150,7 +150,7 @@
       (pg.images || []).forEach((im, k) => {
         const id = add('<< /Type /XObject /Subtype /Image /Width ' + im.pw + ' /Height ' + im.ph + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + im.data.length + ' >>\nstream\n' + im.data + '\nendstream');
         xo += '/Im' + k + ' ' + id + ' 0 R ';
-        stream += 'q ' + im.w.toFixed(2) + ' 0 0 ' + im.h.toFixed(2) + ' ' + im.x.toFixed(2) + ' ' + (792 - im.y - im.h).toFixed(2) + ' cm /Im' + k + ' Do Q\n';
+        stream += 'q ' + im.w.toFixed(2) + ' 0 0 ' + im.h.toFixed(2) + ' ' + im.x.toFixed(2) + ' ' + ((pg.size ? pg.size[1] : 792) - im.y - im.h).toFixed(2) + ' cm /Im' + k + ' Do Q\n';
       });
       stream += pageStream(pg.items) + (pg.raw || '');
       for (const [x1, y1, x2, y2] of pg.lines || []) stream += '0.62 0.62 0.62 RG 0.8 w ' + x1.toFixed(2) + ' ' + (792 - y1).toFixed(2) + ' m ' + x2.toFixed(2) + ' ' + (792 - y2).toFixed(2) + ' l S 0 0 0 RG\n';

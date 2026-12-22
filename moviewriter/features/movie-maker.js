@@ -3,7 +3,10 @@
    script's headings, cues and ⌥T tags. Items added here with + and the check marks are kept
    on the scene heading itself, so they follow a renamed set, undo, and save with the script.
    Schedule is the stripboard: each heading carries shoot {d: day, o: order, date}, date on a
-   day's first strip only, so strips travel with their scenes, undo and Write Together. */
+   day's first strip only, so strips travel with their scenes, undo and Write Together.
+   Banners (lunch, company moves) ride on the strip above them: shoot.a after it, shoot.z before
+   a day's first strip. mins on a heading is its shoot time. The header and days away are
+   state.extra.makerHead and makerAway. */
 (() => {
   const MW = window.MW;
   if (!MW || MW.NATIVE || !MW.production) return;
@@ -102,32 +105,47 @@
   /* ================= the logo switch ================= */
   const word = $('.brand .toolbar-wordmark');
   const logo = document.createElement('button');
-  logo.type = 'button'; logo.id = 'side-switch'; logo.setAttribute('aria-haspopup', 'menu'); logo.setAttribute('aria-expanded', 'false');
-  logo.title = 'Switch between Movie Writer and Movie Maker'; logo.setAttribute('aria-label', 'Movie Writer, switch side');
+  logo.type = 'button'; logo.id = 'side-switch';
   word.before(logo); logo.append(word);
-  const pick = document.createElement('div');
-  pick.id = 'side-menu'; pick.hidden = true; pick.setAttribute('role', 'menu'); pick.setAttribute('aria-label', 'Switch side');
-  pick.innerHTML = '<button type="button" role="menuitemradio" data-side="writer" aria-label="Movie Writer"><i class="mk-writer"></i></button><button type="button" role="menuitemradio" data-side="maker" aria-label="Movie Maker"><i class="mk-maker"></i></button>';
-  document.body.append(pick);
-  const sides = [...pick.children];
-  function openPick(){
-    sides.forEach(b => b.setAttribute('aria-checked', String((b.dataset.side === 'maker') === on)));
-    pick.hidden = false; logo.setAttribute('aria-expanded', 'true');
-    const r = logo.getBoundingClientRect(), bar = $('.hud.top').getBoundingClientRect();
-    pick.style.left = Math.max(8, r.left - 24) + 'px'; pick.style.top = bar.bottom - 4 + 'px';
-    sides[on ? 1 : 0].focus({preventScroll:true});
+  const nameLogo = () => { const t = 'Switch to Movie ' + (on ? 'Writer' : 'Maker'); logo.title = t; logo.setAttribute('aria-label', t); };
+  logo.onclick = () => { if (on) leave(); else if (!small.matches && !document.body.classList.contains('phone')) enter(); };
+  /* One click changes sides, and the ink of Writer flows into Maker. For every point of both
+     drawings we know how far it is from the edge of the letters; blending those distances
+     gives a clean outline all the way. MOVIE is the same in both, so it stays still. */
+  const calm = matchMedia('(prefers-reduced-motion:reduce)'), GW = 340, GH = 160, SLOW = 1500;
+  const art = document.createElement('canvas'), ink = art.getContext('2d', {willReadFrequently:true}); art.width = GW; art.height = GH; art.setAttribute('aria-hidden', 'true'); logo.append(art);
+  let shapes = null, morph = {p:0, to:0, raf:0, end:0, rgb:[0, 0, 0]};
+  function edges(paths){
+    ink.clearRect(0, 0, GW, GH); ink.fillStyle = '#000'; paths.forEach(d => ink.fill(new Path2D(d))); const a = ink.getImageData(0, 0, GW, GH).data; ink.clearRect(0, 0, GW, GH);
+    const line = (f, n) => { const d = new Float32Array(n), v = [0], z = [-1e9, 1e9]; let k = 0; // squared distance along one line
+      for (let q = 1; q < n; q++){ let x; while ((x = (f[q] + q * q - f[v[k]] - v[k] * v[k]) / (2 * q - 2 * v[k])) <= z[k]) k--; v[++k] = q; z[k] = x; z[k + 1] = 1e9; }
+      for (let q = 0, i = 0; q < n; q++){ while (z[i + 1] < q) i++; d[q] = (q - v[i]) ** 2 + f[v[i]]; } return d; };
+    const far = inside => { const g = new Float32Array(GW * GH); for (let i = 0; i < g.length; i++) g[i] = (a[i * 4 + 3] > 127) === inside ? 0 : 1e6;
+      for (let x = 0; x < GW; x++){ const c = new Float32Array(GH); for (let y = 0; y < GH; y++) c[y] = g[y * GW + x]; line(c, GH).forEach((v, y) => { g[y * GW + x] = v; }); }
+      for (let y = 0; y < GH; y++) g.set(line(g.slice(y * GW, y * GW + GW), GW), y * GW); return g; };
+    const o = far(true), n = far(false); return o.map((v, i) => Math.sqrt(n[i]) - Math.sqrt(v) + (v ? .5 : -.5)); // above 0 is ink
   }
-  function closePick(back){ if (pick.hidden) return; pick.hidden = true; logo.setAttribute('aria-expanded', 'false'); if (back) logo.focus({preventScroll:true}); }
-  logo.onclick = () => pick.hidden ? openPick() : closePick(true);
-  logo.onkeydown = e => { if (e.key === 'ArrowDown'){ e.preventDefault(); openPick(); } };
-  pick.onclick = e => { const b = e.target.closest('button'); if (!b) return; closePick(); b.dataset.side === 'maker' ? enter() : leave(); };
-  pick.onkeydown = e => {
-    if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); closePick(true); }
-    else if (e.key === 'Tab') closePick(true);
-    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); sides[document.activeElement === sides[0] ? 1 : 0].focus(); }
-  };
-  document.addEventListener('pointerdown', e => { if (!pick.contains(e.target) && !logo.contains(e.target)) closePick(); });
-  addEventListener('resize', () => closePick());
+  async function loadLogo(){
+    try { shapes = (await Promise.all(['movie-writer', 'movie-maker'].map(async f => [...(await (await fetch('app-icons/' + f + '.svg')).text()).matchAll(/<path[^>]* d="([^"]+)"/g)].map(x => x[1])))).map(edges); } catch { shapes = null; }
+  }
+  setTimeout(loadLogo, 1500);
+  function drawLogo(){
+    const im = ink.createImageData(GW, GH), px = im.data, [A, Q] = shapes, [r, g, b] = morph.rgb;
+    for (let x = 0; x < GW; x++){
+      const u = Math.max(0, Math.min(1, morph.p * 1.25 - x / GW * .25)), t = u * u * (3 - 2 * u), swell = 5 * t * (1 - t); // left to right
+      for (let y = 0; y < GH; y++){ const i = y * GW + x, v = A[i] === Q[i] ? A[i] : A[i] + (Q[i] - A[i]) * t + swell; if (v > -1){ const k = i * 4; px[k] = r; px[k + 1] = g; px[k + 2] = b; px[k + 3] = v > 1 ? 255 : (v + 1) * 127.5; } }
+    }
+    ink.putImageData(im, 0, 0);
+  }
+  function rest(){ cancelAnimationFrame(morph.raf); clearTimeout(morph.end); morph.p = morph.to; logo.classList.remove('morph'); word.style.removeProperty('background'); }
+  function bend(){
+    nameLogo(); const was = morph.to; morph.to = on ? 1 : 0; if (was === morph.to) return;
+    if (!shapes || calm.matches || document.hidden || document.body.classList.contains('tw-two')) return rest();
+    cancelAnimationFrame(morph.raf); clearTimeout(morph.end); word.style.removeProperty('background'); logo.classList.add('morph');
+    ink.fillStyle = getComputedStyle(word).backgroundColor; ink.fillRect(0, 0, 1, 1); morph.rgb = [...ink.getImageData(0, 0, 1, 1).data].slice(0, 3); word.style.setProperty('background', 'transparent', 'important'); drawLogo();
+    let last = 0; const step = now => { if (last) morph.p += (morph.to ? 1 : -1) * Math.min(50, now - last) / SLOW; last = now; if (morph.to ? morph.p >= 1 : morph.p <= 0) return rest(); drawLogo(); morph.raf = requestAnimationFrame(step); };
+    morph.raf = requestAnimationFrame(step); morph.end = setTimeout(rest, SLOW * 2.5);
+  }
 
   /* ================= the Movie Maker screen ================= */
   const tabs = document.createElement('div');
@@ -141,19 +159,19 @@
   disp.type = 'button'; disp.id = 'mk-display'; disp.textContent = 'Display'; disp.hidden = true; disp.setAttribute('aria-expanded', 'false'); disp.setAttribute('aria-controls', 'mk-panel');
   panel.id = 'mk-panel'; panel.hidden = true; panel.setAttribute('role', 'group'); panel.setAttribute('aria-label', 'Display');
   const radios = (key, label, list) => '<div class="mk-opt" data-key="' + key + '"><b id="mk-o-' + key + '">' + label + '</b><div role="group" aria-labelledby="mk-o-' + key + '">' + list.map(([v, t]) => '<button type="button" data-v="' + v + '">' + t + '</button>').join('') + '</div></div>';
-  panel.innerHTML = radios('size', 'Text size', [['1', 'Standard'], ['2', 'Large'], ['3', 'Largest']]) + radios('lines', 'Grid lines', [['', 'Off'], ['1', 'On']]);
+  panel.innerHTML = radios('size', 'Text size', [['1', 'Standard'], ['2', 'Large'], ['3', 'Largest']]) + radios('room', 'Spacing', [['', 'Tight'], ['1', 'Roomy']]) + radios('lines', 'Grid lines', [['', 'Off'], ['1', 'On']]);
   $('.hud.top .tools').before(disp, pdf); document.body.append(panel);
-  let look = {size:'1', lines:''};
-  try { const v = JSON.parse(localStorage.getItem('mw.maker.display')); if (v && typeof v === 'object') look = {size:['1', '2', '3'].includes(v.size) ? v.size : '1', lines:v.lines ? '1' : ''}; } catch {}
+  let look = {size:'1', room:'', lines:''};
+  try { const v = JSON.parse(localStorage.getItem('mw.maker.display')); if (v && typeof v === 'object') look = {size:['1', '2', '3'].includes(v.size) ? v.size : '1', room:v.room ? '1' : '', lines:v.lines ? '1' : ''}; } catch {}
   function applyLook(){
-    document.body.classList.toggle('mk-t2', look.size === '2'); document.body.classList.toggle('mk-t3', look.size === '3'); document.body.classList.toggle('mk-lines', !!look.lines);
+    document.body.classList.toggle('mk-t2', look.size === '2'); document.body.classList.toggle('mk-t3', look.size === '3'); document.body.classList.toggle('mk-lines', !!look.lines); document.body.classList.toggle('mk-roomy', !!look.room);
     panel.querySelectorAll('.mk-opt').forEach(o => o.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === look[o.dataset.key]))));
   }
   applyLook();
   function closePanel(back){ if (panel.hidden) return; panel.hidden = true; disp.setAttribute('aria-expanded', 'false'); if (back) disp.focus({preventScroll:true}); }
   disp.onclick = () => {
     if (!panel.hidden) return closePanel(true);
-    panel.querySelector('[data-key=lines]').hidden = !(side === 'schedule' && sched === 'cast');
+    panel.querySelector('[data-key=lines]').hidden = !(side === 'schedule' && sched === 'cast'); panel.querySelector('[data-key=room]').hidden = side !== 'schedule';
     panel.hidden = false; disp.setAttribute('aria-expanded', 'true');
     const r = disp.getBoundingClientRect(), bar = $('.hud.top').getBoundingClientRect();
     panel.style.right = Math.max(12, innerWidth - r.right) + 'px'; panel.style.top = bar.bottom + 6 + 'px';
@@ -224,7 +242,7 @@
     if (hadRow) rows.querySelector('.on')?.focus({preventScroll:true});
     const e8 = sum(D.scenes);
     count.textContent = plural(D.sets.length, 'set') + '   ·   ' + D.scenes.length + ' sc   ·   ' + (MW.pages || Math.max(1, Math.round(e8 / 8))) + ' pp';
-    sheet.innerHTML = chosen[list] === null ? '<h1>' + EMPTY[list] + '</h1>' : SHEETS[list](chosen[list]);
+    sheet.innerHTML = headHtml() + (chosen[list] === null ? '<h1>' + EMPTY[list] + '</h1>' : SHEETS[list](chosen[list]));
     const input = sheet.querySelector('input'); if (input) input.focus({preventScroll:true});
     pdf.disabled = !D.sets.length;
   }
@@ -243,6 +261,7 @@
   };
   sheet.addEventListener('mousedown', e => { if (sheet.querySelector('input') && e.target.closest('button')) e.preventDefault(); });
   sheet.onclick = e => {
+    if (e.target.closest('[data-head]')){ keep(); return openHead(); }
     if (side === 'schedule') return clickBoard(e);
     const t = e.target, cat = t.closest('[data-cat]')?.dataset.cat, key = t.closest('[data-key]')?.dataset.key;
     const tr = t.closest('tr[data-scene]'); if (tr) return toScript(+tr.dataset.scene);
@@ -255,11 +274,49 @@
   // save what is in the open + row
   function keep(){ const f = sheet.querySelector('input'), c = adding; if (!f || !c) return; const v = f.value; f.value = ''; adding = null; if (v.trim()) addItem(ctx, c, v); }
   sheet.addEventListener('keydown', e => {
-    if (e.target.tagName !== 'INPUT') return;
+    if (e.target.tagName !== 'INPUT' || side === 'schedule') return;
     if (e.key === 'Enter' && !e.isComposing){ e.preventDefault(); const c = adding, had = e.target.value.trim(); keep(); if (had) adding = c; render(); }
     else if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); e.target.value = ''; adding = null; render(); }
   });
   sheet.addEventListener('focusout', e => { if (e.target.tagName === 'INPUT' && adding) setTimeout(() => { const f = sheet.querySelector('input'); if (!f || !adding || document.activeElement === f || !document.hasFocus()) return; keep(); render(); }); });
+
+  /* ================= the header: picture, company, crew ================= */
+  const LEFTY = [['company', 'Company'], ['address', 'Address'], ['phone', 'Phone'], ['email', 'Email']], RIGHTY = [['director', 'Director'], ['producer', 'Producer'], ['ad', '1st AD'], ['version', 'Version'], ['note', 'Note']];
+  const head = () => { const h = MW.state.extra?.makerHead; return h && typeof h === 'object' ? h : {}; };
+  const words = (h, k) => typeof h[k] === 'string' ? h[k].trim() : '';
+  const picOk = h => h.pic && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(h.pic.src) && h.pic.w > 0 && h.pic.h > 0 ? h.pic : null;
+  function headHtml(ask){
+    const h = head(), pic = picOk(h), l = LEFTY.filter(([k]) => words(h, k)), r = RIGHTY.filter(([k]) => words(h, k));
+    if (!pic && !l.length && !r.length) return ask ? '<button type="button" class="mk-letter none" data-head>+ Picture, company and crew</button>' : '';
+    return '<button type="button" class="mk-letter" data-head title="Edit header" aria-label="Edit header">' + (pic ? '<img src="' + pic.src + '" alt="">' : '') + '<span class="co">' + l.map(([k]) => '<span class="' + k + '">' + esc(words(h, k)) + '</span>').join('') + '</span><span class="cr">' + r.map(([k, n]) => '<span>' + n + '</span><span>' + esc(words(h, k)) + '</span>').join('') + '</span></button>';
+  }
+  const form = document.createElement('dialog'); form.id = 'mk-head'; form.setAttribute('aria-labelledby', 'mk-head-t');
+  const field = ([k, n]) => '<label>' + n + '<input name="' + k + '" maxlength="' + (k === 'address' ? 140 : 90) + '" autocomplete="off" spellcheck="false"></label>';
+  form.innerHTML = '<form method="dialog"><h2 id="mk-head-t">Header</h2><div class="pic"><button type="button" data-pic></button><button type="button" data-nopic>Remove</button><input type="file" accept="image/*" hidden></div><div class="cols"><div>' + LEFTY.map(field).join('') + '</div><div>' + RIGHTY.map(field).join('') + '</div></div><div class="end"><button type="button" data-cancel>Cancel</button><button type="submit">Done</button></div></form>';
+  document.body.append(form);
+  let newPic = null; const picBtn = form.querySelector('[data-pic]'), file = form.querySelector('[type=file]');
+  function showPic(){ picBtn.innerHTML = newPic ? '<img src="' + newPic.src + '" alt="">' : 'Add a picture or logo'; picBtn.setAttribute('aria-label', newPic ? 'Change picture' : 'Add a picture or logo'); form.querySelector('[data-nopic]').hidden = !newPic; }
+  function openHead(){ const h = head(); newPic = picOk(h); form.querySelectorAll('[name]').forEach(f => { f.value = words(h, f.name); }); showPic(); form.showModal(); form.querySelector('[name=company]').focus(); }
+  // kept small, on white, so it saves with the script and prints cleanly
+  async function takePic(f){
+    if (!f) return; const url = URL.createObjectURL(f), img = new Image();
+    try {
+      img.src = url; await img.decode(); const k = Math.min(1, 720 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      newPic = {src:c.toDataURL('image/jpeg', .88), w:c.width, h:c.height}; showPic();
+    } catch { MW.toast('That picture could not be opened. Try a JPG or PNG.', 4000); } finally { URL.revokeObjectURL(url); }
+  }
+  picBtn.onclick = () => file.click(); file.onchange = () => { takePic(file.files[0]); file.value = ''; };
+  form.querySelector('[data-nopic]').onclick = () => { newPic = null; showPic(); picBtn.focus(); };
+  form.querySelector('[data-cancel]').onclick = () => form.close('no');
+  form.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); }); form.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); takePic(e.dataTransfer.files[0]); });
+  form.addEventListener('keydown', e => e.stopPropagation());
+  form.querySelector('form').onsubmit = () => {
+    const h = {}; form.querySelectorAll('[name]').forEach(f => { const v = f.value.replace(/\s+/g, ' ').trim(); if (v) h[f.name] = v; }); if (newPic) h.pic = newPic;
+    const ex = MW.state.extra || (MW.state.extra = {}); if (Object.keys(h).length) ex.makerHead = h; else delete ex.makerHead;
+    MW.scheduleSave(); render();
+  };
 
   /* ================= schedule: the stripboard ================= */
   const schedTabs = [...root.querySelectorAll('[data-sched]')], sideTabs = [...tabs.children];
@@ -274,43 +331,60 @@
   const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const nextWorkday = v => { const d = new Date(v + 'T12:00'); do d.setDate(d.getDate() + 1); while (d.getDay() % 6 === 0); return iso(d); };
   const say = v => new Date(v + 'T12:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'}) + (Math.abs(new Date(v + 'T12:00') - Date.now()) < 300 * 864e5 ? '' : ', ' + v.slice(0, 4));
+  /* A day holds its strips and banners in order. A banner is {ban:true, t:text, m:minutes}. */
+  const bans = v => Array.isArray(v) ? v.filter(x => Array.isArray(x)).map(([t, m]) => ({ban:true, t:String(t || '').slice(0, 80), m:+m > 0 ? +m : 0})) : [];
+  const newDay = (id, own = '') => ({id, own, items:[], get scenes(){ return this.items.filter(x => !x.ban); }});
+  const mins = x => x.ban ? x.m : Math.max(0, +MW.getMeta(x.b).mins || 0);
+  const time = L => L.reduce((n, x) => n + mins(x), 0), hm = m => Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0');
+  // "1:30", "90", "1.5", "1h 30m", "45m": small whole numbers are hours, the rest minutes
+  function readTime(v){
+    v = String(v).trim().toLowerCase(); let m; if (!v) return 0;
+    if (m = v.match(/^(\d*):(\d{1,2})$/)) return (+m[1] || 0) * 60 + +m[2];
+    if (m = v.match(/^(?:(\d*\.?\d+)\s*h[a-z]*\.?)?\s*(?:(\d+)\s*m?[a-z]*\.?)?$/)) if (/[hm]/.test(v)) return Math.round((+m[1] || 0) * 60) + (+m[2] || 0);
+    const n = Number(v); if (!Number.isFinite(n) || n < 0) return null;
+    return Math.round(n <= 12 ? n * 60 : n);
+  }
   function plan(D){
-    const days = new Map(), bone = [];
-    Object.keys(local()).forEach(k => { const id = +k; if (Number.isFinite(id)) days.set(id, {id, scenes:[], own:''}); });
-    D.scenes.forEach(s => { const v = spot(s); if (!v){ bone.push(s); return; } (days.get(v.d) || days.set(v.d, {id:v.d, scenes:[], own:''}).get(v.d)).scenes.push(s); });
-    const list = [...days.values()].sort((a, b) => a.id - b.id); if (!list.length) list.push({id:1, scenes:[], own:''});
+    const days = new Map(), bone = [], groups = new Map();
+    Object.keys(local()).forEach(k => { const id = +k; if (Number.isFinite(id)) days.set(id, newDay(id)); });
+    D.scenes.forEach(s => { const v = spot(s); if (!v){ bone.push(s); return; } if (!days.has(v.d)) days.set(v.d, newDay(v.d)); (groups.get(v.d) || groups.set(v.d, []).get(v.d)).push(s); });
+    const list = [...days.values()].sort((a, b) => a.id - b.id); if (!list.length) list.push(newDay(1));
     let prev = '';
     list.forEach(d => {
-      d.scenes.sort((a, b) => (spot(a).o || 0) - (spot(b).o || 0) || a.idx - b.idx);
-      const own = d.scenes.length ? d.scenes.map(s => spot(s).date).find(isDate) : local()[d.id];
+      const L = (groups.get(d.id) || []).sort((a, b) => (spot(a).o || 0) - (spot(b).o || 0) || a.idx - b.idx), kept = local()[d.id];
+      const own = L.length ? L.map(s => spot(s).date).find(isDate) : kept && typeof kept === 'object' ? kept.date : kept;
+      d.items = L.length ? L.flatMap(s => [...bans(spot(s).z), s, ...bans(spot(s).a)]) : bans(kept?.b);
       d.own = isDate(own) ? own : ''; d.date = d.own || (prev ? nextWorkday(prev) : ''); prev = d.date;
     });
     return {days:list, bone};
   }
   // write a day's order (and its own date, on the first strip) back to the headings
   function store(day){
-    if (day.scenes.length) delete local()[day.id]; else local()[day.id] = day.own || ''; // only empty days need remembering
-    day.scenes.forEach((s, i) => {
-      const v = {d:day.id, o:i}; if (!i && day.own) v.date = day.own;
+    const L = day.scenes, pack = b => [b.t, b.m];
+    if (L.length) delete local()[day.id]; // only days without scenes need remembering
+    else local()[day.id] = day.items.length ? {date:day.own || '', b:day.items.map(pack)} : day.own || '';
+    L.forEach((s, i) => {
+      const at = day.items.indexOf(s), rest = day.items.slice(at + 1), stop = rest.findIndex(x => !x.ban), a = (stop < 0 ? rest : rest.slice(0, stop)).map(pack), z = i ? [] : day.items.slice(0, at).map(pack);
+      const v = {d:day.id, o:i}; if (!i && day.own) v.date = day.own; if (z.length) v.z = z; if (a.length) v.a = a;
       if (JSON.stringify(MW.getMeta(s.b).shoot) !== JSON.stringify(v)) MW.setMeta(s.b, {shoot:v});
     });
   }
   const fresh = days => Math.floor(Math.max(0, ...days.map(d => d.id))) + 1;
-  // to: {day:id | 'new' | 'bone', at: place among that day's other strips}
+  // to: {day:id | 'new' | 'bone', at: place among that day's other strips}. A banner dropped in the Boneyard is gone.
   function moveStrips(moving, to){
-    const set = new Set(moving), P = plan(D);
-    if (to.day === 'bone' && moving.every(s => !spot(s))) return;
+    const set = new Set(moving), P = B;
+    if (to.day === 'bone' && moving.every(s => !s.ban && !spot(s))) return;
     change(() => {
-      P.days.forEach(d => { d.scenes = d.scenes.filter(s => !set.has(s)); });
-      let target = null;
-      if (to.day === 'bone') moving.forEach(s => MW.setMeta(s.b, {shoot:null}));
+      P.days.forEach(d => { d.items = d.items.filter(s => !set.has(s)); });
+      if (to.day === 'bone') moving.forEach(s => s.ban || MW.setMeta(s.b, {shoot:null}));
       else {
-        target = to.day === 'new' ? {id:fresh(P.days), scenes:[], own:''} : P.days.find(d => d.id === to.day);
+        const target = to.day === 'new' ? newDay(fresh(P.days)) : P.days.find(d => d.id === to.day);
         if (to.day === 'new') P.days.push(target);
-        target.scenes.splice(Math.min(to.at ?? 1e9, target.scenes.length), 0, ...moving);
+        target.items.splice(Math.min(to.at ?? 1e9, target.items.length), 0, ...moving);
       }
       P.days.forEach(store);
     });
+    MW.scheduleSave();
   }
   function dropDay(id){
     const d = B.days.find(x => x.id === id); if (!d) return;
@@ -318,39 +392,164 @@
     MW.scheduleSave();
   }
   function setDate(id, v){ const d = B.days.find(x => x.id === id); if (!d) return; change(() => { d.own = isDate(v) ? v : ''; B.days.forEach(store); }); MW.scheduleSave(); }
+  /* ---------- days away ---------- */
+  const away = () => { const ex = MW.state.extra || (MW.state.extra = {}); return ex.makerAway && typeof ex.makerAway === 'object' ? ex.makerAway : {}; };
+  const isAway = (key, date) => !!date && Array.isArray(away()[key]) && away()[key].includes(date);
+  const clash = d => [...new Set(d.scenes.flatMap(s => s.people))].filter(k => isAway(k, d.date));
   // day out of days: who works which shooting days, read straight off the board
   function dood(D, P){
-    const days = P.days.map((d, i) => ({...d, n:i + 1})).filter(d => d.scenes.length);
+    const days = P.days.map((d, i) => ({id:d.id, date:d.date, scenes:d.scenes, n:i + 1})).filter(d => d.scenes.length);
+    const monday = v => { const d = new Date(v + 'T12:00'); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); };
+    days.forEach((d, i) => { d.wk = i > 0 && (d.date && days[i - 1].date ? monday(d.date) !== monday(days[i - 1].date) : i % 5 === 0); });
     const rows = D.cast.map(c => {
       const on = days.map(d => d.scenes.filter(s => s.people.includes(c.key))), a = on.findIndex(L => L.length), z = on.findLastIndex(L => L.length);
-      const cells = on.map((L, i) => L.length ? {t:(i === a ? 'S' : '') + 'W' + (i === z ? 'F' : ''), scenes:L} : i > a && i < z && a >= 0 ? {t:'H'} : null);
+      const cells = on.map((L, i) => {
+        const out = isAway(c.key, days[i].date), run = a >= 0 && i >= a && i <= z;
+        if (!run) return out ? {t:'', away:true, l:true, r:true} : null;
+        return {t:L.length ? (i === a ? 'S' : '') + 'W' + (i === z ? 'F' : '') : 'H', scenes:L.length ? L : null, date:days[i].date, away:out, l:i === a || days[i].wk, r:i === z || days[i + 1].wk};
+      });
       const work = on.filter(L => L.length).length, hold = cells.filter(x => x?.t === 'H').length;
-      return {...c, cells, work, hold, total:work + hold};
-    });
+      return {...c, cells, work, hold, total:work + hold, first:a < 0 ? 1e9 : a};
+    }).sort((a, b) => a.first - b.first || b.work - a.work || a.id - b.id);
     const add = k => rows.reduce((n, r) => n + r[k], 0);
-    return {days, rows, facts:[[rows.length, 'cast'], word1(days.length, 'day'), word1(add('work'), 'work day'), word1(add('hold'), 'hold day')]};
+    return {days, rows, set:days.map(d => new Set(d.scenes.flatMap(s => s.people)).size), facts:[[rows.length, 'cast'], word1(days.length, 'day'), [add('work'), 'work'], [add('hold'), 'hold']]};
   }
-  const dayDate = d => { if (!d.date) return ['', '']; const at = new Date(d.date + 'T12:00'); return [at.toLocaleDateString('en-US', {weekday:'short'}), at.toLocaleDateString('en-US', {month:'short', day:'numeric'})]; };
+  const dayDate = d => { if (!d.date) return ['', '']; const at = new Date(d.date + 'T12:00'); return [at.toLocaleDateString('en-US', {weekday:'short'}), (at.getMonth() + 1) + '/' + at.getDate()]; };
   function doodHtml(){
     const O = dood(D, B); if (!O.days.length) return '<h1>No scenes scheduled yet</h1>';
-    const w = O.days.length > 7 ? 54 : 70;
-    return '<h1>Day Out of Days</h1>' + facts(O.facts) + '<div class="mk-dood" tabindex="0" role="region" aria-label="Day out of days"><table style="min-width:' + (340 + w * O.days.length) + 'px"><colgroup><col>' + ('<col style="width:' + w + 'px">').repeat(O.days.length) + '<col class="n"><col class="n"><col class="n"></colgroup><thead><tr><th scope="col">Cast</th>' +
-      O.days.map(d => { const [a, b] = dayDate(d); return '<th scope="col"><button type="button" data-goday="' + d.id + '" aria-label="Day ' + d.n + (d.date ? ', ' + esc(say(d.date)) : '') + '"><b>' + d.n + '</b>' + (a ? a + '<br>' + b : '') + '</button></th>'; }).join('') + '<th scope="col">Work</th><th scope="col">Hold</th><th scope="col">Total</th></tr></thead><tbody>' +
-      O.rows.map(r => '<tr data-who="' + esc(r.key) + '"' + (r.key === who ? ' class="on"' : '') + '><th scope="row">' + esc(r.name) + '</th>' + r.cells.map(c => '<td>' + (c ? '<div class="' + (c.scenes ? 'w' : 'h') + '"' + (c.scenes ? ' title="' + (c.scenes.length === 1 ? 'Scene ' : 'Scenes ') + esc(c.scenes.map(s => s.label).join(', ')) + '"' : '') + '>' + c.t + '</div>' : '') + '</td>').join('') + [r.work, r.hold, r.total].map(n => '<td class="n' + (n ? '' : ' z') + '">' + n + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+    const w = O.days.length > 12 ? 39 : O.days.length > 7 ? 42 : 66, gap = d => d.wk ? 10 : 0;
+    const cell = (c, d) => { const k = d.wk ? ' class="wk"' : ''; if (!c) return '<td' + k + '></td>';
+      const say = [c.scenes && (c.scenes.length === 1 ? 'Scene ' : 'Scenes ') + c.scenes.map(s => s.label).join(', '), c.away && 'Away'].filter(Boolean).join(' · ');
+      return '<td' + k + '><div class="' + (c.scenes ? (c.away ? 'w x' : 'w') : c.away ? 'a' : 'h') + (c.l ? ' lf' : '') + (c.r ? ' rt' : '') + '"' + (say ? ' title="' + esc(say) + '"' : '') + (c.away && !c.t ? ' aria-label="Away"' : '') + '>' + c.t + '</div></td>'; };
+    return '<div class="mk-top"><h1>Day Out of Days</h1>' + facts(O.facts) + '</div><div class="mk-dood" tabindex="0" role="region" aria-label="Day out of days"><table style="min-width:' + (345 + O.days.reduce((n, d) => n + w + gap(d), 0)) + 'px"><colgroup><col>' + O.days.map(d => '<col style="width:' + (w + gap(d)) + 'px">').join('') + '<col class="n first"><col class="n"><col class="n"></colgroup><thead><tr><th scope="col">Cast</th>' +
+      O.days.map(d => { const [a, b] = dayDate(d); return '<th scope="col"' + (d.wk ? ' class="wk"' : '') + '><button type="button" data-goday="' + d.id + '" aria-label="Day ' + d.n + (d.date ? ', ' + esc(say(d.date)) : '') + '"><b>' + d.n + '</b>' + (a ? a + '<br>' + b : '') + '</button></th>'; }).join('') + '<th scope="col">Work</th><th scope="col">Hold</th><th scope="col">Total</th></tr></thead><tbody>' +
+      O.rows.map(r => '<tr data-who="' + esc(r.key) + '"' + (r.key === who ? ' class="on"' : '') + '><th scope="row"><i>' + esc(r.id) + '</i><span>' + esc(r.name) + '</span></th>' + r.cells.map((c, i) => cell(c, O.days[i])).join('') + [r.work, r.hold, r.total].map(n => '<td class="n' + (n ? '' : ' z') + '">' + n + '</td>').join('') + '</tr>').join('') +
+      '</tbody><tfoot><tr><th scope="row"><i></i><span>On set</span></th>' + O.set.map((n, i) => '<td' + (O.days[i].wk ? ' class="wk"' : '') + '>' + n + '</td>').join('') + '<td></td><td></td><td></td></tr></tfoot></table></div>';
   }
-  const strip = (s, cls = '') => '<div class="mk-strip ' + tone(s) + (picked.has(s.idx) ? ' picked' : '') + cls + '" data-strip="' + s.idx + '" tabindex="0" role="button" aria-pressed="' + picked.has(s.idx) + '" aria-label="Scene ' + esc(s.label) + ', ' + esc(s.home.name) + '"><b>' + esc(s.label) + '</b><span>' + s.ie + '</span><b>' + esc(s.home.name) + '</b><span>' + (TIME[s.dn] || '') + '</span><span>' + esc(s.people.map(title).join(', ')) + '</span><span class="r">' + f8(s.e8) + '</span></div>';
+  const keyOf = x => x.ban ? 'b' + B.days.findIndex(d => d.items.includes(x)) + '.' + B.days.find(d => d.items.includes(x))?.items.indexOf(x) : String(x.idx);
+  const itemAt = k => { if (k[0] !== 'b') return D.scenes.find(s => s.idx === +k); const [d, i] = k.slice(1).split('.'); return B.days[+d]?.items[+i]; };
+  const banner = x => '<div class="mk-ban" data-strip="' + keyOf(x) + '" tabindex="0" role="button" aria-label="Banner, ' + esc(x.t || 'Note') + '"><button type="button" class="pt' + (x.t ? '' : ' no') + '" data-text tabindex="-1">' + esc(x.t || 'Note') + '</button><i></i><button type="button" class="mk-x" data-unban aria-label="Remove ' + esc(x.t || 'banner') + '" title="Remove" tabindex="-1">×</button><button type="button" class="pt r' + (x.m ? '' : ' no') + '" data-mins aria-label="Length" title="Length" tabindex="-1">' + (x.m ? hm(x.m) : 'Time') + '</button></div>';
+  const strip = (s, d, cls = '') => {
+    if (s.ban) return banner(s);
+    const out = d ? s.people.filter(k => isAway(k, d.date)) : [], m = mins(s);
+    return '<div class="mk-strip ' + tone(s) + (picked.has(s.idx) ? ' picked' : '') + (out.length ? ' bad' : '') + cls + '" data-strip="' + s.idx + '" tabindex="0" role="button" aria-pressed="' + picked.has(s.idx) + '" aria-label="Scene ' + esc(s.label) + ', ' + esc(s.home.name) + (out.length ? ', ' + esc(out.map(title).join(', ')) + ' away' : '') + '"><b>' + esc(s.label) + '</b><span>' + s.ie + '</span><b>' + esc(s.home.name) + '</b><span>' + (TIME[s.dn] || '') + '</span><span>' + s.people.map(k => out.includes(k) ? '<em>' + esc(title(k)) + ' away</em>' : esc(title(k))).join(', ') + '</span><span class="r">' + f8(s.e8) + '</span><button type="button" class="pt r' + (m ? '' : ' no') + '" data-mins aria-label="Shoot time" title="Shoot time" tabindex="-1">' + (m ? hm(m) : 'Time') + '</button></div>';
+  };
   function boardHtml(){
     const out = drag ? new Set(drag.scenes) : null, gap = drag ? '<div class="mk-gap" style="height:' + drag.height + 'px"></div>' : '';
     return B.days.map((d, i) => {
-      const L = out ? d.scenes.filter(s => !out.has(s)) : d.scenes, here = drag?.to && drag.to.day === d.id, cells = L.map(s => strip(s)), all = here ? [...L, ...drag.scenes] : L;
+      const L = out ? d.items.filter(s => !out.has(s)) : d.items, here = drag?.to && drag.to.day === d.id, cells = L.map(s => strip(s, d)), all = here ? [...L, ...drag.scenes] : L, sc = all.filter(x => !x.ban), t = time(all), off = clash({scenes:sc, date:d.date}).length;
       if (here) cells.splice(Math.min(drag.to.at, cells.length), 0, gap);
       return '<section class="mk-day" data-day="' + d.id + '"><header><h2>Day ' + (i + 1) + '</h2><label class="mk-date' + (d.date ? '' : ' none') + '"><span>' + (d.date ? esc(say(d.date)) : 'Set date') + '</span><input type="date" value="' + d.date + '" aria-label="Date of day ' + (i + 1) + '"></label>' +
-        (B.days.length > 1 || d.scenes.length ? '<button type="button" class="mk-x" data-drop aria-label="Remove day ' + (i + 1) + '" title="Remove day">×</button>' : '') +
-        '<i></i><span>' + plural(all.length, 'scene') + '</span><b>' + f8(sum(all)) + '</b></header>' + (cells.join('') || '<div class="mk-gap empty"></div>') + '</section>';
+        '<button type="button" class="mk-addban" data-addban aria-haspopup="menu" aria-label="Add a banner to day ' + (i + 1) + '">+ Banner</button>' +
+        (B.days.length > 1 || d.items.length ? '<button type="button" class="mk-x" data-drop aria-label="Remove day ' + (i + 1) + '" title="Remove day">×</button>' : '') +
+        '<i></i>' + (off ? '<span class="mk-warn">' + (off === 1 ? '1 person' : off + ' people') + ' away</span>' : '') + '<span>' + plural(sc.length, 'scene') + '</span><b>' + f8(sum(sc)) + '</b><b class="pt mk-tot">' + (t ? hm(t) : '') + '</b></header><div class="mk-stack">' + (cells.join('') || '<div class="mk-gap empty"></div>') + '</div></section>';
     }).join('') + '<button type="button" class="mk-newday' + (drag?.to?.day === 'new' ? ' over' : '') + '" data-newday>+ Day ' + (B.days.length + 1) + '</button>';
   }
+  function dayRows(out = new Set()){
+    return B.days.map((d, i) => {
+      const here = drag?.to?.day === d.id, L = [...d.items.filter(s => !out.has(s)), ...(here ? drag.scenes : [])], sc = L.filter(x => !x.ban), t = time(L), off = clash({scenes:sc, date:d.date}).length;
+      return '<button type="button" class="mk-row' + (here ? ' on' : '') + '" data-go="' + d.id + '"><u>' + two(i + 1) + '</u><b>' + (d.date ? esc(say(d.date)) : 'Day ' + (i + 1)) + '</b><i class="pt">' + plural(sc.length, 'scene') + (t ? '  ·  ' + hm(t) : '') + (off ? '  ·  <span class="mk-warn">' + off + ' away</span>' : '') + '</i><em>' + f8(sum(sc)) + '</em></button>';
+    }).join('');
+  }
+  /* Typing on the board: a time or a banner's words. What is on screen is updated in place, so the
+     click that leaves the box still lands on what was clicked. */
+  let edit = null;
+  function touch(fn){ busy = true; try { MW.commit(); fn(); MW.commit(); MW.refreshNow(); MW.scheduleSave(); } finally { busy = false; } }
+  function patch(){
+    const t = document.createElement('div');
+    [[sheet, boardHtml()], ...(sched === 'days' ? [[rows, dayRows()]] : [])].forEach(([el, html]) => { t.innerHTML = html; const a = el.querySelectorAll('.pt'), b = t.querySelectorAll('.pt'); if (a.length === b.length) a.forEach((x, i) => { if (x.innerHTML !== b[i].innerHTML && !x.querySelector('input')) x.innerHTML = b[i].innerHTML; x.classList.toggle('no', b[i].classList.contains('no')); }); });
+  }
+  function type(cell){
+    const key = cell.closest('[data-strip]').dataset.strip, part = cell.hasAttribute('data-text') ? 'text' : 'mins'; done(true);
+    if (!cell.isConnected) cell = sheet.querySelector('[data-strip="' + key + '"] [data-' + part + ']');
+    const x = cell && itemAt(key); if (!x) return;
+    const words = cell.hasAttribute('data-text'), was = words ? x.t : mins(x) ? hm(mins(x)) : '', f = document.createElement('input');
+    f.value = was; f.maxLength = words ? 80 : 8; f.spellcheck = false; f.setAttribute('aria-label', words ? 'Banner' : 'Time, as hours and minutes'); if (!words) f.placeholder = '0:00';
+    edit = {f, x, cell, words, was}; cell.textContent = ''; cell.append(f); f.focus({preventScroll:true}); f.select();
+  }
+  function done(save){
+    if (!edit) return; const {f, x, cell, words, was} = edit; edit = null; let v = f.value.replace(/\s+/g, ' ').trim(); f.remove();
+    if (save && v !== was){
+      if (!words) v = readTime(v);
+      if (v === null) MW.toast('Type a time like 1:30');
+      else touch(() => { if (x.ban){ x[words ? 't' : 'm'] = v; B.days.filter(d => d.items.includes(x)).forEach(store); } else MW.setMeta(x.b, {mins:v || null}); });
+    }
+    if (words) cell.textContent = x.t || 'Note'; else cell.textContent = mins(x) ? hm(mins(x)) : 'Time';
+    if (late){ late = false; render(); } else patch();
+  }
+  sheet.addEventListener('focusout', e => { if (edit && e.target === edit.f && document.hasFocus()) done(true); });
+  sheet.addEventListener('keydown', e => {
+    if (!edit || e.target !== edit.f) return; e.stopPropagation();
+    const key = edit.cell.closest('[data-strip]').dataset.strip, words = edit.words, back = () => root.querySelector('[data-strip="' + key + '"]')?.focus({preventScroll:true});
+    if (e.key === 'Enter' && !e.isComposing){ e.preventDefault(); done(true); back(); }
+    else if (e.key === 'Escape'){ e.preventDefault(); done(false); back(); }
+    else if (e.key === 'Tab'){ // on to the next one
+      const all = [...sheet.querySelectorAll('[data-mins]')], at = all.indexOf(edit.cell), next = words ? edit.cell.parentElement.querySelector('[data-mins]') : all[at + (e.shiftKey ? -1 : 1)];
+      if (next){ e.preventDefault(); done(true); type(next); edit?.f.scrollIntoView({block:'nearest'}); }
+    }
+  }, true);
+  /* + Banner */
+  const kinds = document.createElement('div'); let banDay = null, banBtn = null;
+  kinds.id = 'mk-kinds'; kinds.hidden = true; kinds.setAttribute('role', 'menu'); kinds.setAttribute('aria-label', 'Add a banner');
+  kinds.innerHTML = ['Lunch', 'Company move', 'Note'].map(t => '<button type="button" role="menuitem">' + t + '</button>').join(''); document.body.append(kinds);
+  const shutKinds = back => { if (kinds.hidden) return; kinds.hidden = true; if (back && banBtn?.isConnected) banBtn.focus({preventScroll:true}); };
+  function openKinds(btn, day){
+    if (!kinds.hidden && banDay === day) return shutKinds(true);
+    banDay = day; banBtn = btn; kinds.hidden = false; const r = btn.getBoundingClientRect();
+    kinds.style.left = r.left + 'px'; kinds.style.top = Math.min(r.bottom + 6, innerHeight - kinds.offsetHeight - 10) + 'px'; kinds.firstChild.focus({preventScroll:true});
+  }
+  kinds.onclick = e => {
+    done(true);
+    const b = e.target.closest('button'), d = B.days.find(x => x.id === banDay); if (!b || !d) return; shutKinds();
+    const t = b.textContent, x = {ban:true, t:t === 'Note' ? '' : t, m:t === 'Lunch' ? 60 : 0}, i = d.items.findLastIndex(s => !s.ban && picked.has(s.idx)); // under the picked strip, or last
+    d.items.splice(i < 0 ? d.items.length : i + 1, 0, x); const at = B.days.indexOf(d) + '.' + d.items.indexOf(x);
+    change(() => B.days.forEach(store)); MW.scheduleSave();
+    const el = sheet.querySelector('[data-strip="b' + at + '"]'); el?.scrollIntoView({block:'nearest'}); if (el) t === 'Lunch' ? el.focus({preventScroll:true}) : type(el.querySelector('[data-text]'));
+  };
+  kinds.onkeydown = e => {
+    const L = [...kinds.children], i = L.indexOf(document.activeElement);
+    if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); shutKinds(true); } else if (e.key === 'Tab') shutKinds(true);
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); L[(i + (e.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length].focus(); }
+  };
+  document.addEventListener('pointerdown', e => { if (!kinds.contains(e.target) && !e.target.closest?.('[data-addban]')) shutKinds(); });
+  /* the days someone is away: a month to click on, under their name */
+  const cal = document.createElement('div'); let calWho = null, month = null, paintAway = null;
+  cal.id = 'mk-cal'; cal.hidden = true; cal.setAttribute('role', 'dialog'); document.body.append(cal);
+  const calRow = () => [...rows.children].find(b => b.dataset.cast === calWho);
+  function drawCal(){
+    const c = D.cast.find(x => x.key === calWho); if (!c) return shutCal();
+    const [y, m] = month, n = new Date(y, m + 1, 0).getDate(), shoot = new Set(B.days.filter(d => d.scenes.length && d.date).map(d => d.date)), id = i => y + '-' + String(m + 1).padStart(2, '0') + '-' + String(i).padStart(2, '0');
+    cal.setAttribute('aria-label', c.name + ', days away');
+    cal.innerHTML = '<h3>' + esc(c.name) + ', days away</h3><div class="m"><button type="button" data-step="-1" aria-label="Month before">‹</button><b>' + new Date(y, m, 1).toLocaleDateString('en-US', {month:'long', year:'numeric'}) + '</b><button type="button" data-step="1" aria-label="Next month">›</button></div><div class="g">' + ['S','M','T','W','T','F','S'].map(x => '<i>' + x + '</i>').join('') + '<s></s>'.repeat(new Date(y, m, 1).getDay()) +
+      Array.from({length:n}, (_, k) => { const v = id(k + 1), out = isAway(calWho, v); return '<button type="button" data-date="' + v + '" class="' + (shoot.has(v) ? 'shoot' : '') + '" aria-pressed="' + out + '" aria-label="' + esc(say(v)) + (shoot.has(v) ? ', shoot day' : '') + '">' + (k + 1) + '</button>'; }).join('') + '</div><div class="k"><span><u class="o"></u>Away</span><span><u></u>Shoot day</span></div>';
+  }
+  function placeCal(){ const r = calRow()?.getBoundingClientRect(); if (!r) return shutCal(); cal.style.left = r.left + 'px'; cal.style.top = Math.max(104, r.bottom + 6 + cal.offsetHeight > innerHeight - 8 ? r.top - 6 - cal.offsetHeight : r.bottom + 6) + 'px'; if (cal.getBoundingClientRect().bottom > innerHeight - 8){ cal.style.left = r.right + 8 + 'px'; cal.style.top = Math.max(104, innerHeight - 12 - cal.offsetHeight) + 'px'; } }
+  function openCal(key){
+    calWho = key; const v = (away()[key] || [])[0] || B.days.find(d => d.date)?.date || iso(new Date()); month = [+v.slice(0, 4), +v.slice(5, 7) - 1];
+    drawCal(); cal.hidden = false; placeCal();
+  }
+  function shutCal(back){ if (cal.hidden) return; cal.hidden = true; if (back) calRow()?.focus({preventScroll:true}); }
+  function setAway(v, out){
+    const ex = MW.state.extra || (MW.state.extra = {}), L = new Set(away()[calWho] || []); if (L.has(v) === out) return; out ? L.add(v) : L.delete(v);
+    const all = {...away()}; if (L.size) all[calWho] = [...L].sort(); else delete all[calWho]; ex.makerAway = all;
+    MW.scheduleSave(); cal.querySelector('[data-date="' + v + '"]')?.setAttribute('aria-pressed', String(out)); render();
+  }
+  cal.addEventListener('pointerdown', e => { const b = e.target.closest('[data-date]'); if (!b || e.button) return; if (b.hasPointerCapture?.(e.pointerId)) b.releasePointerCapture(e.pointerId); paintAway = b.getAttribute('aria-pressed') !== 'true'; setAway(b.dataset.date, paintAway); });
+  cal.addEventListener('pointerover', e => { const b = e.target.closest('[data-date]'); if (b && paintAway !== null && e.buttons) setAway(b.dataset.date, paintAway); });
+  addEventListener('pointerup', () => { setTimeout(() => { paintAway = null; }); });
+  cal.onclick = e => {
+    const st = e.target.closest('[data-step]'), b = e.target.closest('[data-date]');
+    if (st){ const d = new Date(month[0], month[1] + +st.dataset.step, 1); month = [d.getFullYear(), d.getMonth()]; drawCal(); cal.querySelector('[data-step="' + st.dataset.step + '"]').focus({preventScroll:true}); }
+    else if (b && !e.detail) setAway(b.dataset.date, b.getAttribute('aria-pressed') !== 'true'); // keyboard
+  };
+  cal.onkeydown = e => {
+    if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); return shutCal(true); }
+    const step = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7}[e.key], L = [...cal.querySelectorAll('[data-date]')], i = L.indexOf(document.activeElement); if (step && i >= 0){ e.preventDefault(); L[i + step]?.focus(); }
+  };
+  document.addEventListener('pointerdown', e => { if (!cal.contains(e.target) && !e.target.closest?.('[data-cast]')) shutCal(); });
+  addEventListener('resize', () => { shutCal(); shutKinds(); }); view.addEventListener('scroll', () => shutKinds(), {passive:true}); rows.addEventListener('scroll', () => { if (!cal.hidden) placeCal(); }, {passive:true});
   function renderBoard(){
-    if (drag) return;
+    if (drag) return; if (edit){ late = true; return; }
     D = read(); B = plan(D); ctx = null; pdf.disabled = !D.scenes.length;
     [...picked].forEach(i => { if (!D.scenes.some(s => s.idx === i)) picked.delete(i); });
     if (!sched) sched = B.days.some(d => d.scenes.length) ? 'days' : 'bone';
@@ -359,28 +558,26 @@
     view.scrollTop = top; rows.scrollTop = rtop;
     if (held !== undefined) root.querySelector('[data-strip="' + held + '"]')?.focus({preventScroll:true});
   }
+  const awayNote = r => { const hit = r.cells.filter(c => c?.away && c.scenes); return hit.length ? '  ·  <span class="mk-warn">away ' + (hit.length === 1 ? esc(new Date(hit[0].date + 'T12:00').toLocaleDateString('en-US', {month:'short', day:'numeric'})) : hit.length + ' days') + '</span>' : ''; };
   function paint(){
     const out = drag ? new Set(drag.scenes) : new Set();
     schedTabs.forEach(b => { const s = b.dataset.sched === sched; b.setAttribute('aria-selected', String(s)); b.tabIndex = s ? 0 : -1; b.classList.toggle('over', drag?.to?.day === 'bone'  && b.dataset.sched === 'bone'); });
-    const bone = B.bone.filter(s => !out.has(s)), nBone = bone.length + (drag?.to?.day === 'bone' ? drag.scenes.length : 0);
+    const bone = B.bone.filter(s => !out.has(s)), nBone = bone.length + (drag?.to?.day === 'bone' ? drag.scenes.filter(x => !x.ban).length : 0);
     schedTabs[1].textContent = 'Boneyard' + (nBone ? ' ' + nBone : '');
-    if (sched === 'days') rows.innerHTML = B.days.map((d, i) => {
-      const here = drag?.to?.day === d.id, L = [...d.scenes.filter(s => !out.has(s)), ...(here ? drag.scenes : [])];
-      return '<button type="button" class="mk-row' + (here ? ' on' : '') + '" data-go="' + d.id + '"><u>' + two(i + 1) + '</u><b>' + (d.date ? esc(say(d.date)) : 'Day ' + (i + 1)) + '</b><i>' + plural(L.length, 'scene') + '</i><em>' + f8(sum(L)) + '</em></button>';
-    }).join('');
-    else if (sched === 'cast') rows.innerHTML = dood(D, B).rows.map((r, i) => '<button type="button" class="mk-row' + (r.key === who ? ' on' : '') + '" data-cast="' + esc(r.key) + '"><u>' + two(i + 1) + '</u><b title="' + esc(r.name) + '">' + esc(r.name) + '</b><i>' + (r.total ? r.work + ' work' + (r.hold ? '  ·  ' + r.hold + ' hold' : '') : 'Not scheduled') + '</i><em>' + (r.total || '') + '</em></button>').join('');
+    if (sched === 'days') rows.innerHTML = dayRows(out);
+    else if (sched === 'cast') rows.innerHTML = dood(D, B).rows.map((r, i) => '<button type="button" class="mk-row' + (r.key === who ? ' on' : '') + '" data-cast="' + esc(r.key) + '" aria-haspopup="dialog"><u>' + two(r.id) + '</u><b title="' + esc(r.name) + '">' + esc(r.name) + '</b><i>' + (r.total ? r.work + ' work' + (r.hold ? '  ·  ' + r.hold + ' hold' : '') : 'Not scheduled') + awayNote(r) + '</i><em>' + (r.total || '') + '</em></button>').join('');
     else rows.innerHTML = bone.map(s => '<div class="mk-row mk-bone ' + tone(s) + (picked.has(s.idx) ? ' picked' : '') + '" data-strip="' + s.idx + '" tabindex="0" role="button" aria-pressed="' + picked.has(s.idx) + '"><u>' + esc(two(s.label)) + '</u><b title="' + esc(s.home.name) + '">' + esc(s.home.name) + '</b><i>' + [s.ie, TIME[s.dn]].filter(Boolean).join('  ·  ') + '</i><em>' + f8(s.e8) + '</em></div>').join('');
     const total = D.scenes.length, done = D.scenes.filter(s => !B.bone.includes(s));
     count.textContent = plural(B.days.length, 'day') + '   ·   ' + (done.length === total ? total + ' sc   ·   ' + (MW.pages || 1) + ' pp' : done.length + ' of ' + total + ' sc   ·   ' + f8(sum(done)) + ' pp');
     pdf.title = what() + ' PDF  ⌘P';
     const across = sheet.querySelector('.mk-dood')?.scrollLeft;
-    sheet.innerHTML = total ? (sched === 'cast' ? doodHtml() : boardHtml()) : '<h1>No scenes yet</h1>';
+    sheet.innerHTML = headHtml(true) + (total ? (sched === 'cast' ? doodHtml() : boardHtml()) : '<h1>No scenes yet</h1>');
     if (across) { const t = sheet.querySelector('.mk-dood'); if (t) t.scrollLeft = across; }
   }
   const what = () => side !== 'schedule' ? 'Breakdown' : sched === 'cast' ? 'Day Out of Days' : 'Schedule';
   function show(which){
     if (!on || side === which) return;
-    keep(); side = which; picked.clear(); anchor = null; sched = null;
+    keep(); done(true); shutCal(); shutKinds(); side = which; picked.clear(); anchor = null; sched = null;
     sideTabs.forEach(b => { const s = b.dataset.side === which; b.setAttribute('aria-selected', String(s)); b.tabIndex = s ? 0 : -1; });
     const board = which === 'schedule';
     root.querySelector('.mk-lists:not(.mk-sched)').hidden = board; root.querySelector('.mk-sched').hidden = !board;
@@ -389,7 +586,7 @@
   }
   const arrows = (L, i, e) => { const d = {ArrowRight:1, ArrowLeft:-1}[e.key]; if (!d) return; e.preventDefault(); const n = L[(i + d + L.length) % L.length]; n.click(); n.focus(); };
   sideTabs.forEach((b, i) => { b.onclick = () => show(b.dataset.side); b.onkeydown = e => arrows(sideTabs, i, e); });
-  schedTabs.forEach((b, i) => { b.onclick = () => { const flip = (sched === 'cast') !== (b.dataset.sched === 'cast'); sched = b.dataset.sched; rows.scrollTop = 0; paint(); if (flip) view.scrollTop = 0; }; b.onkeydown = e => arrows(schedTabs, i, e); });
+  schedTabs.forEach((b, i) => { b.onclick = () => { done(true); shutCal(); const flip = (sched === 'cast') !== (b.dataset.sched === 'cast'); sched = b.dataset.sched; rows.scrollTop = 0; paint(); if (flip) view.scrollTop = 0; }; b.onkeydown = e => arrows(schedTabs, i, e); });
   const visible = () => [...(sched === 'bone' ? B.bone : []), ...B.days.flatMap(d => d.scenes)];
   function select(idx, e){
     if (e.shiftKey && anchor !== null){
@@ -404,12 +601,16 @@
   function pickRow(e){
     if (ate) return; const st = e.target.closest('[data-strip]'); if (st) return select(+st.dataset.strip, e);
     const c = e.target.closest('[data-cast]');
-    if (c){ who = who === c.dataset.cast ? null : c.dataset.cast; const top = view.scrollTop, rtop = rows.scrollTop; paint(); view.scrollTop = top; rows.scrollTop = rtop; if (who) sheet.querySelector('tr.on')?.scrollIntoView({block:'nearest'}); [...rows.children].find(b => b.dataset.cast === c.dataset.cast)?.focus({preventScroll:true}); return; }
+    if (c){ const open = !cal.hidden && calWho === c.dataset.cast; who = open ? null : c.dataset.cast; const top = view.scrollTop, rtop = rows.scrollTop; paint(); view.scrollTop = top; rows.scrollTop = rtop; if (who) sheet.querySelector('tr.on')?.scrollIntoView({block:'nearest'}); [...rows.children].find(b => b.dataset.cast === c.dataset.cast)?.focus({preventScroll:true}); open ? shutCal() : openCal(c.dataset.cast); return; }
     const go = e.target.closest('[data-go]'); if (go) sheet.querySelector('[data-day="' + go.dataset.go + '"]')?.scrollIntoView({block:'start', behavior:matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
   }
   function clickBoard(e){
-    if (ate) return; const t = e.target, st = t.closest('[data-strip]'), day = +t.closest('[data-day]')?.dataset.day;
-    if (st) return select(+st.dataset.strip, e);
+    if (ate) return; const t = e.target; if (edit && !edit.cell.contains(t) && !t.closest('[data-mins],[data-text]')) done(true);
+    const st = t.closest('[data-strip]'), day = +t.closest('[data-day]')?.dataset.day;
+    const add = t.closest('[data-addban]'); if (add) return openKinds(add, day);
+    const cell = t.closest('[data-mins],[data-text]'); if (cell && !(e.metaKey || e.ctrlKey || e.shiftKey)){ if (!cell.querySelector('input')) type(cell); return; }
+    if (t.closest('[data-unban]')) return moveStrips([itemAt(st.dataset.strip)], {day:'bone'});
+    if (st) return st.classList.contains('mk-ban') ? undefined : select(+st.dataset.strip, e);
     const jump = t.closest('[data-goday]'); if (jump){ sched = 'days'; paint(); sheet.querySelector('[data-day="' + jump.dataset.goday + '"]')?.scrollIntoView({block:'start'}); return; }
     if (t.closest('[data-drop]')) return dropDay(day);
     if (t.closest('[data-newday]')){
@@ -419,38 +620,39 @@
     if (picked.size){ picked.clear(); const top = view.scrollTop; paint(); view.scrollTop = top; }
   }
   sheet.addEventListener('change', e => { if (e.target.type === 'date') setDate(+e.target.closest('[data-day]').dataset.day, e.target.value); });
-  root.addEventListener('dblclick', e => { const st = side === 'schedule' && e.target.closest('[data-strip]'); if (st) toScript(+st.dataset.strip); });
+  root.addEventListener('dblclick', e => { const st = side === 'schedule' && e.target.closest('[data-strip]'); if (st && !st.classList.contains('mk-ban') && !e.target.closest('[data-mins]')) toScript(+st.dataset.strip); });
   root.addEventListener('keydown', e => {
-    const st = side === 'schedule' && e.target.closest?.('[data-strip]'); if (!st || drag) return;
-    const idx = +st.dataset.strip, s = D.scenes.find(x => x.idx === idx), v = spot(s);
-    if (e.key === 'Enter'){ e.preventDefault(); toScript(idx); }
-    else if (e.key === ' '){ e.preventDefault(); select(idx, {metaKey:true}); }
-    else if (e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); if (v){ const L = picked.has(idx) ? visible().filter(x => picked.has(x.idx)) : [s]; picked.clear(); moveStrips(L, {day:'bone'}); } }
+    const st = side === 'schedule' && e.target.closest?.('[data-strip]'); if (!st || drag || edit) return;
+    const s = itemAt(st.dataset.strip), idx = s.ban ? null : s.idx, v = s.ban ? {d:B.days.find(d => d.items.includes(s)).id} : spot(s);
+    if (e.key === 'Enter'){ e.preventDefault(); s.ban ? type(st.querySelector('[data-text]')) : toScript(idx); }
+    else if (e.key.toLowerCase() === 't' && !e.metaKey && !e.ctrlKey && !e.altKey && st.querySelector('[data-mins]')){ e.preventDefault(); type(st.querySelector('[data-mins]')); }
+    else if (e.key === ' ' && !s.ban){ e.preventDefault(); select(idx, {metaKey:true}); }
+    else if (e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); if (v){ const L = !s.ban && picked.has(idx) ? visible().filter(x => picked.has(x.idx)) : [s]; picked.clear(); moveStrips(L, {day:'bone'}); } }
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
       e.preventDefault(); const up = e.key === 'ArrowUp';
       if (!e.altKey){ const all = [...st.parentElement.closest('.mk-rows,.mk-sheet').querySelectorAll('[data-strip]')]; all[all.indexOf(st) + (up ? -1 : 1)]?.focus(); return; }
       if (!v) return moveStrips([s], {day:B.days[0].id});
-      const i = B.days.findIndex(d => d.id === v.d), at = B.days[i].scenes.indexOf(s), to = up ? (at ? {day:v.d, at:at - 1} : B.days[i - 1] && {day:B.days[i - 1].id}) : at < B.days[i].scenes.length - 1 ? {day:v.d, at:at + 1} : B.days[i + 1] && {day:B.days[i + 1].id, at:0};
-      if (to) moveStrips([s], to);
+      const i = B.days.findIndex(d => d.id === v.d), at = B.days[i].items.indexOf(s), to = up ? (at ? {day:v.d, at:at - 1} : B.days[i - 1] && {day:B.days[i - 1].id}) : at < B.days[i].items.length - 1 ? {day:v.d, at:at + 1} : B.days[i + 1] && {day:B.days[i + 1].id, at:0};
+      if (to){ moveStrips([s], to); if (s.ban) root.querySelector('[data-strip="' + keyOf(s) + '"]')?.focus({preventScroll:true}); }
     }
   });
   /* ---------- dragging ---------- */
   let press = null;
   root.addEventListener('pointerdown', e => {
     ate = false; if (side !== 'schedule' || e.button || !e.isPrimary) return;
-    const st = e.target.closest('[data-strip]'); if (!st) return;
-    press = {x:e.clientX, y:e.clientY, el:st, idx:+st.dataset.strip, id:e.pointerId};
+    const st = e.target.closest('[data-strip]'); if (!st || e.target.tagName === 'INPUT') return;
+    press = {x:e.clientX, y:e.clientY, el:st, key:st.dataset.strip, id:e.pointerId};
   });
   function lift(e){
-    const s = D.scenes.find(x => x.idx === press.idx), many = picked.has(press.idx) && picked.size > 1;
+    done(true); const s = itemAt(press.key), many = !s.ban && picked.has(s.idx) && picked.size > 1;
     const L = many ? visible().filter(x => picked.has(x.idx)) : [s]; // boneyard strips stay picked even when the Days list is showing
     if (!L.includes(s)) L.push(s);
     const box = press.el.getBoundingClientRect(), sample = sheet.querySelector('.mk-day').getBoundingClientRect();
     const ghost = document.createElement('div'); ghost.className = 'mk-ghost'; ghost.style.width = sample.width + 'px'; ghost.classList.add('mk-size');
-    ghost.innerHTML = strip(s, ' lift') + (L.length > 1 ? '<em>' + L.length + '</em>' : ''); document.body.append(ghost);
+    ghost.innerHTML = strip(s, null, ' lift') + (L.length > 1 ? '<em>' + L.length + '</em>' : ''); document.body.append(ghost);
     ghost.querySelector('[data-strip]').removeAttribute('data-strip');
     const share = Math.min(.5, (press.x - box.left) / box.width);
-    drag = {scenes:L, to:null, ghost, dx:share * sample.width, dy:17, height:Math.min(L.length, 4) * 37 - 3, x:e.clientX, y:e.clientY};
+    drag = {scenes:L, to:null, ghost, dx:share * sample.width, dy:15, height:Math.min(L.length, 4) * (look.room ? 37 : 29) - (look.room ? 3 : 1), x:e.clientX, y:e.clientY};
     document.body.classList.add('mk-dragging'); try { root.setPointerCapture(press.id); } catch {}
     paint(); aim(); drag.raf = requestAnimationFrame(creep);
   }
@@ -465,7 +667,7 @@
       if (y >= nd.top) to = {day:'new', at:0};
       else {
         const days = [...sheet.querySelectorAll('.mk-day')], el = days.filter(d => d.getBoundingClientRect().top <= y).pop() || days[0];
-        to = {day:+el.dataset.day, at:[...el.querySelectorAll('.mk-strip')].filter(q => { const r = q.getBoundingClientRect(); return r.top + r.height / 2 < y; }).length};
+        to = {day:+el.dataset.day, at:[...el.querySelectorAll('.mk-strip,.mk-ban')].filter(q => { const r = q.getBoundingClientRect(); return r.top + r.height / 2 < y; }).length};
       }
     }
     if (JSON.stringify(to) === JSON.stringify(drag.to)) return;
@@ -499,21 +701,22 @@
     if (document.body.classList.contains('focus')) MW.ACTIONS.focus();
     document.activeElement?.blur?.();
     on = true; adding = null;
-    document.body.classList.add('maker'); logo.setAttribute('aria-label', 'Movie Maker, switch side'); main.inert = true;
+    document.body.classList.add('maker'); bend(); main.inert = true;
     root.hidden = tabs.hidden = pdf.hidden = disp.hidden = false;
     render(); view.scrollTop = 0;
     rows.querySelector('.on')?.focus({preventScroll:true});
   }
   function leave(){
     if (!on) return;
-    drop(false); keep(); on = false; adding = null;
-    document.body.classList.remove('maker'); logo.setAttribute('aria-label', 'Movie Writer, switch side');
+    drop(false); keep(); done(true); shutCal(); shutKinds(); on = false; adding = null;
+    document.body.classList.remove('maker'); bend();
     root.hidden = tabs.hidden = pdf.hidden = disp.hidden = true; closePanel();
     main.inert = document.body.matches('.board-open,.ins-dash-on');
   }
+  nameLogo();
   MW.on('document-view', v => { if (v !== 'script') leave(); });
   MW.on('palette', it => { if (on && (it.kind === 'scene' || !/^(file|movie maker)$/i.test(it.c.group) || /title page/i.test(it.c.label))) leave(); });
-  MW.on('load', () => { chosen = {}; adding = null; picked.clear(); sched = null; who = null; drop(false); const f = sheet.querySelector('input'); if (f) f.value = ''; if (on) setTimeout(render); });
+  MW.on('load', () => { chosen = {}; adding = null; picked.clear(); sched = null; who = null; edit = null; shutCal(); shutKinds(); drop(false); const f = sheet.querySelector('input'); if (f) f.value = ''; if (on) setTimeout(render); });
   MW.on('refresh', () => { if (on && !busy && !drag) queueMicrotask(render); });
   small.addEventListener('change', () => { if (small.matches) leave(); });
   addEventListener('keydown', e => {
@@ -529,6 +732,7 @@
   MW.addCommand('Schedule PDF', () => makePdf('schedule'), '', 'Movie Maker');
   MW.addCommand('Day Out of Days', () => { enter(); show('schedule'); schedTabs[2].click(); }, '', 'Movie Maker');
   MW.addCommand('Day Out of Days PDF', () => makePdf('dood'), '', 'Movie Maker');
+  MW.addCommand('Production Header', () => { enter(); if (on) openHead(); }, '', 'Movie Maker');
   MW.addCommand('Schedule', () => { enter(); show('schedule'); }, '', 'Movie Maker');
 
   /* ================= printable breakdown ================= */
@@ -554,7 +758,7 @@
   const INK = {intd:'1 1 1', extd:'0.957 0.804 0.333', intn:'0.663 0.776 0.902', extn:'0.612 0.78 0.604', dusk:'0.945 0.671 0.545'};
   function layout(D, name, kind){
     const wide = kind === 'dood', L0 = 64, R0 = wide ? 992 : 752, tallPt = wide ? 612 : 792;
-    const pages = [], dept = wide ? 'Day Out of Days' : kind === 'schedule' ? 'Shooting Schedule' : 'Art Department'; let raw = '', y = 0;
+    const pages = [], dept = wide ? 'Day Out of Days' : kind === 'schedule' ? 'Shooting Schedule' : 'Art Department'; let raw = '', y = 0, pics = [];
     const n2 = v => (v * PX).toFixed(2), ny = v => (tallPt - v * PX).toFixed(2);
     const text = (x, yy, s, size = 11, face = 'F20', o = {}) => {
       s = String(s); const tr = o.track || 0, w = s.length * (size * EM + tr);
@@ -562,15 +766,22 @@
     };
     const rule = (x1, x2, yy, dark) => { raw += (dark ? '0.07' : '0.85') + ' G 0.75 w ' + n2(x1) + ' ' + ny(yy) + ' m ' + n2(x2) + ' ' + ny(yy) + ' l S\n'; };
     const box = (x, yy, done) => { const a = x + .5, b = yy + .5; raw += '0.07 G 0.75 w ' + n2(a) + ' ' + ny(b + 9) + ' ' + n2(9) + ' ' + n2(9) + ' re S\n'; if (done) raw += n2(a + 2) + ' ' + ny(b + 2) + ' m ' + n2(a + 7) + ' ' + ny(b + 7) + ' l ' + n2(a + 7) + ' ' + ny(b + 2) + ' m ' + n2(a + 2) + ' ' + ny(b + 7) + ' l S\n'; };
+    // the production header, on the first page
+    const letter = () => {
+      const h = head(), pic = picOk(h), l = LEFTY.filter(([k]) => words(h, k)), r = RIGHTY.filter(([k]) => words(h, k)); if (!pic && !l.length && !r.length) return 0;
+      let x = L0, low = 98; if (pic){ const k = Math.min(150 / pic.w, 78 / pic.h), w = pic.w * k, t = pic.h * k; pics.push({x:x * PX, y:98 * PX, w:w * PX, h:t * PX, pw:pic.w, ph:pic.h, data:atob(pic.src.split(',')[1])}); x += w + 18; low += t; }
+      const mid = r.length ? R0 - (wide ? 300 : 250) : R0, put = (x, w, L) => { let at = 107; L.forEach(([a, b, face]) => { if (a) text(x, at, a, 10, 'F20', {grey:'0.4'}); wrap(b, fit(w - (a ? 66 : 0), 10)).forEach(q => { text(x + (a ? 66 : 0), at, q, 10, face); at += 14; }); }); low = Math.max(low, at - 10); };
+      put(x, mid - x - 16, l.map(([k]) => ['', words(h, k), k === 'company' ? 'F21' : 'F20'])); put(mid, R0 - mid, r.map(([k, n]) => [n, words(h, k), 'F20'])); rule(L0, R0, low + 14); return low - 81 + 6;
+    };
     const start = (h, sumup) => {
       raw = '0.07 g\n';
       text(L0, 69, name.length > 70 ? name.slice(0, 69) + '…' : name, 10, 'F21'); text(R0, 69, dept, 10, 'F20', {right:1}); rule(L0, R0, 81, 1);
-      y = 101; wrap(h, 36).forEach(l => { y += 36; text(L0, y, l, 34, 'F22', {track:-1.53}); });
+      y = 101 + (pages.length ? 0 : letter()); wrap(h, 36).forEach(l => { y += 36; text(L0, y, l, 34, 'F22', {track:-1.53}); });
       y += 28; let x = L0;
       sumup.forEach(([b, t]) => { x += text(x, y, b, 12, 'F21'); if (t) x += text(x, y, ' ' + t, 12); x += 22; });
       y += 38;
     };
-    const finish = () => { text(R0, wide ? 773 : 1013, pages.length + 1, 10, 'F20', {right:1}); pages.push({items:[], raw, size:wide ? [792, 612] : undefined}); raw = ''; };
+    const finish = () => { text(R0, wide ? 773 : 1013, pages.length + 1, 10, 'F20', {right:1}); pages.push({items:[], raw, images:pics, size:wide ? [792, 612] : undefined}); raw = ''; pics = []; };
     const heads = (h, cols) => { cols.forEach(c => c[1] && text(c[0], y, c[1], 9.5, 'F20', {right:c[2], grey:'0.4'})); y += 9; rule(L0, R0, y, 1); };
     // rows of cells: [x, text, {width,right,face,size,grey}]; carries on to a new page when full
     function grid(h, sumup, cols, body, pitch, tickAt){
@@ -587,25 +798,27 @@
     }
     if (wide){
       const O = dood(D, plan(D)), mid = (x, yy, s, size, face, o) => text(x - String(s).length * size * EM / 2, yy, s, size, face, o);
-      const NAME = 196, area = R0 - L0 - NAME - 168, per = Math.ceil(O.days.length / Math.ceil(O.days.length / 14)), w = Math.min(78, area / per), short = s => s.length > 29 ? s.slice(0, 28) + '…' : s;
+      const NAME = 200, area = R0 - L0 - NAME - 168, per = Math.ceil(O.days.length / Math.ceil(O.days.length / 14)), w = Math.min(50, (area - 8 * Math.ceil(per / 5)) / per), short = s => s.length > 25 ? s.slice(0, 24) + '…' : s;
       for (let r = 0; r < O.rows.length;){
         let next = r;
         for (let c = 0; c < O.days.length; c += per){
-          start('Day Out of Days', O.facts); const cols = O.days.slice(c, c + per), x0 = R0 - 168 - w * per, nx = [R0 - 140, R0 - 84, R0 - 28];
+          start('Day Out of Days', O.facts); const cols = O.days.slice(c, c + per), nx = [R0 - 140, R0 - 84, R0 - 28], X = []; let off = 0;
+          cols.forEach((d, i) => { if (i && d.wk) off += 8; X.push(off); off += w; }); const x0 = R0 - 168 - Math.max(off, 0);
           text(L0, y + 13, 'Cast', 10);
-          cols.forEach((d, i) => { const x = x0 + w * (i + .5), [a, b] = dayDate(d); mid(x, y, d.n, 12, 'F21'); if (a){ mid(x, y + 14, a, 9); mid(x, y + 26, b, 9); } });
+          cols.forEach((d, i) => { const x = x0 + X[i] + w / 2, [a, b] = dayDate(d); mid(x, y, d.n, 12, 'F22'); if (a){ mid(x, y + 14, a, 9); mid(x, y + 26, b, 9); } });
           ['Work', 'Hold', 'Total'].forEach((t, i) => mid(nx[i], y + 13, t, 10)); y += 37; rule(L0, R0, y, 1); y += 4;
-          next = Math.min(O.rows.length, r + Math.floor((738 - y) / 27));
+          next = Math.min(O.rows.length, r + Math.max(1, Math.floor((716 - y) / 25))); const top = y;
           O.rows.slice(r, next).forEach(q => {
-            const at = y + 15.5; text(L0 + 2, at, short(q.name), 10.5, 'F21');
-            if (look.lines){ rule(L0, R0, y + 25.5); }
+            const at = y + 15.5; text(L0, at, q.id, 10, 'F20', {grey:'0.4'}); text(L0 + 27, at, short(q.name), 10.5, 'F21');
+            if (look.lines) rule(L0, R0, y + 24);
             q.cells.slice(c, c + per).forEach((k, i) => {
-              if (!k) return; const x = x0 + w * i + 2, box = n2(x) + ' ' + ny(y + 24) + ' ' + n2(w - 4) + ' ' + n2(24) + ' re ';
-              if (k.scenes){ raw += '0.07 g ' + box + 'f\n'; mid(x + w / 2 - 2, at, k.t, 10, 'F21', {grey:'1'}); } else { raw += '0.6 G 1 w ' + box + 'S\n'; mid(x + w / 2 - 2, at, k.t, 10, 'F20', {grey:'0.27'}); }
+              if (!k || !k.t) return; const x = x0 + X[i], box = n2(x) + ' ' + ny(y + 23) + ' ' + n2(w - 1) + ' ' + n2(22) + ' re ';
+              raw += (k.scenes ? '0.07' : '0.88') + ' g ' + box + 'f\n0.07 g\n'; mid(x + w / 2 - .5, at, k.t, 10, k.scenes ? 'F21' : 'F20', {grey:k.scenes ? '1' : '0.35'});
             });
-            [q.work, q.hold, q.total].forEach((n, i) => mid(nx[i], at, n, 10.5, n ? 'F21' : 'F20', n ? {} : {grey:'0.55'})); y += 27;
+            [q.work, q.hold, q.total].forEach((n, i) => mid(nx[i], at, n, 10.5, n ? 'F21' : 'F20', n ? {} : {grey:'0.55'})); y += 25;
           });
-          if (look.lines) for (let i = 0; i <= per + 3; i++){ const x = i <= per ? x0 + w * i : R0 - 168 + 56 * (i - per); raw += '0.85 G 0.75 w ' + n2(x) + ' ' + ny(y - 27 * (next - r) - 4) + ' m ' + n2(x) + ' ' + ny(y - 1.5) + ' l S\n'; }
+          if (look.lines) [...X.map(v => x0 + v - .5), ...[0, 1, 2].map(i => R0 - 168 + 56 * i)].forEach(x => { raw += '0.85 G 0.75 w ' + n2(x) + ' ' + ny(top - 4) + ' m ' + n2(x) + ' ' + ny(y - 1) + ' l S\n'; });
+          if (next === O.rows.length){ if (!look.lines) rule(L0, R0, y + 4); text(L0 + 27, y + 21, 'On set', 10.5, 'F21'); cols.forEach((d, i) => mid(x0 + X[i] + w / 2 - .5, y + 21, O.set[c + i], 10.5, 'F21')); }
           text(L0, 773, 'S start   W work   H hold   F finish', 10); finish();
         }
         r = next;
@@ -613,23 +826,25 @@
       return pages;
     }
     if (kind === 'schedule'){
-      const P = plan(D), set = P.days.flatMap(d => d.scenes), used = P.days.filter(d => d.scenes.length), facts = [word1(used.length, 'day'), word1(set.length, 'scene'), [f8(sum(set)), 'pages']];
+      const timed = P => P.days.some(d => time(d.items));
+      const P = plan(D), set = P.days.flatMap(d => d.scenes), used = P.days.filter(d => d.items.length), clock = timed(P), facts = [word1(used.length, 'day'), word1(set.length, 'scene'), [f8(sum(set)), 'pages']];
       const begin = () => { start('Schedule', facts); y -= 22; };
-      const head = (big, small, L) => { const w = text(L0, y + 14, big, 14, 'F22', {track:-.42}); if (small) text(L0 + w + 14, y + 14, small, 10); const n = f8(sum(L)); text(R0, y + 14, n, 10, 'F21', {right:1}); text(R0 - n.length * 6.06 - 12, y + 14, plural(L.length, 'scene'), 10, 'F20', {right:1}); y += 22; rule(L0, R0, y, 1); y += 2.5; };
+      const head = (big, small, L) => { const w = text(L0, y + 14, big, 14, 'F22', {track:-.42}); if (small) text(L0 + w + 14, y + 14, small, 10); const sc = L.filter(x => !x.ban), t = time(L); let x = R0; [t && big !== 'Boneyard' ? hm(t) : '', f8(sum(sc))].forEach(n => { if (n) x -= text(x, y + 14, n, 10, 'F21', {right:1}) + 12; }); text(x, y + 14, plural(sc.length, 'scene'), 10, 'F20', {right:1}); y += 22; rule(L0, R0, y, 1); y += 2.5; };
       const block = (big, small, L) => {
-        const tall = s => { const a = wrap(s.home.name, 38), b = wrap(s.people.map(title).join(', '), 40); return {s, a, b, h:18 + (Math.max(a.length, b.length) - 1) * 12}; }, R = L.map(tall);
+        const tall = s => { if (s.ban) return {s, h:16}; const a = wrap(s.home.name, 38), b = wrap(s.people.map(title).join(', '), clock ? 38 : 45); return {s, a, b, h:18 + (Math.max(a.length, b.length) - 1) * 12}; }, R = L.map(tall);
         if (y + 25 + R[0].h > END){ finish(); begin(); }
         head(big, small, L);
         R.forEach(({s, a, b, h}) => {
           if (y + h > END){ finish(); begin(); head(big, 'continued', L); }
+          if (s.ban){ raw += '0.07 g ' + n2(L0) + ' ' + ny(y + h) + ' ' + n2(R0 - L0) + ' ' + n2(h) + ' re f\n'; text(L0 + 7, y + 11.5, s.t || 'Note', 10, 'F21', {grey:'1'}); if (s.m) text(R0 - 7, y + 11.5, hm(s.m), 10, 'F21', {right:1, grey:'1'}); y += h + 1; return; }
           raw += INK[tone(s)] + ' rg 0.8 G 0.5 w ' + n2(L0) + ' ' + ny(y + h) + ' ' + n2(R0 - L0) + ' ' + n2(h) + ' re B\n0.07 g\n';
-          const at = y + 12.5; text(L0 + 7, at, s.label, 10, 'F21'); text(L0 + 36, at, s.ie, 10); a.forEach((l, i) => text(L0 + 66, at + i * 12, l, 10, 'F21')); text(L0 + 310, at, TIME[s.dn] || '', 10); b.forEach((l, i) => l && text(L0 + 354, at + i * 12, l, 10)); text(R0 - 7, at, f8(s.e8), 10, 'F20', {right:1});
-          y += h + 2;
+          const at = y + 12.5; text(L0 + 7, at, s.label, 10, 'F21'); text(L0 + 36, at, s.ie, 10); a.forEach((l, i) => text(L0 + 66, at + i * 12, l, 10, 'F21')); text(L0 + 310, at, TIME[s.dn] || '', 10); b.forEach((l, i) => l && text(L0 + 354, at + i * 12, l, 10)); text(R0 - (clock ? 53 : 7), at, f8(s.e8), 10, 'F20', {right:1}); if (mins(s)) text(R0 - 7, at, hm(mins(s)), 10, 'F21', {right:1});
+          y += h + 1;
         });
         y += 9;
       };
       begin();
-      used.forEach(d => block('Day ' + (P.days.indexOf(d) + 1), d.date ? say(d.date) : '', d.scenes));
+      used.forEach(d => block('Day ' + (P.days.indexOf(d) + 1), d.date ? say(d.date) : '', d.items));
       if (P.bone.length) block('Boneyard', '', P.bone);
       finish(); return pages;
     }

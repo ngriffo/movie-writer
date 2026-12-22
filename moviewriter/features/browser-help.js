@@ -128,14 +128,18 @@
       actions: [['Table read', () => mw.insights.read()], ['Cast voices', () => mw.runCommand('Table read: cast voices')]]},
 
     {id: 'maker', title: 'Movie Maker', body: `
-      <p>Click the logo and choose Movie Maker. It opens the breakdown of the same script: every set, scene, prop and cast member.</p>
+      <p>Click the logo to switch to Movie Maker, and again to come back. It opens the breakdown of the same script: every set, scene, prop and cast member.</p>
       <ul>
         <li>Words you tag in the script with ${k('⌥T')} appear on their set. Click ${k('+')} to add something the script doesn't mention.</li>
         <li>Click an item to check it off. Click a scene to open it in the script.</li>
         <li>PDF, or ${k('⌘P')}, saves a printable breakdown: all sets, a page for each set, and the props list.</li>
         <li>Schedule is the stripboard. Drag scenes from the Boneyard onto a day, and between days. Click a date to change it; later days follow, skipping weekends.</li>
+        <li>Click Time on a strip to type how long it takes to shoot, like 1:30. Tab goes to the next one. Each day adds up.</li>
+        <li>+ Banner adds lunch, a company move or a note. Drag it where you want it, and click it to change it.</li>
         <li>Shift-click or ${k('⌘')}-click strips to move several at once. ${k('⌘Z')} undoes. Double-click a strip to open its scene.</li>
-        <li>Cast is the day out of days. It fills in from the board: S start, W work, H hold, F finish.</li>
+        <li>Cast is the day out of days. It fills in from the board: S start, W work, H hold, F finish. Click a name to mark the days they are away. If they are scheduled on one of those days, it shows in red.</li>
+        <li>Click the top of the page to add a picture, your company and the crew. It prints on the first page of every PDF.</li>
+        <li>Display changes the text size, the spacing and the grid lines.</li>
       </ul>`,
       actions: [['Open Movie Maker', () => mw.maker?.enter()]]},
 
