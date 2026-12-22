@@ -380,10 +380,10 @@ const VIEWS = {
       if(!copied) try { await navigator.clipboard.writeText(linkOf(S.record)); copied = true; } catch {}
       card('link'); if(copied) box.querySelector('.tw-field button').textContent = 'copied';
     };
-    return ['wait', big('write with a partner,', 'live, on this script.'), field(myName(), 'your name', ['copy link', go]), l, dim('Your script goes straight to their computer. We never see it.')];
+    return ['wait', big('write, together.'), field(myName(), 'your name', ['copy link', go]), l, dim('Your script goes straight to your partner, encrypted. It is never in the link, and MovieWriter never hosts it, copies it or sees it.')];
   },
-  link: () => ['wait', big('send this link', 'to your writing partner.'), field(linkOf(S.record).replace(/^https?:\/\//, ''), 'Link', ['copy link', (i, b) => copyLink(b)], true),
-    dim('You choose who gets in. Keep this script open until they join.'), row(btn('close the link', leave), btn('keep writing', shut))],
+  link: () => ['wait', big('share this link', 'with another MovieWriter.'), field(linkOf(S.record).replace(/^https?:\/\//, ''), 'Link', ['copy link', (i, b) => copyLink(b)], true),
+    dim('Keep this script open until they join.'), row(btn('close the link', leave), btn('keep writing', shut))],
   ask: () => ['ask', big(S.asking.name + ' wants to write with you', 'on ' + (MW.state.name || 'Untitled') + '.'), row(btn('not now', () => { const p = S?.asking; if(p){ S.asking = null; S.turned.set(p.user, (S.turned.get(p.user) || 0) + 1); S.link.send(p.id, 'no'); } shut(); }), btn('let in', letIn, true)),
     dim(S.asking.name + ' keeps a copy of the script' + (S.record.notes ? ', your drafts and notes.' : '.'))],
   join: () => ['wait', big(S.hostName ? S.hostName + ' invited you' : 'you’re invited', 'to write together.'), field(myName(), 'your name', ['ask to join', i => { const n = cleanName(i.value); n ? ask(n) : i.focus(); }]), dim('No account. You keep a copy of the script.')],
