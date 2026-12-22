@@ -781,12 +781,13 @@ function baseName(name){
 }
 function stampDate(s){ if(!s) return ''; return s.slice(0,4) + '-' + s.slice(4,6) + '-' + s.slice(6,8); }
 
-async function parseAny(name, bytes, baseParse){
-  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+async function parseAny(name, bytes, baseParse, shots){
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
   const head = new TextDecoder().decode(u8.subarray(0, 600));
-  const kind = detect(name, head);
+  const kind = shots ? 'shots' : detect(name, head);
   let res;
-  if(kind === 'pdf') res = await root.MW.pdfImport.read(u8);
+  if(shots) res = await root.MW.pdfImport.readShots(shots);
+  else if(kind === 'pdf') res = await root.MW.pdfImport.read(u8);
   else if(kind === 'closed') throw Error(root.MW.otherFormats.closed(name.split('.').pop().toLowerCase()));
   else if(kind === 'celtx' || kind === 'docx' || kind === 'rtf') res = await root.MW.otherFormats[kind](u8);
   else if(kind === 'fadein') res = await parseFadeIn(u8);
@@ -901,15 +902,19 @@ function ensureModal(){
 function fmtDate(ms){ try { return new Date(ms).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'}); } catch { return ''; } }
 
 async function importFiles(list){
-  const items = [...(list || [])];
+  let items = [...(list || [])];
+  // pictures chosen together are the pages of one script
+  const isShot = f => typeof File !== 'undefined' && f instanceof File && !f.webkitRelativePath && (/^image\//.test(f.type) || /\.(png|jpe?g|heic|heif|webp)$/i.test(f.name));
+  const shots = items.filter(isShot);
+  if(shots.length) items = [...items.filter(f => !isShot(f)), {shots, name: 'Sides ' + new Date().toLocaleDateString(undefined, {month: 'short', day: 'numeric'})}];
   if(!items.length) return;
   const results = [];
   for(const it of items){
     let r;
     try {
-      const f = await readItem(it);
+      const f = it.shots ? {name: it.name, path: it.name} : await readItem(it);
       const t0 = performance.now();
-      const res = await parseAny(f.name, f.bytes, MW.parseFountain);
+      const res = await parseAny(f.name, f.bytes, MW.parseFountain, it.shots);
       const folderParts = (f.path || '').split('/').slice(0, -1).filter(Boolean);
       const bn = baseName(f.name);
       r = {ok: true, name: f.name, path: f.path, folder: folderParts.length ? folderParts[folderParts.length - 1] : '', res, base: bn.base, backup: bn.backup, stamp: bn.stamp, ms: performance.now() - t0,
@@ -1037,7 +1042,8 @@ function commit(chosen, opts = {}){
   if(chosen.length === 1){
     MW.refreshNow();
     const s = {...chosen[0].res.summary, pages:MW.pages, scenes:MW.blocks().filter(MW.isSceneHeading).length};
-    MW.toast('Imported ' + entries[0].name + ' · ' + s.pages + (s.pages === 1 ? ' page, ' : ' pages, ') + s.scenes + (s.scenes === 1 ? ' scene' : ' scenes') + (s.notes ? ', ' + s.notes + ' notes' : ''), 3200);
+    if(chosen[0].res.shots) MW.toast(chosen[0].res.shots === 'hard' ? 'These pictures were hard to read. Many words may be wrong, so check them' : 'Read from your pictures. Check the words before you use them', 6000);
+    else MW.toast('Imported ' + entries[0].name + ' · ' + s.pages + (s.pages === 1 ? ' page, ' : ' pages, ') + s.scenes + (s.scenes === 1 ? ' scene' : ' scenes') + (s.notes ? ', ' + s.notes + ' notes' : ''), 3200);
   } else MW.toast('Imported ' + chosen.length + ' scripts', 3000);
   if(MW.renderLib) try { MW.renderLib(); } catch {}
 }

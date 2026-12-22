@@ -213,6 +213,7 @@
     if(/^Google\b/.test(n)) s += 3;
     if(/\b(Ava|Zoe|Evan|Nathan|Allison|Samantha|Tom|Susan|Joelle|Noelle|Serena|Daniel|Karen|Moira|Tessa|Fiona|Jamie|Matilda)\b/.test(n)) s += 1;
     if(/compact|espeak/i.test(n)) s -= 3;
+    if(/^(Fred|Ralph|Kathy|Junior|Grandma|Grandpa)\b/.test(n)) s -= 2;
     return s;
   }
   const VOICE_TIP = 'For more natural voices: on a Mac, open System Settings → Accessibility → Spoken Content → System Voice → Manage Voices and download a Premium voice. Or open Movie Writer in Microsoft Edge, which has Natural voices built in.';
@@ -241,6 +242,76 @@
     });
   }
   const NARR = '__narrator';
+
+  /* who sounds like a man and who like a woman. The script says so: a title (MRS. HUDSON), he and she beside
+     the name, or a first name. When it does not say, the voice is picked as before. */
+  const MALE = 'mr sir lord king prince duke father dad daddy grandpa grandfather brother uncle son husband groom man boy guy gentleman businessman policeman fireman doorman salesman waiter actor priest monk butler bellboy cowboy men';
+  const FEMALE = 'mrs ms miss madam madame lady queen princess duchess mother mom mommy mum mama grandma grandmother sister aunt daughter wife bride woman girl gal waitress actress nun maid hostess businesswoman policewoman saleswoman cowgirl women';
+  const MEN = 'aaron adam adrian al alan albert alejandro alexander alfred andre andrew angelo anthony antonio arthur austin barry ben benjamin bernard bill billy bob bobby brad bradley brandon brian bruce bruno bryan caleb carl carlos cesar chad charles charlie chris christopher chuck clarence claude clive colin connor craig curtis cyrus dan daniel danny darren dave david dean dennis derek diego dominic don donald doug douglas duncan dustin dwayne earl eddie edgar eduardo edward edwin eli elias elijah elliot eric ernest ethan eugene evan felix fernando francisco frank franklin fred frederick gabriel gary geoffrey george gerald gilbert glenn gordon graham grant greg gregory gus guy hank harold harry harvey hector henry herbert herman howard hugh hugo ian igor isaac ivan jack jackson jacob jake jamal james jared jason javier jeff jeffrey jeremy jerome jerry jim jimmy joe joel john johnny jon jonathan jorge jose joseph josh joshua juan julio justin karl keith ken kenneth kevin kurt kyle larry lawrence leo leon leonard leroy lewis liam lloyd logan louis lucas luis luke malcolm marco marcus mario mark martin marvin mason matt matthew maurice max michael miguel mike miles milton mitch mohammed nathan nathaniel ned neil nicholas nick nigel noah norman oliver omar oscar otto owen pablo patrick paul pedro percy perry pete peter phil philip phillip pierre rafael ralph ramon randall ray raymond reginald ricardo richard rick ricky rob robert roberto rodney roger roland ron ronald rory ross roy rudy rupert russell ryan samuel scott sean sebastian seth shane sherlock sidney simon stan stanley stephen steve steven stuart ted terrence theo theodore thomas tim timothy toby todd tom tommy tony travis trevor tyler vernon victor vince vincent vladimir walter warren wayne wesley will william winston xavier zachary';
+  const WOMEN = 'abigail ada adriana agatha agnes aisha alexandra alexandria alice alicia alison allison alma amanda amber amelia amy ana andrea angela angelica anita ann anna annabelle anne annie april ariana audrey ava barbara beatrice becky bella bernadette bertha beryl beth betty beverly bianca bonnie brenda bridget brittany camila candace carla carmen carol caroline carolyn cassandra catherine cathy cecilia celeste celia charlotte chelsea chloe christina christine cindy claire clara clarissa claudia colleen connie constance cora courtney crystal cynthia daisy daniela danielle daphne dawn deborah debra delia della denise diana diane dolores donna dora doris dorothy edith edna eileen elaine eleanor elena elizabeth ella ellen eloise elsa emily emma erica erin esmeralda estelle esther ethel eva evelyn faith fatima faye felicia fiona flora florence frances francesca gabriela gabrielle georgia geraldine gertrude gina ginger gladys gloria grace greta gwen hannah harriet hazel heather heidi helen helena henrietta hilda holly ida imogen ingrid irene iris isabel isabella isabelle ivy jacqueline jane janet janice jean jeanette jennifer jenny jessica jill joan joanna josephine joyce juanita judith judy julia juliana julie juliet june karen kate katherine kathleen kathryn kathy katie kayla kimberly kristen kristin laura lauren leah lena lillian lily linda lisa lois lorraine louise lucia lucille lucy lydia mabel madeline maggie marcia margaret margot maria marianne marie marilyn marjorie marlene marsha martha mary matilda maureen maya megan melanie melissa mercedes michelle mildred minnie miranda miriam molly monica muriel nadia nancy naomi natalie natasha nicole nina nora norma olga olive olivia opal ophelia pamela patricia patty paula pauline pearl peggy penelope penny phoebe phyllis priscilla rachel ramona rebecca regina renee rhonda rita roberta rosa rosalie rose rosemary roxanne ruby ruth sabrina sally samantha sandra sara sarah selena serena sharon sheila shirley sofia sonia sophia sophie stella stephanie sue susan susannah suzanne sylvia sylvie tabitha tamara tammy tanya teresa thelma theresa tiffany tina ursula valerie vanessa vera veronica victoria viola violet virginia vivian wanda wendy whitney wilma yolanda yvonne zoe';
+  const setOf = s => new Set(s.split(' ')), saysM = setOf(MALE), saysF = setOf(FEMALE), nameM = setOf(MEN), nameF = setOf(WOMEN);
+  let sexKey = '', sexMap = new Map();
+  function sexes(){
+    const cast = MW.characters(), bl = MW.blocks(), k = MW.state.id + '|' + bl.length + '|' + cast.join('|');
+    if(k === sexKey) return sexMap;
+    sexKey = k; sexMap = new Map();
+    const lines = bl.filter(b => b.dataset.t === 'action').map(textOf), spoken = bl.filter(b => b.dataset.t === 'dialogue').map(textOf);
+    const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const finder = n => new RegExp("(?:\\b([A-Za-zÀ-ÿ]+)\\.?\\s+)?(?:\\b([A-Za-zÀ-ÿ]+)\\.?\\s+)?(?<![A-Za-zÀ-ÿ'’])" + esc(n) + "(?![A-Za-zÀ-ÿ])", 'gi');
+    const find = new Map(cast.map(n => [n, finder(n)]));
+    cast.forEach(n => {
+      let v = 0; const own = n.toLowerCase().split(/[^a-zà-ÿ]+/).filter(Boolean);
+      // the cue itself: MRS. HUDSON, WAITRESS, OLD MAN
+      own.forEach((w, i) => { if(saysM.has(w)) v += 12; if(saysF.has(w)) v -= 12; if(!i || saysM.has(own[0]) || saysF.has(own[0]) || own[0] === 'dr'){ if(nameM.has(w)) v += 5; if(nameF.has(w)) v -= 5; } });
+      // longer cues that hold this name are someone else (MISS STAPLETON is not STAPLETON)
+      const other = cast.filter(o => o !== n && o.includes(n)).map(finder);
+      const strip = t => other.reduce((s, r) => s.replace(r, ' '), t);
+      const before = (t, w) => { for(const m of t.matchAll(find.get(n))) for(const p of [m[1], m[2]]){ const q = (p || '').toLowerCase(); if(!q) continue;
+        if(saysM.has(q) && q !== 'man' && q !== 'men' && q !== 'son') v += w; if(saysF.has(q) && q !== 'women') v -= w;
+        if(/^[A-Z]/.test(p)){ if(nameM.has(q)) v += w; if(nameF.has(q)) v -= w; } } };
+      let said = 0;
+      for(const line of lines){
+        const t = strip(line); find.get(n).lastIndex = 0; if(!find.get(n).test(t)) continue;
+        before(t, 3);
+        // he and she count only from the name on, up to the next person's name
+        const from = t.search(new RegExp(esc(n) + '(?![A-Za-z])', 'i')); let rest = t.slice(from + n.length), cut = rest.length;
+        cast.forEach(o => { if(o === n) return; const c = rest.search(new RegExp('\\b' + esc(o) + '\\b', 'i')); if(c >= 0) cut = Math.min(cut, c); });
+        // how they are introduced: BARRYMORE (50s), the pale, immaculate butler
+        const intro = /^\s*(?:\([^)]*\))?\s*,\s*([^.;]{0,70})/.exec(rest.slice(0, cut));
+        if(intro){ const ws = intro[1].toLowerCase().split(/[^a-z]+/), at = ws.findIndex(w => (saysM.has(w) || saysF.has(w)) && !/s$|^sir$|^lord$|^lady$/.test(w)); if(at >= 0 && !ws.slice(0, at).some(w => /^(his|her|their|with|and|of|to|from|by|for|at)$/.test(w))) v += saysM.has(ws[at]) ? 4 : -4; }
+        const she = /\b(she|her|hers|herself|he|his|him|himself)\b/i.exec(rest.slice(0, Math.min(cut, 220)));
+        if(she && Math.abs(said) < 12){ const f = /^(she|her)/i.test(she[1]) ? -2 : 2; v += f; said += f; }
+      }
+      spoken.forEach(t => before(strip(t), 1));
+      sexMap.set(n, v > 1 ? 'm' : v < -1 ? 'f' : '');
+    });
+    // REGGIE'S VOICE is Reggie
+    cast.forEach(n => { const m = /^(.+)['’]S VOICE\b/.exec(n); if(m && sexMap.get(m[1])) sexMap.set(n, sexMap.get(m[1])); });
+    return sexMap;
+  }
+  const VOICE_F = setOf('samantha karen moira tessa fiona victoria kathy allison ava susan zoe joelle noelle nicky serena kate stephanie martha catherine matilda veena tara isha sangeeta flo sandy shelley grandma princess agnes vicki zira jenny aria michelle ana emma sonia libby maisie natasha clara hazel heera neerja emily leah luna molly yan rosa linda jessa jane nancy sara cora elizabeth amber ashley monica');
+  const VOICE_M = setOf('daniel fred alex aman rishi eddy reed rocko ralph grandpa tom evan nathan aaron arthur gordon lee oliver bruce jamie malcolm david mark guy christopher eric roger steffan andrew brian ryan thomas william liam connor george prabhat mitchell wayne james sam luke davis jason tony brandon jacob');
+  function voiceSex(v){
+    const n = (v.name || '').toLowerCase();
+    if(/\bfemale\b/.test(n) || n === 'google us english') return 'f';
+    if(/\bmale\b/.test(n)) return 'm';
+    for(const w of n.replace(/multilingual/g, '').split(/[^a-z]+/)){ if(VOICE_F.has(w)) return 'f'; if(VOICE_M.has(w)) return 'm'; }
+    return '';
+  }
+  // men get the men's voices in order of how much they speak, women the women's, everyone else what is left
+  let castKey = '', castMap = new Map();
+  function castVoice(name, pool){
+    const cast = MW.characters(), sex = sexes(), k = sexKey + '#' + pool.map(v => v.voiceURI).join('|');
+    if(k !== castKey){
+      castKey = k; castMap = new Map(); const used = new Map();
+      // the old robot voices only when there is nothing else: a good voice at another pitch beats them
+      const human = l => { const h = l.filter(v => !/^(Fred|Ralph|Kathy|Junior|Albert)\b/.test(v.name)); return h.length ? h : l; }, rest = human(pool.slice(1));
+      const give = (n, list) => { const least = Math.min(...list.map(v => used.get(v) || 0)), voice = list.find(v => (used.get(v) || 0) === least); used.set(voice, least + 1); castMap.set(n, {voice, lap: least, sex: sex.get(n)}); };
+      cast.filter(n => sex.get(n)).forEach(n => { const same = human(pool.filter(v => voiceSex(v) === sex.get(n))), free = same.filter(v => v !== pool[0]); if(same.length) give(n, free.length ? free : same); });
+      cast.filter(n => !castMap.has(n)).forEach(n => give(n, rest));
+    }
+    return castMap.get(name);
+  }
   function autoCfg(name){
     const pool = voicePool(); const s = settings();
     const narrIdx = 0; // the best-sounding voice narrates
@@ -249,6 +320,12 @@
     let k = cast.indexOf(name); if(k < 0) k = cast.length + (hue(name) % 7);
     const h = hue(name);
     let voice = null;
+    const fit = pool.length > 1 ? castVoice(name, pool) : null;
+    if(fit){
+      // two people on one voice sit apart in pitch, still sounding like themselves
+      const pitch = clamp(1 + ((h % 5) - 2) * 0.03 + [0, -0.14, 0.12, -0.24][fit.lap % 4], 0.6, 1.5);
+      return {voice: fit.voice, pitch: +pitch.toFixed(2), rate: +clamp(0.97 + ((h >> 2) % 5 - 2) * 0.03, 0.8, 1.2).toFixed(2)};
+    }
     if(pool.length > 1){
       const others = pool.filter((_, i) => i !== narrIdx);
       voice = others[k % others.length];
@@ -1274,5 +1351,5 @@
   }, true);
   window.addEventListener('beforeunload', () => { if(hasTTS) try { speechSynthesis.cancel(); } catch(e){} });
 
-  MW.insights = {say, sayStop, sidesList, sides: name => { fresh(); return exportSides(name); }, location:head=>{openDash();detail={type:'location',value:siteFor({head}).name};renderDash();},character:name=>{openDash();detail={type:'character',value:name};renderDash();},analyze, collect, open: openDash, close: closeDash, toggle: toggleDash, read: startRead, stop, pause, resume, step, castVoices: () => toggleCast(true), get reading(){ return TR.on; }, get state(){ return TR; }};
+  MW.insights = {sexes, cfgFor, say, sayStop, sidesList, sides: name => { fresh(); return exportSides(name); }, location:head=>{openDash();detail={type:'location',value:siteFor({head}).name};renderDash();},character:name=>{openDash();detail={type:'character',value:name};renderDash();},analyze, collect, open: openDash, close: closeDash, toggle: toggleDash, read: startRead, stop, pause, resume, step, castVoices: () => toggleCast(true), get reading(){ return TR.on; }, get state(){ return TR; }};
 })();

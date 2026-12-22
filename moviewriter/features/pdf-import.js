@@ -160,14 +160,14 @@ function columns(pages){
 }
 
 function parse(pages, imp){
-  const scan = !!pages.scan;
+  const scan = !!pages.scan, shots = !!pages.shots;
   pages = pages.map(p => ({...p, lines: p.lines || lineUp(p.items)}));
   const roman = new Set(pages.filter(p => p.lines.some(l => (l.y < 70 || l.y > p.h - 58) && l.segs.some(s => ROMAN.test(s.text)))));
   clean(pages);
   const blank = pages.filter(p => !p.lines.length).length;
   if(!pages.some(p => p.lines.length)) throw Error('this PDF is a scan (pictures of pages) and no words could be read from it');
   const first = pages.findIndex(p => p.lines.length);
-  const hasTitle = isTitle(pages[first], pages[first + 1]);
+  const hasTitle = isTitle(pages[first], pages[first + 1]) && (!shots || pages[first].lines.some(l => l.segs.some(s => /\bby:?$/i.test(s.text))));
   let covers = hasTitle ? 1 : 0;
   while(covers && covers < 4 && pages[first + covers + 1] && roman.has(pages[first + covers])) covers++;
   // a scan can carry several cover sheets (title, credits, dedication) before the first scene
@@ -306,7 +306,7 @@ function parse(pages, imp){
     if(!Object.keys(b.m).length) delete b.m;
   });
   const scenes = blocks.filter(b => b.t === 'scene').length, cues = blocks.filter(b => b.t === 'character').length;
-  if(!scenes && cues < 3) throw Error('this PDF does not look like a screenplay');
+  if(!scenes && cues < (shots ? 1 : 3)) throw Error('this PDF does not look like a screenplay');
   const title = hasTitle ? titleOf(pages.slice(first, first + covers), L, R, imp) : {title:'', credit:'', author:'', source:'', date:'', contact:''};
   if(scan && hasTitle && !title.author){
     const words = pages.slice(first, first + covers).flatMap(p => p.lines.map(l => l.segs.map(s => s.text).join(' '))), at = words.findIndex(w => /\bby:?$/i.test(w));
@@ -368,7 +368,17 @@ async function read(bytes){
   if(pages.scan){ res.pdf.scan = true; res.warnings.push('Read from a scan, so check the spelling'); }
   return res;
 }
-const API = {parse, pagesOf, read};
+// pictures of pages, such as screenshots of an actor's sides
+async function readShots(files){
+  let reader; try { reader = await import(new URL('shot-reader.mjs', here).href); } catch { throw Error('the reader could not load. Check your connection and try again'); }
+  const say = n => root.MW.toast(n ? `Reading picture ${n} of ${files.length}…` : files.length > 1 ? 'Reading the pictures…' : 'Reading the picture…', 60000);
+  const pages = await reader.readShots(files, n => say(Math.min(n, files.length)));
+  if(!pages.length) throw Error('no words could be read');
+  let res; try { res = parse(pages, root.MW.importer); } catch(err){ throw Error(err.message.replace('this PDF does', 'the pictures do')); }
+  res.format = 'Screenshots'; res.shots = pages.poor > .065 ? 'hard' : 'ok'; delete res.extra.layout;
+  res.warnings.push('Read from pictures, so check the words'); return res;
+}
+const API = {parse, pagesOf, read, readShots};
 if(typeof module !== 'undefined' && module.exports) module.exports = API;
 else if(root.MW) root.MW.pdfImport = API;
 })();

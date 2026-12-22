@@ -6,7 +6,7 @@ const vendor = new URL('../vendor/tesseract/', import.meta.url).href;
 const median = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1] ?? 0; };
 const straight = s => s.replace(/[‘’`´]/g, "'").replace(/[“”„]/g, '"').replace(/''/g, '"').replace(/[®©™°]/g, '').replace(/—|–-|-–|-~|~-/g, '--').replace(/–/g, '-').replace(/…/g, '...');
 
-function distance(a, b){
+export function distance(a, b){
   let row = Array.from({length: b.length + 1}, (_, i) => i);
   for(let i = 1; i <= a.length; i++){
     const next = [i];
@@ -36,7 +36,7 @@ function dust(ctx, W, H){
 }
 
 /* lines of words -> straightened pieces of text */
-function tidy(page){
+export function tidy(page){
   const lines = page.lines.filter(l => l.words.length);
   const widths = lines.flatMap(l => l.words.filter(w => w.s.length > 3).map(w => (w.x2 - w.x) / (w.s.length - .2)));
   const cw = median(widths) || 7.2;
@@ -104,7 +104,7 @@ function align(pages){
   pages.forEach((p, n) => p.items.forEach(i => { i.x += shift[n]; }));
 }
 /* a name misread once or twice is put right from the times it was read well */
-function names(pages){
+export function names(pages){
   const isName = s => s === s.toUpperCase() && /^[A-Z][A-Z .'#&\d-]{2,28}$/.test(s);
   const bare = s => s.replace(/\s*\(.*$/, '').trim(), count = new Map();
   pages.forEach(p => p.items.forEach(i => { const n = bare(i.s); if(i.x > 200 && isName(n)) count.set(n, (count.get(n) || 0) + 1); }));
@@ -148,7 +148,9 @@ export function clean(raw){
 }
 
 /* doc is an open pdf.js document. progress(done, total) after every page */
-export async function readScan(doc, progress){
+export const readScan = async (doc, progress) => clean(await readRaw(doc, progress));
+// plain: pictures that are not whole pages, so there is no margin to look for scene numbers in
+export async function readRaw(doc, progress, {plain} = {}){
   const {default: T} = await import(vendor + 'tesseract.esm.min.js');
   const phone = Math.min(screen.width, screen.height) < 700, cores = navigator.hardwareConcurrency || 4;
   const count = Math.min(doc.numPages, phone ? 2 : Math.max(2, Math.min(6, cores - 2)));
@@ -174,7 +176,7 @@ export async function readScan(doc, progress){
           b: [l.baseline.x0 * k, l.baseline.y0 * k, l.baseline.x1 * k, l.baseline.y1 * k],
           words: l.words.map(q => ({s: q.text, c: q.confidence, x: q.bbox.x0 * k, x2: q.bbox.x1 * k, y0: q.bbox.y0 * k, y1: q.bbox.y1 * k}))
         }))))};
-        await sceneNumbers(w, ctx, raw[n - 1], k);
+        if(!plain) await sceneNumbers(w, ctx, raw[n - 1], k);
         progress?.(++done, doc.numPages);
       }
       canvas.width = canvas.height = 0;
@@ -182,5 +184,5 @@ export async function readScan(doc, progress){
     const first = await start();
     await Promise.all([run(first), ...Array.from({length: count - 1}, async () => run(await start()))]);
   } finally { workers.forEach(w => w.terminate()); }
-  return clean(raw);
+  return raw;
 }

@@ -14,6 +14,7 @@
       <p>Choose ${menu('File → New Script')} and type a scene heading, such as INT. KITCHEN - NIGHT. Press Return and keep writing. Movie Writer formats the page for you.</p>
       <p>To open a script you already have, press ${k('⌘O')} or choose ${menu('File → Open')}. Movie Writer reads Final Draft (.fdx), Fade In, Fountain, Highland, PDF, Celtx, Trelby, Word (.docx), rich text, plain text and Movie Writer files. You can also drop a file on the window.</p>
       <p>A PDF opens as a script you can edit. It keeps the words, scenes, characters and dialogue. Read it through once, because a PDF does not say what each line is. A scanned script is only pictures of pages, so Movie Writer reads the words off each picture first. That takes about half a minute on a computer and longer on a phone, it works in English, and some words will come out wrong. If you have the original file, open that instead.</p>
+      <p>Only have screenshots, such as sides from a casting app? Choose Open or Import and pick them all together. They become one script, and the pictures stay on your device. Take them so each one shows whole lines, and check the words afterward. A dark name stamped across the page makes more mistakes.</p>
       <p>To bring in many scripts at once, choose ${menu('File → Import Folder')}.</p>
       <p>Every script you open or start is kept under ${menu('File → Scripts')}. Click one to switch to it.</p>
       <p>Want to look around first? Open the sample screenplay, The Hound of the Baskervilles. It always opens as the original, so you can play with it freely. ${menu('Help → Quick Start')} opens a one page guide written as a script.</p>`,
@@ -122,7 +123,7 @@
       <p>A table read plays the script aloud with your computer's voices. If no voices are available, it follows along silently so you can read at speed.</p>
       <ul>
         <li>${k('⌘⇧R')} starts reading from the cursor.</li>
-        <li>${menu('Table read: cast voices')} lets you choose a voice for each character.</li>
+        <li>${menu('Table read: cast voices')} lets you choose a voice for each character. Men and women get a fitting voice when the script makes it clear.</li>
       </ul>
       <p>To practice your lines, open ${menu('Table read: cast voices')} and press ${menu('Me')} next to your character. The table read voices everyone else and waits for you on your lines. Press Space to go on.</p>`,
       actions: [['Table read', () => mw.insights.read()], ['Cast voices', () => mw.runCommand('Table read: cast voices')]]},
