@@ -85,9 +85,33 @@ const titleDone = el('button', 'ph-title-done', 'Done');
 titleDone.onclick = () => { document.activeElement?.blur(); MW.coverDesigner.hide(); };
 $('#title-inspector header').append(titleDone);
 
+/* reading in Focus: the page itself scrolls, because that is what makes a phone's browser shrink its address bar.
+   Typing goes back to #main scrolling. The words keep their place either way, and the rest of the app goes on
+   asking #main where it is, so #main answers for the page while the page is the one that moves. */
+const main = $('#main'), root = document.documentElement, native = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
+let paged = false, spot = 0;
+Object.defineProperty(main, 'scrollTop', {configurable: true, get(){ return paged ? scrollY : native.get.call(main); }, set(y){ if(paged) scrollTo(0, y); else native.set.call(main, y); }});
+main.getBoundingClientRect = () => paged ? new DOMRect(0, 44, root.clientWidth, innerHeight - 44) : Element.prototype.getBoundingClientRect.call(main);
+function paging(){
+  const c = body.classList, on = small.matches && c.contains('phone') && c.contains('focus') && !['ph-edit', 'board-open', 'ins-dash-on', 'ph-scenes'].some(k => c.contains(k));
+  if(on === paged) return;
+  const y = spot;
+  if(on){ paged = true; root.classList.add('ph-page'); scrollTo(0, y); }
+  else { scrollTo(0, 0); paged = false; root.classList.remove('ph-page', 'ph-down'); native.set.call(main, y); }
+  spot = y;
+}
+main.addEventListener('scroll', e => { if(!paged && e.isTrusted) spot = native.get.call(main); }, {passive: true});
+addEventListener('scroll', () => {
+  if(!paged) return;
+  const y = Math.max(0, scrollY), by = y - spot; spot = y;
+  if(Math.abs(by) > 3 || y < 40) root.classList.toggle('ph-down', by > 0 && y >= 40); // the X goes and comes back with the address bar
+  main.dispatchEvent(new Event('scroll'));
+}, {passive: true});
+new MutationObserver(paging).observe(body, {attributes: true, attributeFilter: ['class']});
+
 /* typing: only after a tap in the script, so opening a script shows the tabs, not the typing bar */
 let tapped = 0;
-function typing(on){ body.classList.toggle('ph-edit', on && small.matches); if(on) keyboard(); }
+function typing(on){ body.classList.toggle('ph-edit', on && small.matches); paging(); if(on) keyboard(); }
 MW.ed.addEventListener('pointerup', () => { tapped = Date.now(); setTimeout(() => { if(document.activeElement === MW.ed) typing(true); }, 60); });
 MW.ed.addEventListener('focus', () => { if(Date.now() - tapped < 800) typing(true); });
 MW.ed.addEventListener('blur', () => setTimeout(() => { if(document.activeElement !== MW.ed) typing(false); }, 150));
@@ -96,8 +120,8 @@ const vv = window.visualViewport;
 function keyboard(){
   if(!vv || !small.matches || vv.scale > 1.05) return; // a pinch zoom is not a keyboard
   if(document.activeElement === MW.ed){
-    if(document.documentElement.clientHeight - vv.height > 150) body.classList.add('ph-edit'); // also when the keyboard came up without a tap
-    if(scrollY) scrollTo(0, 0); // iPhones slide the whole page up; the script scrolls by itself, so the page stays put
+    if(document.documentElement.clientHeight - vv.height > 150) { body.classList.add('ph-edit'); paging(); } // also when the keyboard came up without a tap
+    if(scrollY && !paged) scrollTo(0, 0); // iPhones slide the whole page up; the script scrolls by itself, so the page stays put
   }
   body.style.setProperty('--ph-kb', Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) + 'px');
   body.style.setProperty('--ph-shift', Math.max(0, Math.round(vv.offsetTop)) + 'px'); // iPhones slide the page up under the keyboard
