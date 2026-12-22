@@ -830,6 +830,7 @@ async function parseAny(name, bytes, baseParse){
   // "FADE IN:" or an epigraph before the first scene heading, stays in the script and is paginated from page 1.
   res.summary = summarize(res);
   res.hash = hashBlocks(res.blocks);
+  for(const other of res.others || []){ other.summary = summarize(other); other.hash = hashBlocks(other.blocks); }
   if(['Final Draft','Fountain','PDF'].includes(res.format))res.hash+=':'+hashBlocks([{t:'title',x:JSON.stringify(res.title)}]);
   if(res.format==='Movie Writer Project') res.hash=hashBlocks([{t:'project',x:JSON.stringify([res.title,res.blocks,res.extra])}]);
   else if(kind==='moviewriter') res.hash += ':'+hashBlocks([{t:'title',x:JSON.stringify(res.title.importedLines || res.title.title)}]);
@@ -918,6 +919,11 @@ async function importFiles(list){
       r = {ok: false, name: it.name || '?', error: /zip|xml|screenplay inside/i.test(msg) ? "Can't read this file. It may be damaged or from another app." : msg};
     }
     results.push(r);
+    // one file with several scripts inside (a Celtx project): list each of them
+    if(r.ok && r.res.others){
+      const base = r.base; r.base = base + ' · ' + r.res.part;
+      for(const res of r.res.others) results.push({...r, res, name: r.name + ' · ' + res.part, base: base + ' · ' + res.part});
+    }
   }
   // duplicates (identical content) and backups
   const seen = new Map();
@@ -1003,12 +1009,12 @@ function showSheet(results){
     go.textContent = n ? 'Import ' + n + (n === 1 ? ' script' : ' scripts') : 'Nothing selected';
     go.disabled = !n;
   };
-  m.querySelector('.imp-sub').textContent = ok.length + ' of ' + results.length + ' files read · about ' + pages + ' pages' +
+  m.querySelector('.imp-sub').textContent = (results.some(r => r.res?.part) ? ok.length + ' scripts found · about ' : ok.length + ' of ' + results.length + ' files read · about ') + pages + ' pages' +
     (results.some(skippable) ? ' · backups and duplicates are unticked' : '');
   skip.checked = true;
   skip.onchange = () => { results.forEach(r => { if(r.cb && skippable(r)) r.cb.checked = !skip.checked; }); update(); };
   list.onchange = update; update();
-  m.querySelector('.imp-h').textContent = results.length === 1 ? 'Import ' + nameFor(results[0]) : 'Bringing in ' + results.length + ' files';
+  m.querySelector('.imp-h').textContent = results.length === 1 ? 'Import ' + nameFor(results[0]) : 'Bringing in ' + results.length + (results.some(r => r.res?.part) ? ' scripts' : ' files');
   go.onclick = () => commit(results.filter(r => r.cb && r.cb.checked));
   MW.openModal('#impModal');
 }

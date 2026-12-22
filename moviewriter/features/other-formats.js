@@ -22,7 +22,7 @@ function trelby(text){
   const J = {'>':' ', '+':'  ', '&':'', '|':'\n'};
   const blocks = [], titles = [], notes = []; let cur = '', t = null;
   for(const line of text.replace(/^\ufeff/, '').split(/\r?\n/)){
-    if(/^#Title-String /.test(line)){ titles.push(line.replace(/^#Title-String /, '').split(',').slice(6).join(',')); continue; }
+    if(/^#Title-String /.test(line)){ const c = line.replace(/^#Title-String /, '').split(','); titles.push({y: +c[1] || 0, lines: c.slice(6).join(',').split('\\n').filter(s => s.trim())}); continue; }
     if(line.startsWith('#') || line.length < 2 || !(line[0] in J || line[0] === '.') || !(line[1] in T)) continue;
     t = T[line[1]]; cur += line.slice(2);
     if(line[0] !== '.'){ cur += J[line[0]]; continue; }
@@ -30,7 +30,11 @@ function trelby(text){
     cur = '';
   }
   if(notes.length && blocks.length) (blocks.at(-1).m.notes ||= []).push(...notes);
-  const title = I.mapTitlePage(titles.flatMap(s => s.split('\\n')).filter(s => s.trim()).map(s => ({text: s, align: 'center', bookmark: '', gap: 0})));
+  // top to bottom; whatever is placed after the author, or low on the page, is contact and rights lines
+  const rows = titles.sort((a, b) => a.y - b.y).flatMap(t => t.lines.map((s, i) => ({text: s, y: t.y, first: !i, align: 'center', bookmark: '', gap: 0})));
+  const by = rows.findIndex(r => /^((written|screenplay|story|teleplay|created)( and \w+)?\s*by|by)$/i.test(r.text.trim()));
+  const low = rows.find((r, i) => r.first && i && (by >= 0 ? i > by + 1 : r.y >= 225)); if(low) low.gap = 8;
+  const title = I.mapTitlePage(rows);
   return done('Trelby', blocks, title);
 }
 
@@ -39,17 +43,36 @@ async function celtx(bytes){
   const z = await I.unzip(bytes), names = z.names.filter(n => /(^|\/)script[^/]*\.html?$/i.test(n));
   if(!names.length) throw Error('no script inside this Celtx file');
   const T = {sceneheading:'scene', action:'action', character:'character', dialog:'dialogue', dialogue:'dialogue', parenthetical:'parenthetical', transition:'transition', shot:'shot', act:'action', text:'action'};
-  const blocks = [];
+  const kid = (n, tag) => n.c.find(c => typeof c === 'object' && c.tag === tag), docs = new Map();
+  try {
+    const walk = n => { if(n.tag === 'cx:Document' && n.a['cx:localFile']) docs.set(n.a['cx:localFile'], {name: n.a['dc:title'] || '', film: /ScriptDocument$/.test(kid(n, 'cx:doctype')?.a['RDF:resource'] || '')}); n.c.forEach(c => typeof c === 'object' && walk(c)); };
+    walk(I.parseXml(await z.text('project.rdf')));
+  } catch {}
+  const found = [];
   for(const name of names){
     // parsed as an inert document: nothing in it loads or runs
-    const doc = new DOMParser().parseFromString(await z.text(name), 'text/html');
+    const doc = new DOMParser().parseFromString(await z.text(name), 'text/html'), blocks = [];
     for(const p of doc.body.querySelectorAll('p')){
       p.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
       const kind = [...p.classList].map(c => T[c.toLowerCase()]).find(Boolean) || 'action';
       blocks.push({t: kind, x: p.textContent.replace(/[ \t\r]*\n[ \t\r]*/g, kind === 'action' || kind === 'dialogue' ? '\n' : ' ')});
     }
+    const meta = n => (doc.querySelector('meta[name="' + n + '"]')?.content || '').trim(), about = docs.get(name.split('/').pop()) || {};
+    const title = EMPTY(), named = doc.title.trim();
+    title.author = meta('Author'); title.source = meta('DC.source'); title.contact = meta('CX.contact');
+    let by = meta('CX.byline'); if(/^c\/o\b/i.test(by)){ title.contact = [by, title.contact].filter(Boolean).join('\n'); by = ''; }
+    // Celtx names every new script after its type; that is not a title
+    if(!/^(screenplay|stageplay|script|untitled)$/i.test(named)) title.title = named;
+    if(title.title || title.author) title.credit = by || (title.author ? 'Written by' : '');
+    const res = done('Celtx', blocks, title);
+    if(res.blocks.length) found.push({...about, res});
   }
-  return done('Celtx', blocks);
+  if(!found.length) throw Error('no script inside this Celtx file');
+  found.sort((a, b) => !!b.film - !!a.film);
+  // a project can hold several scripts: each one is offered on its own
+  const first = found[0].res;
+  if(found.length > 1){ first.part = found[0].name || 'Script 1'; first.others = found.slice(1).map((f, i) => ({...f.res, part: f.name || 'Script ' + (i + 2)})); }
+  return first;
 }
 
 /* ---------- paragraphs that only have indents ---------- */
@@ -63,7 +86,19 @@ const STYLE = name => {
 // paras: {text, pieces:[[text, flags]], x (points from the paper edge), align, before (blank rows above), style, page}
 function fromParagraphs(paras, format, plain){
   const styled = paras.filter(p => p.text.trim() && STYLE(p.style));
-  if(new Set(styled.map(p => STYLE(p.style))).size >= 3) return done(format, paras.map(p => ({t: STYLE(p.style) || 'action', x: p.text, m: p.align === 'center' && !STYLE(p.style) ? {align: 'center'} : {}})));
+  if(new Set(styled.map(p => STYLE(p.style))).size >= 3){
+    // a Word title page: paragraphs in Title, Subtitle, Author or contact styles before the script starts
+    const start = paras.findIndex(p => p.text.trim() && STYLE(p.style)), front = paras.slice(0, start).filter(p => p.text.trim());
+    const mark = p => { const s = (p.style || '').toLowerCase().replace(/[^a-z]/g, ''); return s === 'title' ? 'Title' : /^author/.test(s) ? 'Author' : /contact|company|address/.test(s) ? 'Contact' : ''; };
+    const cover = front.some(p => mark(p) === 'Title');
+    const title = cover ? I.mapTitlePage(front.map(p => ({text: p.text.trim(), align: 'center', bookmark: mark(p), gap: 0}))) : null;
+    return done(format, paras.slice(cover ? start : 0).map(p => {
+      let t = STYLE(p.style) || 'action';
+      // one style shared by headings and action ("Action/Scene Setting"): the words decide
+      if(t === 'scene' && /action/i.test(p.style) && !/^[\s\[(]*(INT|EXT|EST|I\/E)\b/i.test(p.text)) t = 'action';
+      return {t, x: p.text, m: p.align === 'center' && !STYLE(p.style) ? {align: 'center'} : {}};
+    }), title);
+  }
   const xs = new Set(paras.filter(p => p.text.trim()).map(p => Math.round(p.x / 15)));
   if(xs.size < 3){ const res = I.parseFountainRich(plain, MW.parseFountain); res.format = format; return res; }
   const cw = 7.2, pages = [{w: 612, h: 1e9, items: []}]; let y = 84;
