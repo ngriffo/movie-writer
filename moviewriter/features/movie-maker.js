@@ -12,7 +12,7 @@
   const by = (a, b) => String(a).localeCompare(String(b), undefined, {numeric:true, sensitivity:'base'});
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   const curly = s => s.replace(/(\w)'/g, '$1’');
-  const title = s => curly(String(s).toLowerCase().replace(/(^|[^a-z0-9'’])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/(\d)([a-z])\b/g, (m, d, c) => d + c.toUpperCase()).replace(/\b(pov|tv|fbi|cia|nyc|usa)\b/gi, m => m.toUpperCase()));
+  const title = s => curly(String(s).toLowerCase().replace(/(^|[^a-z0-9'’])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/(\d)([a-z])\b/g, (m, d, c) => d + c.toUpperCase()).replace(/\b(pov|tv|fbi|cia|nyc|usa)\b/gi, m => m.toUpperCase()).replace(/\b([OD]['’])([a-z])/g, (m, a, b) => a + b.toUpperCase()));
   const itemName = s => { const t = String(s).trim(); return curly((t === t.toUpperCase() ? t.toLowerCase() : t).replace(/^[a-z]/, c => c.toUpperCase())); };
   const f8 = n => { const p = Math.floor(n / 8), r = n % 8; return ((p || '') + (p && r ? ' ' : '') + (r ? r + '/8' : '')) || '0'; };
   const sum = L => L.reduce((n, s) => n + s.e8, 0);
@@ -66,7 +66,8 @@
     });
     return [...out.values()].sort((a, b) => by(a.name, b.name));
   }
-  function change(fn){ MW.commit(); fn(); MW.commit(); MW.refreshNow(); render(); }
+  let busy = false; // one redraw per change
+  function change(fn){ busy = true; try { MW.commit(); fn(); MW.commit(); MW.refreshNow(); } finally { busy = false; } render(); }
   const setList = (b, key, list) => MW.setMeta(b, {[key]: list.length ? list : null});
   function addItem(ctx, cat, text){
     text = text.replace(/\s+/g, ' ').trim().slice(0, 80); if (!text) return;
@@ -100,7 +101,7 @@
   const word = $('.brand .toolbar-wordmark');
   const logo = document.createElement('button');
   logo.type = 'button'; logo.id = 'side-switch'; logo.setAttribute('aria-haspopup', 'menu'); logo.setAttribute('aria-expanded', 'false');
-  logo.title = 'Switch between Movie Writer and Movie Maker';
+  logo.title = 'Switch between Movie Writer and Movie Maker'; logo.setAttribute('aria-label', 'Movie Writer, switch side');
   word.before(logo); logo.append(word);
   const pick = document.createElement('div');
   pick.id = 'side-menu'; pick.hidden = true; pick.setAttribute('role', 'menu'); pick.setAttribute('aria-label', 'Switch side');
@@ -192,7 +193,7 @@
     if (hadRow) rows.querySelector('.on')?.focus({preventScroll:true});
     const e8 = sum(D.scenes);
     count.textContent = plural(D.sets.length, 'set') + '   ·   ' + D.scenes.length + ' sc   ·   ' + (MW.pages || Math.max(1, Math.round(e8 / 8))) + ' pp';
-    sheet.innerHTML = chosen[list] === null ? '<h1>' + EMPTY[list] + '</h1>' + (list === 'props' && D.sets.length ? '<p class="mk-sum">In the script, select a word and press ⌥T to tag it.</p>' : '') : SHEETS[list](chosen[list]);
+    sheet.innerHTML = chosen[list] === null ? '<h1>' + EMPTY[list] + '</h1>' : SHEETS[list](chosen[list]);
     const input = sheet.querySelector('input'); if (input) input.focus({preventScroll:true});
     pdf.disabled = !D.sets.length;
   }
@@ -235,7 +236,7 @@
     if (document.body.classList.contains('focus')) MW.ACTIONS.focus();
     document.activeElement?.blur?.();
     on = true; adding = null;
-    document.body.classList.add('maker'); main.inert = true;
+    document.body.classList.add('maker'); logo.setAttribute('aria-label', 'Movie Maker, switch side'); main.inert = true;
     root.hidden = tabs.hidden = pdf.hidden = false;
     render(); view.scrollTop = 0;
     rows.querySelector('.on')?.focus({preventScroll:true});
@@ -243,14 +244,14 @@
   function leave(){
     if (!on) return;
     keep(); on = false; adding = null;
-    document.body.classList.remove('maker');
+    document.body.classList.remove('maker'); logo.setAttribute('aria-label', 'Movie Writer, switch side');
     root.hidden = tabs.hidden = pdf.hidden = true;
     main.inert = document.body.matches('.board-open,.ins-dash-on');
   }
   MW.on('document-view', v => { if (v !== 'script') leave(); });
   MW.on('palette', it => { if (on && (it.kind === 'scene' || !/^(file|movie maker)$/i.test(it.c.group) || /title page/i.test(it.c.label))) leave(); });
   MW.on('load', () => { chosen = {}; adding = null; const f = sheet.querySelector('input'); if (f) f.value = ''; if (on) setTimeout(render); });
-  MW.on('refresh', () => { if (on) queueMicrotask(render); });
+  MW.on('refresh', () => { if (on && !busy) queueMicrotask(render); });
   small.addEventListener('change', () => { if (small.matches) leave(); });
   addEventListener('keydown', e => {
     if (!on) return;
