@@ -148,6 +148,7 @@
       <p>Click the logo until it says Movie Actor, then choose your part. On a phone, tap Actor at the bottom of the screen, and × to come back.</p>
       <ul>
         <li>Lines reads everyone else aloud and waits for you. Press Start, say your line, then press Next line, or ${k('Space')}.</li>
+        <li>Hands-free moves on by itself when you stop talking. The microphone is on only while a scene is running, and only hears how loud the room is. Nothing is recorded or sent.</li>
         <li>Show, First letters and Hide change how much of your line you see. Peek uncovers it when you are stuck.</li>
         <li>At the end of a scene, the lines you peeked at come back so you can run just those.</li>
         <li>Table Read reads the whole script aloud, scene by scene.</li>

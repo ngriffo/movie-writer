@@ -35,14 +35,16 @@ export function listener(words){
 
 /* The microphone. Call open() from a tap. */
 export function ear({echo = true} = {}){
-  let stream = null, ctx = null, node = null, buf = null, timer = 0;
+  let stream = null, ctx = null, node = null, buf = null, timer = 0, turn = 0;
   const level = () => { node.getFloatTimeDomainData(buf); let s = 0; for (const x of buf) s += x * x; return 10 * Math.log10(s / buf.length + 1e-12); };
   const me = {
     get on(){ return !!stream; },
     async open(){
-      if (stream) return;
+      if (stream) return void ctx.resume?.().catch(() => {});
+      const mine = ++turn;
       ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume?.().catch(() => {});
       const s = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:echo, noiseSuppression:false, autoGainControl:false}});
+      if (mine !== turn || !ctx) return s.getTracks().forEach(t => t.stop()); // closed while the phone was asking
       stream = s; node = ctx.createAnalyser(); node.fftSize = 2048; buf = new Float32Array(node.fftSize);
       const cut = ctx.createBiquadFilter(); cut.type = 'highpass'; cut.frequency.value = 120;
       ctx.createMediaStreamSource(s).connect(cut); cut.connect(node);
@@ -59,7 +61,7 @@ export function ear({echo = true} = {}){
       }, 40);
     },
     rest(){ clearInterval(timer); },
-    close(){ clearInterval(timer); stream?.getTracks().forEach(t => t.stop()); stream = node = null; },
+    close(){ turn++; clearInterval(timer); stream?.getTracks().forEach(t => t.stop()); stream = node = null; },
     end(){ me.close(); ctx?.close().catch(() => {}); ctx = null; }
   };
   return me;

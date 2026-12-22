@@ -63,8 +63,28 @@
   /* ================= running ================= */
   // turns: [{cues, line}]; at: which turn; cue: which cue is being read (-1 before Start, cues.length when it is your turn)
   let run = null, tok = 0, lock = null;
+  // Hands-free: the microphone hears when you stop talking. Open from Start to the end of the scene, off at all other times.
+  // Kept open under the reader's voice on purpose: opening it for each line makes an iPhone play the voice quietly
+  const canHear = () => !!navigator.mediaDevices?.getUserMedia;
+  let hands = canHear() && kept().hands === true, ears = null, earsCome = null;
+  const fetchEars = () => earsCome = earsCome || import('./hands-free.mjs').then(m => ears = m.ear()).catch(() => { earsCome = null; });
+  const deaf = () => ears?.end();
+  async function hear(mineNow){ // true once it is listening
+    let why = '';
+    try { if (!ears) await fetchEars(); if (tok !== mineNow) return false; await ears.open(); }
+    catch (e){ why = e?.name || 'Error'; }
+    if (tok !== mineNow || !hands){ if (!run?.going || !hands) deaf(); return false; }
+    if (ears?.on) return true;
+    hands = false; MW.toast(why === 'NotAllowedError' ? 'Hands-free needs the microphone. Allow it for this site, then try again' : 'No microphone found. Tap Next line instead');
+    return false;
+  }
+  function handsFree(){
+    hands = !hands; keep(v => { v.hands = hands; });
+    if (!hands) deaf(); else fetchEars();
+    if (hands && run.going) play(); else paint();
+  }
   function hush(){
-    tok++; MW.insights.sayStop();
+    deaf(); tok++; MW.insights.sayStop();
     if (run && run.going){ run.going = false; if (on) paint(); }
   }
   async function awake(yes){
@@ -109,8 +129,11 @@
       if (tok !== mineNow || !on) return;
       const t = run.turns[run.at], c = t.cues[run.cue]; paint();
       if (c) MW.insights.say(c.who, words(c), () => { if (tok === mineNow){ run.cue++; next(); } });
+      else if (hands && ears?.on) ears.wait(words(t.line).split(/\s+/).length, () => { if (tok === mineNow && hands) go(); });
     };
-    draw(); next();
+    draw();
+    if (!hands || ears?.on) return next();
+    MW.insights.sayWake(); hear(mineNow).then(() => { if (tok === mineNow) next(); });
   }
   function go(){ // the big button
     if (!run) return;
@@ -118,7 +141,7 @@
     if (run.over) return nextScene();
     if (!run.going) return play();
     if (mode === 'show') run.eased = true;
-    if (run.at + 1 >= run.turns.length){ tok++; MW.insights.sayStop(); run.going = false; run.over = true; awake(false); return draw(); }
+    if (run.at + 1 >= run.turns.length){ tok++; MW.insights.sayStop(); run.going = false; run.over = true; deaf(); awake(false); return draw(); }
     turn(run.at + 1);
   }
   function turn(at){ tok++; MW.insights.sayStop(); run.at = at; run.cue = 0; run.open = false; play(); }
@@ -170,7 +193,7 @@
     setHead(run.s.name, 'Line ' + (run.at + 1) + ' of ' + run.turns.length);
     const line = clear ? parts(t.line) : mode === 'letters' ? parts(t.line, letters) : '<span class="ac-hid" aria-hidden="true">' + parts(t.line, letters) + '</span>';
     html(page, '<div class="ac-run">' + t.cues.map((c, i) => speech(c, run.going && i === run.cue ? ' now' : run.going && i < Math.min(run.cue, t.cues.length - 1) ? ' past' : '')).join('') + '<div class="ac-mine' + (yours ? ' yours' : '') + '"><b>' + esc(t.line.who) + '</b><p>' + line + '</p></div></div>');
-    html(bar, choice('mode', mode, [['show', 'Show'], ['letters', 'First letters'], ['hide', 'Hide']]) + button('back', 'Back') + (mode === 'show' ? '' : button('peek', run.open ? 'Cover' : 'Peek')) + button('go', run.going ? 'Next line' : run.cue < 0 ? 'Start' : 'Go on', ' go'));
+    html(bar, choice('mode', mode, [['show', 'Show'], ['letters', 'First letters'], ['hide', 'Hide']]) + button('back', 'Back') + (mode === 'show' ? '' : button('peek', run.open ? 'Cover' : 'Peek')) + (canHear() ? button('hands', 'Hands-free', ' hf').replace('data-k', 'aria-pressed="' + hands + '" data-k') : '') + button('go', run.going ? 'Next line' : run.cue < 0 ? 'Start' : 'Go on', ' go'));
     follow(page.querySelector('.now') || page.querySelector('.ac-mine'));
   }
   function paintEnd(){
@@ -204,7 +227,7 @@
   /* ================= hands ================= */
   function choose(k){
     me = k; keep(v => { v.parts = v.parts || {}; if (k) v.parts[MW.state.id] = k; else delete v.parts[MW.state.id]; });
-    run = null; tok++; MW.insights.sayStop(); aim(); draw(); page.scrollTop = 0;
+    run = null; tok++; deaf(); MW.insights.sayStop(); aim(); draw(); page.scrollTop = 0;
   }
   function aim(want){ // a scene ready to go
     if (tab === 'sides' || (tab === 'lines' && !me)){ run = null; return; }
@@ -218,7 +241,7 @@
   tabs.onclick = e => { const b = e.target.closest('[data-ac]'); if (b) show(b.dataset.ac); };
   tabs.onkeydown = root.querySelector('.ac-ptabs [role=tablist]').onkeydown = e => { if (!/^Arrow(Left|Right)$/.test(e.key)) return; e.preventDefault(); const L = [...e.currentTarget.children], b = L[(L.indexOf(e.target) + (e.key === 'ArrowRight' ? 1 : 2)) % 3]; b.focus(); show(b.dataset.ac); };
   pick.onchange = () => choose(pick.value);
-  function open(s){ if (!s) return; if (tab === 'sides') tab = 'lines'; load(s); awake(false); draw(); page.scrollTop = 0; }
+  function open(s){ if (!s) return; if (tab === 'sides') tab = 'lines'; deaf(); load(s); awake(false); draw(); page.scrollTop = 0; }
   rows.onclick = e => { const b = e.target.closest('.mk-row'); if (b) open(listed()[[...rows.children].indexOf(b)]); };
   jump.onchange = () => open(listed()[+jump.value]);
   root.querySelector('.ac-x').onclick = () => leave();
@@ -229,7 +252,7 @@
     const m = e.target.closest('[data-mode]'); if (m){ mode = m.dataset.mode; run.open = false; keep(v => { v.mode = mode; }); return paint(); }
     const d = e.target.closest('[data-spare]'); if (d){ const s = run.s; hush(); spare = d.dataset.spare === 'true'; keep(v => { v.spare = spare; }); load(s); return draw(); }
     const b = e.target.closest('[data-k]'); if (!b) return;
-    ({go, back, peek, pdf, again:() => start(run.s), missed:() => start(run.s, run.turns.map(t => t.line).filter(l => run.peeked.has(l))),
+    ({go, back, peek, pdf, hands:handsFree, again:() => start(run.s), missed:() => start(run.s, run.turns.map(t => t.line).filter(l => run.peeked.has(l))),
       skip:() => { const was = run.going; if (run.at + 1 < run.items.length || was) run.at++; was ? play() : paint(); }})[b.dataset.k]();
     // redrawing the bar takes the pressed button away; the keyboard stays where it was
     if (!b.isConnected) root.querySelector('[data-k="' + b.dataset.k + '"]')?.focus({preventScroll:true});
@@ -260,6 +283,7 @@
     on = true; tab = 'lines'; me = part || kept().parts?.[MW.state.id] || '';
     body.classList.add('actor'); MW.maker.logo(); main.inert = true;
     root.hidden = tabs.hidden = voices.hidden = false;
+    if (hands) fetchEars();
     read(); if (part && me) choose(me); else { aim(); draw(); }
   }
   function leave(){
@@ -274,7 +298,7 @@
   addEventListener('pagehide', () => { if (on) hush(); });
   MW.on('document-view', v => { if (v !== 'script') leave(); });
   MW.on('palette', it => { if (on && (it.kind === 'scene' || !/^(file|movie maker|movie actor)$/i.test(it.c.group) || /title page/i.test(it.c.label))) leave(); });
-  MW.on('load', () => { stale = true; tok++; MW.insights.sayStop(); run = null; if (on) setTimeout(() => { if (!on) return; me = kept().parts?.[MW.state.id] || ''; read(); aim(); draw(); }); });
+  MW.on('load', () => { stale = true; tok++; deaf(); MW.insights.sayStop(); run = null; if (on) setTimeout(() => { if (!on) return; me = kept().parts?.[MW.state.id] || ''; read(); aim(); draw(); }); });
   // someone writing with you changed the script: pick it up once this scene is not being run
   MW.on('refresh', () => { stale = true; if (on) queueMicrotask(() => {
     if (!on || !stale || run && (run.going || run.over || run.cue > 0)) return;

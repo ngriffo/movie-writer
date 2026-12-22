@@ -704,6 +704,7 @@
   // Movie Actor: one speech in its character's voice (no name: the narrator), then done(). Works silently, in time, with no voices.
   let sayId = 0, sayTimer = null, sayUtt = null;
   function sayStop(){ sayId++; clearTimeout(sayTimer); if(!TR.on) cut(); }
+  function sayWake(){ if(hasTTS) try { speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch(e){} } // inside a tap, when the first words come a moment later
   function say(who, line, done){
     sayStop();
     const id = sayId, cfg = cfgFor(who || NARR), rate = clamp(settings().rate * (cfg.rate || 1), 0.3, 3);
@@ -1353,5 +1354,5 @@
   }, true);
   window.addEventListener('beforeunload', () => { if(hasTTS) try { speechSynthesis.cancel(); } catch(e){} });
 
-  MW.insights = {sexes, cfgFor, say, sayStop, sidesList, sides: name => { fresh(); return exportSides(name); }, location:head=>{openDash();detail={type:'location',value:siteFor({head}).name};renderDash();},character:name=>{openDash();detail={type:'character',value:name};renderDash();},analyze, collect, open: openDash, close: closeDash, toggle: toggleDash, read: startRead, stop, pause, resume, step, castVoices: () => toggleCast(true), get reading(){ return TR.on; }, get state(){ return TR; }};
+  MW.insights = {sexes, cfgFor, say, sayWake, sayStop, sidesList, sides: name => { fresh(); return exportSides(name); }, location:head=>{openDash();detail={type:'location',value:siteFor({head}).name};renderDash();},character:name=>{openDash();detail={type:'character',value:name};renderDash();},analyze, collect, open: openDash, close: closeDash, toggle: toggleDash, read: startRead, stop, pause, resume, step, castVoices: () => toggleCast(true), get reading(){ return TR.on; }, get state(){ return TR; }};
 })();
