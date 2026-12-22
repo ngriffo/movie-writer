@@ -305,18 +305,60 @@ async function ask(name){
 /* ---------- the two heads ---------- */
 const HEADS = {"L":"M39.89 0.00 C44.15 0.09 48.76 0.27 52.66 1.06 C56.56 1.86 60.28 3.10 63.30 4.79 C66.31 6.47 68.79 8.78 70.74 11.17 C72.70 13.56 73.94 16.40 75.00 19.15 C76.06 21.90 76.56 24.82 77.13 27.66 C77.70 30.50 78.12 33.78 78.40 36.17 C78.69 38.56 78.42 40.34 78.83 42.02 C79.24 43.71 79.98 44.86 80.85 46.28 C81.72 47.70 83.01 49.20 84.04 50.53 C85.07 51.86 86.45 53.24 87.02 54.26 C87.59 55.27 87.68 55.89 87.45 56.60 C87.22 57.30 86.47 57.98 85.64 58.51 C84.80 59.04 83.00 59.11 82.45 59.79 C81.90 60.46 82.29 61.70 82.34 62.55 C82.39 63.40 82.96 64.11 82.77 64.89 C82.57 65.67 81.35 66.49 81.17 67.23 C80.99 67.98 81.84 68.65 81.70 69.36 C81.56 70.07 80.80 70.85 80.32 71.49 C79.84 72.13 78.97 72.34 78.83 73.19 C78.69 74.04 79.49 75.41 79.47 76.60 C79.45 77.78 79.29 79.22 78.72 80.32 C78.16 81.42 77.57 82.30 76.06 83.19 C74.56 84.08 71.99 84.96 69.68 85.64 C67.38 86.31 64.01 86.26 62.23 87.23 C60.46 88.21 59.82 89.36 59.04 91.49 C58.26 93.62 57.80 98.58 57.55 100.00 L11.17 100.00 C11.31 97.87 12.23 91.49 12.02 87.23 C11.81 82.98 11.06 78.90 9.89 74.47 C8.72 70.04 6.42 65.60 5.00 60.64 C3.58 55.67 2.09 49.65 1.38 44.68 C0.67 39.72 0.44 35.28 0.74 30.85 C1.05 26.42 1.81 21.81 3.19 18.09 C4.57 14.36 6.65 11.08 9.04 8.51 C11.44 5.94 14.54 3.99 17.55 2.66 C20.57 1.33 23.40 0.98 27.13 0.53 C30.85 0.09 35.64 -0.09 39.89 0.00 Z","R":"M161.00 0.00 C156.74 0.09 152.13 0.27 148.23 1.06 C144.33 1.86 140.61 3.10 137.60 4.79 C134.58 6.47 132.10 8.78 130.15 11.17 C128.20 13.56 126.96 16.40 125.89 19.15 C124.83 21.90 124.33 24.82 123.77 27.66 C123.20 30.50 122.77 33.78 122.49 36.17 C122.21 38.56 122.47 40.34 122.06 42.02 C121.66 43.71 120.91 44.86 120.04 46.28 C119.17 47.70 117.88 49.20 116.85 50.53 C115.82 51.86 114.44 53.24 113.87 54.26 C113.30 55.27 113.22 55.89 113.45 56.60 C113.68 57.30 114.42 57.98 115.26 58.51 C116.09 59.04 117.90 59.11 118.45 59.79 C119.00 60.46 118.61 61.70 118.55 62.55 C118.50 63.40 117.93 64.11 118.13 64.89 C118.32 65.67 119.55 66.49 119.72 67.23 C119.90 67.98 119.05 68.65 119.19 69.36 C119.33 70.07 120.10 70.85 120.57 71.49 C121.05 72.13 121.92 72.34 122.06 73.19 C122.21 74.04 121.41 75.41 121.43 76.60 C121.44 77.78 121.60 79.22 122.17 80.32 C122.74 81.42 123.32 82.30 124.83 83.19 C126.34 84.08 128.91 84.96 131.21 85.64 C133.52 86.31 136.89 86.26 138.66 87.23 C140.43 88.21 141.07 89.36 141.85 91.49 C142.63 93.62 143.09 98.58 143.34 100.00 L189.72 100.00 C189.58 97.87 188.66 91.49 188.87 87.23 C189.09 82.98 189.83 78.90 191.00 74.47 C192.17 70.04 194.48 65.60 195.89 60.64 C197.31 55.67 198.80 49.65 199.51 44.68 C200.22 39.72 200.45 35.28 200.15 30.85 C199.85 26.42 199.09 21.81 197.70 18.09 C196.32 14.36 194.24 11.08 191.85 8.51 C189.46 5.94 186.35 3.99 183.34 2.66 C180.33 1.33 177.49 0.98 173.77 0.53 C170.04 0.09 165.26 -0.09 161.00 0.00 Z","W":200.89,"H":100,"mL":[39.89,34.04],"mR":[161.0,34.04]};
 let count = 0; const still = matchMedia('(prefers-reduced-motion:reduce)');
-function heads(state){ // wait, ask, here
+/* the moving light: wait sits in your head, ask and here cross over and back */
+function light(state){
   const g = 'tw' + ++count, [lx, ly] = HEADS.mL, [rx, ry] = HEADS.mR, W = HEADS.W;
   const path = `M${lx} ${ly}Q${W / 2} ${ly - 10} ${rx} ${ry}`, at = state === 'wait' || (still.matches && state === 'ask') ? [lx, ly] : [0, 0];
   const go = state === 'wait' || still.matches ? '' : `<animateMotion path="${path}" dur="8s" keyPoints="0;0;1;1;0" keyTimes="0;.2;.5;.7;1" calcMode="spline" keySplines="0 0 1 1;.45 0 .55 1;0 0 1 1;.45 0 .55 1" repeatCount="indefinite"/>`;
   const p = go ? '' : ` transform="translate(${state === 'here' ? rx : at[0]} ${at[1] || ly})"`;
   const t = document.createElement('template');
-  t.innerHTML = `<svg class="tw-heads ${state}" viewBox="-2 -2 ${W + 4} 104" aria-hidden="true"><defs><radialGradient id="${g}"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><filter id="${g}h" x="-2" y="-2" width="5" height="5"><feGaussianBlur stdDeviation="4"/></filter></defs><path class="l" d="${HEADS.L}"/><path class="r" d="${HEADS.R}"/><g${p}>${go}<circle class="halo" r="9" filter="url(#${g}h)"/><circle r="17" fill="url(#${g})" opacity=".75"/><circle r="3.4" fill="#fff"/></g></svg>`;
+  t.innerHTML = `<svg viewBox="-2 -2 ${W + 4} 104"><defs><radialGradient id="${g}"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><filter id="${g}h" x="-2" y="-2" width="5" height="5"><feGaussianBlur stdDeviation="4"/></filter></defs><g class="slide"><g${p}>${go}<circle class="halo" r="9" filter="url(#${g}h)"/><circle r="17" fill="url(#${g})" opacity=".75"/><circle r="3.4" fill="#fff"/></g></g></svg>`;
   return t.content.firstChild;
+}
+/* One head splits into two, the second an outline; when your partner arrives its ink fills in.
+   Drawn like the logo: every point knows how far it is from the edge, and those distances are blended. */
+function edges(path, w, h, k){
+  const c = document.createElement('canvas'), x = c.getContext('2d', {willReadFrequently: true}); c.width = w; c.height = h; x.setTransform(k, 0, 0, k, 2 * k, 2 * k); x.fill(new Path2D(path)); const a = x.getImageData(0, 0, w, h).data;
+  const line = (f, n) => { const d = new Float32Array(n), v = [0], z = [-1e9, 1e9]; let j = 0;
+    for(let q = 1; q < n; q++){ let s; while((s = (f[q] + q * q - f[v[j]] - v[j] * v[j]) / (2 * q - 2 * v[j])) <= z[j]) j--; v[++j] = q; z[j] = s; z[j + 1] = 1e9; }
+    for(let q = 0, i = 0; q < n; q++){ while(z[i + 1] < q) i++; d[q] = (q - v[i]) ** 2 + f[v[i]]; } return d; };
+  const far = inside => { const g = new Float32Array(w * h); for(let i = 0; i < g.length; i++) g[i] = (a[i * 4 + 3] > 127) === inside ? 0 : 1e6;
+    for(let i = 0; i < w; i++){ const col = new Float32Array(h); for(let y = 0; y < h; y++) col[y] = g[y * w + i]; line(col, h).forEach((v, y) => { g[y * w + i] = v; }); }
+    for(let y = 0; y < h; y++) g.set(line(g.slice(y * w, y * w + w), w), y * w); return g; };
+  const o = far(true), n = far(false); return o.map((v, i) => (Math.sqrt(n[i]) - Math.sqrt(v) + (v ? .5 : -.5)) / k);
+}
+const ease = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, MID = 56.4, APART = 52;
+function makeHeads(css, thin, isDark, ink){ // css: width on screen; thin: outline in drawing units
+  const e = el('span', 'tw-heads'), c = el('canvas'), k = css * 2 / (HEADS.W + 4), w = c.width = Math.round((HEADS.W + 4) * k), h = c.height = Math.round(104 * k), x = c.getContext('2d');
+  e.setAttribute('aria-hidden', 'true'); e.append(c); let L, R, raf = 0, lamp = null, now = {split: 1, fill: 0}, state = '';
+  const pick = (D, i, y) => { if(i < 0 || i >= w - 1) return -40; const f = i | 0, t = i - f; return D[y * w + f] * (1 - t) + D[y * w + f + 1] * t; };
+  function draw(){
+    L ||= edges(HEADS.L, w, h, k); R ||= edges(HEADS.R, w, h, k);
+    const im = x.createImageData(w, h), d = im.data, s = ease(now.split), turn = ease(now.split * 1.25 - .12), hollow = ease(now.split * 1.6 - .6) * (1 - ease(now.fill)), drk = isDark(), edge = thin * (drk ? .8 : 1);
+    e.classList.toggle('dark', drk); x.fillStyle = drk ? '#f2f1ee' : ink || getComputedStyle(e).color; x.fillRect(0, 0, 1, 1); const [r, g, b] = x.getImageData(0, 0, 1, 1).data;
+    for(let y = 0; y < h; y++) for(let i = 0; i < w; i++){
+      const l = pick(L, i - (1 - s) * MID * k, y), ra = pick(L, i - (MID + s * APART) * k, y), rb = pick(R, i + (1 - s) * APART * k, y), whole = ra + (rb - ra) * turn;
+      const second = hollow > 0 ? Math.min(whole, edge + (1 - hollow) * 45 - whole) : whole, v = Math.max(l, second) * k, j = (y * w + i) * 4;
+      if(!drk){ if(v > -1){ d[j] = r; d[j + 1] = g; d[j + 2] = b; d[j + 3] = v > 1 ? 255 : (v + 1) * 127.5; } continue; }
+      const u = Math.max(l, whole), ring = Math.max(0, Math.min(1, (Math.min(u, edge - u) * k + 1) / 2)) * (l < whole ? 1 - hollow * .45 : 1), body = Math.max(0, Math.min(1, (v + 1) / 2)), all = ring + body * (1 - ring);
+      if(all > 0){ d[j] = (r * ring + 16 * body * (1 - ring)) / all; d[j + 1] = (g * ring + 18 * body * (1 - ring)) / all; d[j + 2] = (b * ring + 23 * body * (1 - ring)) / all; d[j + 3] = all * 255; }
+    }
+    x.putImageData(im, 0, 0); lamp?.querySelector('.slide').setAttribute('transform', `translate(${((1 - s) * MID).toFixed(2)} 0)`);
+  }
+  function to(split, fill, next, slowly){
+    if(next !== state || !lamp){ const old = lamp; lamp = light(next); old ? old.replaceWith(lamp) : e.append(lamp); state = next; }
+    cancelAnimationFrame(raf); if(!slowly || still.matches || document.hidden){ now = {split, fill}; draw(); return; }
+    let last = 0; const move = (a, b, by) => a < b ? Math.min(b, a + by) : Math.max(b, a - by);
+    const step = t => { if(last){ const by = Math.min(50, t - last); now.split = move(now.split, split, by / 2100); now.fill = move(now.fill, fill, by / 1900); } last = t; draw(); if(now.split !== split || now.fill !== fill) raf = requestAnimationFrame(step); };
+    draw(); raf = requestAnimationFrame(step);
+  }
+  return {el: e, to, draw, stop: () => cancelAnimationFrame(raf)};
 }
 const button = el('button'), line = el('span', 'sep'); button.id = 'tw-button'; button.type = 'button'; button.hidden = line.hidden = true; line.id = 'tw-line';
 ($('#film-name') || $('#docName')).before(button, line); button.onclick = () => show(button);
-let shown = '';
+const small = makeHeads(48, 3, () => !body.classList.contains('paper'));
+let shown = '', wasDark = null;
+new MutationObserver(() => { const d = !body.classList.contains('paper'); if(d !== wasDark && shown){ wasDark = d; small.draw(); } }).observe(body, {attributes: true, attributeFilter: ['class', 'style']});
 // a new link: the header opens a space, then the heads fade up in it
 function easeIn(){
   if(still.matches) return;
@@ -332,14 +374,14 @@ function status(slowly){
   body.classList.toggle('tw-two', now === 'here');
   const word = $('.toolbar-wordmark'); if(word) word.setAttribute('aria-label', now === 'here' ? '2 Movie Writers' : 'Movie Writer');
   button.hidden = line.hidden = !now;
-  if(now && now !== shown){ button.replaceChildren(heads(now)); button.title = now === 'here' ? 'Writing with ' + who() : 'Waiting for ' + who(); button.setAttribute('aria-label', button.title); }
-  if(now !== shown) dispatchEvent(new Event('resize')); // the title makes room
-  if(slowly === true && now && !shown) easeIn();
-  shown = now;
+  if(now && now !== shown){ if(small.el.parentNode !== button) button.replaceChildren(small.el); button.title = now === 'here' ? 'Writing with ' + who() : 'Waiting for ' + who(); button.setAttribute('aria-label', button.title); }
+  if(now && now !== shown) small.to(1, now === 'here' ? 1 : 0, now, !!shown);
+  const moved = now !== shown, grow = slowly === true && now && !shown; shown = now; MW.maker?.logo?.(); if(moved) dispatchEvent(new Event('resize')); // the title makes room for them
+  if(grow) requestAnimationFrame(easeIn); // after the title has measured, so it never runs under the tabs
 }
 
 /* ---------- the card ---------- */
-let open = '', box = null, from = null, titleWas = '';
+let open = '', box = null, faces = null, from = null, titleWas = '';
 const dark = () => MW.appearanceMode() !== 'light';
 function center(){
   if(!box) return; const r = innerWidth > 600 && !body.matches('.board-open,.ins-dash-on') && $('#dock').getBoundingClientRect();
@@ -347,7 +389,7 @@ function center(){
 }
 addEventListener('resize', center);
 function shut(){
-  if(!box) return; const b = box; box = null; open = ''; if(titleWas){ document.title = titleWas; titleWas = ''; }
+  if(!box) return; const b = box; box = null; open = ''; faces.stop(); if(titleWas){ document.title = titleWas; titleWas = ''; }
   // give the keyboard back at once, then shrink
   const inside = b.contains(document.activeElement), modal = b.matches(':modal'); if(modal){ b.close(); b.setAttribute('open', ''); }
   if(inside && innerWidth > 600 && !body.matches('.board-open,.ins-dash-on')) MW.ed.focus({preventScroll: true});
@@ -361,76 +403,78 @@ function start(b, size){ // grows out of what was clicked
 function show(origin){ from = origin || null; const s = S; card(!s ? 'start' : s.record.role === 'guest' && !s.doc ? (s.asked ? 'asked' : 'join') : s.asking ? 'ask' : s.record.partner ? 'here' : 'link'); }
 export {show};
 
-const big = (...lines) => { const p = el('p', 'big'); lines.forEach((l, i) => { if(i) p.append(el('br')); p.append(l); }); return p; };
-const dim = t => el('p', 'dim', t);
+const big = t => el('p', 'big', t), dim = t => el('p', 'dim', t), sub = t => { const p = el('p', 'dim sub', t); p.hidden = !t; return p; };
+const film = () => MW.state.name || 'Untitled';
 const btn = (text, fn, main) => { const b = el('button', 'tw-b' + (main ? ' main' : ''), text); b.type = 'button'; b.onclick = fn; return b; };
+const quiet = (text, fn) => { const b = btn(text, fn); b.classList.add('quiet'); return b; };
 const row = (...b) => { const d = el('div', 'tw-row'); d.append(...b); return d; };
 function field(value, label, action, ro){
   const f = el('form', 'tw-field'), i = el('input'); i.value = value; i.setAttribute('aria-label', label); i.placeholder = ro ? '' : label; i.readOnly = !!ro; if(!ro){ i.maxLength = 40; i.autocomplete = 'given-name'; } i.spellcheck = false;
   const b = el('button', 'tw-b main', action[0]); f.append(i, b); f.onsubmit = e => { e.preventDefault(); action[1](i, b); }; return f;
 }
 // the code, large; an older long link keeps its field
-const linkField = () => field(linkOf(S.record).replace(/^https?:\/\//, ''), 'Link', ['copy link', (i, b) => copyLink(b)], true);
+const linkField = () => field(linkOf(S.record).replace(/^https?:\/\//, ''), 'Link', ['Copy link', (i, b) => copyLink(b)], true);
 function code(){
   if(S.record.key.length !== 12) return [linkField()];
   const d = el('div', 'tw-code'); d.setAttribute('role', 'img'); d.setAttribute('aria-label', 'Code ' + [...S.record.key].join(' ')); d.append(...S.record.key.match(/.{4}/g).map(t => el('span', '', t)));
-  const b = btn('copy link', () => copyLink(b), true); b.classList.add('wide'); return [d, b];
+  const b = btn('Copy link', () => copyLink(b), true); b.classList.add('wide'); return [d, b];
 }
 async function copyLink(b){
   const text = inviteOf(S.record); let ok = true;
   try { await navigator.clipboard.writeText(text); } catch { const c = box?.querySelector('.tw-code'); if(c){ c.nextSibling.remove(); c.replaceWith(linkField()); b = box.querySelector('.tw-field button'); } const i = box?.querySelector('input[readonly]'); i?.select(); ok = !!i && document.execCommand('copy'); }
-  if(b) b.textContent = ok ? 'copied' : 'copy it by hand'; return ok;
+  if(b) b.textContent = ok ? 'Link copied' : 'Copy it by hand'; return ok;
 }
-const VIEWS = {
+const VIEWS = { // where the heads stand, then what is under them
   start(){
-    let notes = false; const l = el('label', 'tw-check'), c = el('input'); c.type = 'checkbox'; c.onchange = () => { notes = c.checked; }; l.append(c, 'include my drafts and notes');
+    let notes = false; const l = el('label', 'tw-check'), c = el('input'); c.type = 'checkbox'; c.onchange = () => { notes = c.checked; }; l.append(c, 'Include my drafts and notes');
     const go = async (i, b) => {
-      const name = cleanName(i.value); if(!name){ i.focus(); return; } localStorage.setItem(NAME, name); b.disabled = true; b.textContent = 'making it';
+      const name = cleanName(i.value); if(!name){ i.focus(); return; } localStorage.setItem(NAME, name); b.disabled = true; b.textContent = 'Making the link';
       // Safari only lets a page copy during the click itself, so hand it the link as a promise
       const made = host(notes), text = made.then(r => new Blob([inviteOf(r)], {type: 'text/plain'}));
       let copied = false; try { await navigator.clipboard.write([new ClipboardItem({'text/plain': text})]); copied = true; } catch {}
       try { await made; } catch(e){ console.warn('Write Together', e); shut(); MW.toast('Write Together could not start. Your script is safe on this computer.', 5000); return; }
       if(!copied) try { await navigator.clipboard.writeText(inviteOf(S.record)); copied = true; } catch {}
-      card('link'); if(copied) box.querySelector('.tw-b.main').textContent = 'copied';
+      card('link'); if(copied) box.querySelector('.tw-b.main').textContent = 'Link copied';
     };
-    return ['wait', big('write, together.'), field(myName(), 'your name', ['copy link', go]), l, dim('Your script goes straight to your partner, encrypted. It is never in the link, and MovieWriter never hosts it, copies it or sees it.')];
+    return ['one', big('Write together'), field(myName(), 'Your name', ['Copy invite link', go]), l, dim('encrypted.')];
   },
-  link: () => ['wait', big('share this link', 'with another MovieWriter.'), ...code(),
-    dim('Keep this script open until they join.'), row(btn('close the link', leave), btn('keep writing', shut))],
-  ask: () => ['ask', big(S.asking.name + ' wants to write with you', 'on ' + (MW.state.name || 'Untitled') + '.'), row(btn('not now', () => { const p = S?.asking; if(p){ S.asking = null; S.turned.set(p.user, (S.turned.get(p.user) || 0) + 1); S.link.send(p.id, 'no'); } shut(); }), btn('let in', letIn, true)),
-    dim(S.asking.name + ' keeps a copy of the script' + (S.record.notes ? ', your drafts and notes.' : '.'))],
-  join: () => ['wait', big(S.hostName ? S.hostName + ' invited you' : 'you’re invited', S.title ? 'to write ' + S.title + ' together.' : 'to write together.'), field(myName(), 'your name', ['ask to join', i => { const n = cleanName(i.value); n ? ask(n) : i.focus(); }])],
-  asked: () => ['ask', big('asking ' + (S.hostName || 'your partner'), 'to let you in.'), dim('Keep this open.'), row(btn('cancel', cancel))],
-  away: () => ['wait', big('your partner', 'isn’t here yet.'), el('p', '', 'Ask them to open the script in Movie Writer. You’ll connect by yourself when they do.'), row(btn('close', cancel), btn('try again', again, true))],
-  no: () => ['wait', big('not right now.'), dim('Your partner didn’t let you in. You can ask again.'), row(btn('close', cancel), btn('ask again', () => ask(myName()), true))],
-  full: () => ['here', big('two movie writers', 'are already on this script.'), row(btn('close', cancel))],
-  old: () => ['wait', big('one of you has', 'an older Movie Writer.'), dim('Reload the page on both computers, then open the link again.'), row(btn('close', () => S?.doc ? shut() : cancel()), btn('reload', () => location.reload(), true))],
-  bad: () => ['wait', big('this link is incomplete.'), dim('Ask your partner to copy it again.'), row(btn('close', shut))],
-  failed: () => ['wait', big('couldn’t connect.'), el('p', '', S.failed === 'relay-failed' ? 'Movie Writer can’t get online. Check your connection.' : 'One of your networks blocks direct connections. Try home Wi-Fi or a phone hotspot.'), row(btn('close', () => S?.doc ? shut() : cancel()), btn('try again', again, true)), dim('Your script is safe on this computer.')],
-  here: () => live() ? ['here', big('two movie writers', 'are connected.'), row(btn('leave', leave), btn('keep writing', shut, true)), dim([S.record.role === 'host' ? myName() : who(), S.record.role === 'host' ? who() : myName()].filter(Boolean).join(' and ') + '.')]
-    : ['wait', big(who(), 'isn’t here right now.'), el('p', '', 'Keep writing. You’ll catch up when you both have the script open.'), row(btn('leave', leave), S.record.role === 'host' ? btn('copy link', e => copyLink(e.target)) : '', btn('keep writing', shut, true))]
+  link: () => ['wait', big('Send the link, keep this open'), ...code(), quiet('Cancel invite', leave)],
+  ask: () => ['ask', big(S.asking.name + ' wants to write with you'), sub(film() + (S.record.notes ? ', with your drafts and notes' : '')), row(btn('Not now', () => { const p = S?.asking; if(p){ S.asking = null; S.turned.set(p.user, (S.turned.get(p.user) || 0) + 1); S.link.send(p.id, 'no'); } shut(); }), btn('Let in', letIn, true))],
+  join: () => ['wait', big(S.hostName ? S.hostName + ' invited you' : 'You’re invited'), sub(S.title || ''), field(myName(), 'Your name', ['Ask to join', i => { const n = cleanName(i.value); n ? ask(n) : i.focus(); }])],
+  asked: () => ['ask', big('Asking ' + (S.hostName || 'your partner') + ' to let you in'), dim('Keep this open.'), quiet('Cancel', cancel)],
+  away: () => ['wait', big('Your partner isn’t here yet'), dim('Ask them to open the script in Movie Writer. You’ll connect by yourself when they do.'), row(btn('Try again', again, true))],
+  no: () => ['wait', big('Not right now'), dim('Your partner didn’t let you in. You can ask again.'), row(btn('Ask again', () => ask(myName()), true))],
+  full: () => ['here', big('Two people are already writing this script'), row(btn('Close', cancel, true))],
+  old: () => ['wait', big('One of you has an older Movie Writer'), dim('Reload the page on both computers, then open the link again.'), row(btn('Reload', () => location.reload(), true))],
+  bad: () => ['wait', big('This link is incomplete'), dim('Ask your partner to copy it again.'), row(btn('Close', shut, true))],
+  failed: () => ['wait', big('Couldn’t connect'), dim(S.failed === 'relay-failed' ? 'Movie Writer can’t get online. Check your connection. Your script is safe on this computer.' : 'One of your networks blocks direct connections. Try home Wi-Fi or a phone hotspot. Your script is safe on this computer.'), row(btn('Try again', again, true))],
+  here: () => live() ? ['here', big('You’re writing with ' + who()), sub(film()), row(btn('Leave', leave), btn('Keep writing', shut, true))]
+    : ['wait', big(who() + ' isn’t here right now'), dim('Keep writing. You’ll catch up when you both have the script open.'), row(btn('Leave', leave), S.record.role === 'host' ? btn('Copy link', e => copyLink(e.target)) : '', btn('Keep writing', shut, true))]
 };
 function cancel(){ const s = S; S = null; if(s) finish(s); shut(); }
 function again(){ S.failed = ''; card(S.record.role === 'host' ? (S.record.partner ? 'here' : 'link') : 'asked'); const s = S; reconnect(); if(s.record.role === 'guest' && !s.doc){ clearTimeout(s.slow); s.slow = setTimeout(() => { if(S === s && !s.peer) card(s.failed ? 'failed' : 'away'); }, 15000); } }
 function card(name){
-  const quiet = name === 'ask' || (name === 'here' && !open), had = box; // never takes the keyboard from someone typing
+  const calmly = name === 'ask' || (name === 'here' && !open), had = box; // never takes the keyboard from someone typing
   // the invitation is redrawn when the host's name arrives: only its title changes, so a name being typed stays
-  if(name === 'join' && open === 'join' && box){ box.querySelector('.big').replaceWith(VIEWS.join()[1]); return; }
+  if(name === 'join' && open === 'join' && box){ const [, a, b] = VIEWS.join(); box.querySelector('.big').replaceWith(a); box.querySelector('.sub').replaceWith(b); return; }
   const [state, ...parts] = VIEWS[name]();
   if(name === 'ask' && document.hidden && !titleWas){ titleWas = document.title; document.title = S.asking.name + ' wants to write'; }
-  const inner = el('div', 'tw-in'); inner.append(el('div', 'tw-title'), heads(state), ...parts);
+  const inner = el('div', 'tw-in'), x = el('button', 'tw-x'), tall = had?.offsetHeight; if(!had) faces = makeHeads(190, 1.3, dark, '#161616');
+  x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = out; inner.append(faces.el, ...parts); if(name !== 'ask') inner.append(x);
   if(!had){
     box = document.createElement('dialog'); box.className = 'tw-card'; box.setAttribute('aria-label', 'Write Together'); body.append(box);
     box.oncancel = e => { e.preventDefault(); out(); }; box.onclick = e => { if(e.target === box) out(); };
   }
   box.classList.toggle('dark', dark()); box.replaceChildren(inner); center();
+  faces.to(state === 'one' ? 0 : 1, state === 'here' ? 1 : 0, state === 'one' ? 'wait' : state, !!had);
+  if(had && !still.matches && box.offsetHeight !== tall) box.animate([{height: tall + 'px', overflow: 'hidden'}, {height: box.offsetHeight + 'px', overflow: 'hidden'}], {duration: 520, easing: 'cubic-bezier(.4,0,.2,1)'});
   if(!had){
-    quiet ? box.setAttribute('open', '') : box.showModal();
+    calmly ? box.setAttribute('open', '') : box.showModal();
     if(!still.matches) { box.animate([{opacity: 0, transform: start(box, .92)}, {opacity: 1, offset: .35}, {opacity: 1, transform: 'translate(-50%,-50%)'}], {duration: from ? 950 : 420, easing: 'cubic-bezier(.22,.8,.24,1)'}); }
   }
-  if(!still.matches) [...inner.children].forEach((c, i) => c.animate([{opacity: 0}, {opacity: 1}], {duration: 380, delay: had ? 0 : (from ? 300 : 60) + i * 60, fill: 'backwards'}));
+  if(!still.matches) [...inner.children].forEach((c, i) => (!had || c !== faces.el) && c.animate([{opacity: 0}, {opacity: 1}], {duration: 380, delay: had ? 0 : (from ? 300 : 60) + i * 60, fill: 'backwards'}));
   open = name;
-  if(!quiet){ const f = inner.querySelector('input:not([type=checkbox]):not([readonly])') || inner.querySelector('.main') || inner.querySelector('button'); if(f?.matches('input') && f.value) (inner.querySelector('.main') || f).focus({preventScroll: true}); else f?.focus({preventScroll: true}); }
+  if(!calmly){ const f = inner.querySelector('input:not([type=checkbox]):not([readonly])') || inner.querySelector('.main') || inner.querySelector('button'); if(f?.matches('input') && f.value) (inner.querySelector('.main') || f).focus({preventScroll: true}); else f?.focus({preventScroll: true}); }
 }
 function out(){ if(open === 'ask') return; if(S && S.record.role === 'guest' && !S.doc) cancel(); else shut(); }
 export {resume};

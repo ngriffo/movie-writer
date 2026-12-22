@@ -109,14 +109,15 @@
   word.before(logo); logo.append(word);
   const nameLogo = () => { const t = 'Switch to Movie ' + (on ? 'Writer' : 'Maker'); logo.title = t; logo.setAttribute('aria-label', t); };
   logo.onclick = () => { if (on) leave(); else if (!small.matches && !document.body.classList.contains('phone')) enter(); };
-  /* One click changes sides, and the ink of Writer flows into Maker. For every point of both
-     drawings we know how far it is from the edge of the letters; blending those distances
-     gives a clean outline all the way. MOVIE is the same in both, so it stays still. */
-  const calm = matchMedia('(prefers-reduced-motion:reduce)'), GW = 340, GH = 160, SLOW = 1500;
+  /* The ink of one logo flows into the next: Writer, Maker, or 2 Writers while someone is writing with you.
+     For every point of the drawings we know how far it is from the edge of the letters; blending those
+     distances gives a clean outline all the way. MOVIE is the same in all, so it stays still. */
+  const calm = matchMedia('(prefers-reduced-motion:reduce)'), roomy = matchMedia('(min-width:1051px)'), OX = 111, GW = 472, GH = 160, SLOW = 1500, SIDE = 27.75; // the 2 stands left of Writer
   const art = document.createElement('canvas'), ink = art.getContext('2d', {willReadFrequently:true}); art.width = GW; art.height = GH; art.setAttribute('aria-hidden', 'true'); logo.append(art);
-  let shapes = null, morph = {p:0, to:0, raf:0, end:0, rgb:[0, 0, 0]};
-  function edges(paths){
-    ink.clearRect(0, 0, GW, GH); ink.fillStyle = '#000'; paths.forEach(d => ink.fill(new Path2D(d))); const a = ink.getImageData(0, 0, GW, GH).data; ink.clearRect(0, 0, GW, GH);
+  let shapes = null, morph = {at:'writer', p:1, raf:0, end:0, rgb:[0, 0, 0]}; const seen = new Float32Array(GW * GH);
+  function edges(paths, lined){
+    ink.clearRect(0, 0, GW, GH); ink.fillStyle = '#000'; ink.setTransform(1, 0, 0, 1, OX, 0); ink.lineWidth = 2.2; ink.lineJoin = 'round';
+    paths.forEach((d, i) => { const q = new Path2D(d); ink.fill(q); if (i === lined) ink.stroke(q); }); ink.setTransform(1, 0, 0, 1, 0, 0); const a = ink.getImageData(0, 0, GW, GH).data; ink.clearRect(0, 0, GW, GH);
     const line = (f, n) => { const d = new Float32Array(n), v = [0], z = [-1e9, 1e9]; let k = 0; // squared distance along one line
       for (let q = 1; q < n; q++){ let x; while ((x = (f[q] + q * q - f[v[k]] - v[k] * v[k]) / (2 * q - 2 * v[k])) <= z[k]) k--; v[++k] = q; z[k] = x; z[k + 1] = 1e9; }
       for (let q = 0, i = 0; q < n; q++){ while (z[i + 1] < q) i++; d[q] = (q - v[i]) ** 2 + f[v[i]]; } return d; };
@@ -126,25 +127,31 @@
     const o = far(true), n = far(false); return o.map((v, i) => Math.sqrt(n[i]) - Math.sqrt(v) + (v ? .5 : -.5)); // above 0 is ink
   }
   async function loadLogo(){
-    try { shapes = (await Promise.all(['movie-writer', 'movie-maker'].map(async f => [...(await (await fetch('app-icons/' + f + '.svg')).text()).matchAll(/<path[^>]* d="([^"]+)"/g)].map(x => x[1])))).map(edges); } catch { shapes = null; }
+    try { const [writer, maker, two] = await Promise.all(['movie-writer', 'movie-maker', 'two-writers'].map(async f => [...(await (await fetch('app-icons/' + f + '.svg')).text()).matchAll(/<path[^>]* d="([^"]+)"/g)].map(x => x[1])));
+      shapes = {writer:edges(writer), maker:edges(maker), two:edges(two, 2)}; } catch { shapes = null; }
   }
   setTimeout(loadLogo, 1500);
+  const near = v => v < -14 ? -14 : v > 14 ? 14 : v, soft = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
   function drawLogo(){
-    const im = ink.createImageData(GW, GH), px = im.data, [A, Q] = shapes, [r, g, b] = morph.rgb;
+    const im = ink.createImageData(GW, GH), px = im.data, {from:A, to:Q, wide, p} = morph, [r, g, b] = morph.rgb;
     for (let x = 0; x < GW; x++){
-      const u = Math.max(0, Math.min(1, morph.p * 1.25 - x / GW * .25)), t = u * u * (3 - 2 * u), swell = 5 * t * (1 - t); // left to right
-      for (let y = 0; y < GH; y++){ const i = y * GW + x, v = A[i] === Q[i] ? A[i] : A[i] + (Q[i] - A[i]) * t + swell; if (v > -1){ const k = i * 4; px[k] = r; px[k + 1] = g; px[k + 2] = b; px[k + 3] = v > 1 ? 255 : (v + 1) * 127.5; } }
+      // Writer to Maker runs left to right; the 2 and the s arrive from the middle outward
+      const t = soft(wide ? p * 1.35 - Math.abs(x - 236) / 236 * .35 : p * 1.25 - (x - OX) / 340 * .25), swell = (wide ? 3.5 : 5) * t * (1 - t);
+      for (let y = 0; y < GH; y++){ const i = y * GW + x; let a = A[i], q = Q[i], v = a;
+        if (a !== q){ if (wide){ a = near(a); q = near(q); } v = a + (q - a) * t + (wide && a === q ? 0 : swell); }
+        seen[i] = v; if (v > -1){ const k = i * 4; px[k] = r; px[k + 1] = g; px[k + 2] = b; px[k + 3] = v > 1 ? 255 : (v + 1) * 127.5; } }
     }
-    ink.putImageData(im, 0, 0);
+    ink.putImageData(im, 0, 0); morph.x = morph.x0 + (morph.x1 - morph.x0) * soft(p); art.style.transform = 'translateX(' + morph.x.toFixed(2) + 'px)';
   }
-  function rest(){ cancelAnimationFrame(morph.raf); clearTimeout(morph.end); morph.p = morph.to; logo.classList.remove('morph'); word.style.removeProperty('background'); }
+  function rest(){ const moved = logo.classList.contains('morph') && morph.wide; cancelAnimationFrame(morph.raf); clearTimeout(morph.end); morph.p = 1; logo.classList.remove('morph'); word.style.removeProperty('background'); if (moved) dispatchEvent(new Event('resize')); }
   function bend(){
-    nameLogo(); const was = morph.to; morph.to = on ? 1 : 0; if (was === morph.to) return;
-    if (!shapes || calm.matches || document.hidden || document.body.classList.contains('tw-two')) return rest();
+    nameLogo(); const was = morph.at, next = on ? 'maker' : roomy.matches && document.body.classList.contains('tw-two') ? 'two' : 'writer'; if (was === next) return;
+    const going = logo.classList.contains('morph'); morph.at = next; if (!shapes || calm.matches || document.hidden) return rest();
+    morph.from = going ? seen.slice() : shapes[was]; morph.to = shapes[next]; morph.wide = was === 'two' || next === 'two' || going && morph.wide; morph.x0 = going ? morph.x : was === 'two' ? SIDE : 0; morph.x1 = next === 'two' ? SIDE : 0; morph.p = 0;
     cancelAnimationFrame(morph.raf); clearTimeout(morph.end); word.style.removeProperty('background'); logo.classList.add('morph');
     ink.fillStyle = getComputedStyle(word).backgroundColor; ink.fillRect(0, 0, 1, 1); morph.rgb = [...ink.getImageData(0, 0, 1, 1).data].slice(0, 3); word.style.setProperty('background', 'transparent', 'important'); drawLogo();
-    let last = 0; const step = now => { if (last) morph.p += (morph.to ? 1 : -1) * Math.min(50, now - last) / SLOW; last = now; if (morph.to ? morph.p >= 1 : morph.p <= 0) return rest(); drawLogo(); morph.raf = requestAnimationFrame(step); };
-    morph.raf = requestAnimationFrame(step); morph.end = setTimeout(rest, SLOW * 2.5);
+    let last = 0; const step = now => { if (last) morph.p += Math.min(50, now - last) / (morph.wide ? SLOW * 1.3 : SLOW); last = now; if (morph.p >= 1) return rest(); drawLogo(); morph.raf = requestAnimationFrame(step); };
+    morph.raf = requestAnimationFrame(step); morph.end = setTimeout(rest, SLOW * 3);
   }
 
   /* ================= the Movie Maker screen ================= */
@@ -944,5 +951,5 @@
     } catch (err){ console.error(err); MW.toast('Could not make the PDF. Try again.', 4000); }
   }
   pdf.onclick = () => makePdf();
-  MW.maker = {enter, leave, makePdf, get on(){ return on; }, get side(){ return side; }, get pdfName(){ return what(); }, show};
+  MW.maker = {enter, leave, makePdf, logo:bend, get on(){ return on; }, get side(){ return side; }, get pdfName(){ return what(); }, show};
 })();
