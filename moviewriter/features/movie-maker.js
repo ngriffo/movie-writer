@@ -136,12 +136,40 @@
   $('.document-tabs').after(tabs);
   const pdf = document.createElement('button');
   pdf.type = 'button'; pdf.id = 'mk-pdf'; pdf.textContent = 'PDF'; pdf.title = 'Breakdown PDF  ⌘P'; pdf.hidden = true;
-  $('.hud.top .tools').before(pdf);
+  /* Display: how Movie Maker looks for this person, on this computer */
+  const disp = document.createElement('button'), panel = document.createElement('div');
+  disp.type = 'button'; disp.id = 'mk-display'; disp.textContent = 'Display'; disp.hidden = true; disp.setAttribute('aria-expanded', 'false'); disp.setAttribute('aria-controls', 'mk-panel');
+  panel.id = 'mk-panel'; panel.hidden = true; panel.setAttribute('role', 'group'); panel.setAttribute('aria-label', 'Display');
+  const radios = (key, label, list) => '<div class="mk-opt" data-key="' + key + '"><b id="mk-o-' + key + '">' + label + '</b><div role="group" aria-labelledby="mk-o-' + key + '">' + list.map(([v, t]) => '<button type="button" data-v="' + v + '">' + t + '</button>').join('') + '</div></div>';
+  panel.innerHTML = radios('size', 'Text size', [['1', 'Standard'], ['2', 'Large'], ['3', 'Largest']]) + radios('lines', 'Grid lines', [['', 'Off'], ['1', 'On']]);
+  $('.hud.top .tools').before(disp, pdf); document.body.append(panel);
+  let look = {size:'1', lines:''};
+  try { const v = JSON.parse(localStorage.getItem('mw.maker.display')); if (v && typeof v === 'object') look = {size:['1', '2', '3'].includes(v.size) ? v.size : '1', lines:v.lines ? '1' : ''}; } catch {}
+  function applyLook(){
+    document.body.classList.toggle('mk-t2', look.size === '2'); document.body.classList.toggle('mk-t3', look.size === '3'); document.body.classList.toggle('mk-lines', !!look.lines);
+    panel.querySelectorAll('.mk-opt').forEach(o => o.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === look[o.dataset.key]))));
+  }
+  applyLook();
+  function closePanel(back){ if (panel.hidden) return; panel.hidden = true; disp.setAttribute('aria-expanded', 'false'); if (back) disp.focus({preventScroll:true}); }
+  disp.onclick = () => {
+    if (!panel.hidden) return closePanel(true);
+    panel.querySelector('[data-key=lines]').hidden = !(side === 'schedule' && sched === 'cast');
+    panel.hidden = false; disp.setAttribute('aria-expanded', 'true');
+    const r = disp.getBoundingClientRect(), bar = $('.hud.top').getBoundingClientRect();
+    panel.style.right = Math.max(12, innerWidth - r.right) + 'px'; panel.style.top = bar.bottom + 6 + 'px';
+  };
+  panel.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; look[b.closest('.mk-opt').dataset.key] = b.dataset.v; applyLook();
+    try { localStorage.setItem('mw.maker.display', JSON.stringify(look)); } catch {}
+  };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden){ e.preventDefault(); e.stopPropagation(); closePanel(true); } }, true);
+  document.addEventListener('pointerdown', e => { if (!panel.contains(e.target) && !disp.contains(e.target)) closePanel(); });
+  addEventListener('resize', () => closePanel());
   const root = document.createElement('section');
   root.id = 'movie-maker'; root.hidden = true; root.setAttribute('aria-label', 'Breakdown');
   root.innerHTML = '<div class="mk-side"><div class="mk-lists" role="tablist" aria-label="Breakdown lists">' +
     [['sets','Sets'],['scenes','Scenes'],['props','Props'],['cast','Cast']].map(([k, n]) => '<button type="button" role="tab" data-list="' + k + '">' + n + '</button>').join('') +
-    '</div><div class="mk-lists mk-sched" role="tablist" aria-label="Schedule lists" hidden><button type="button" role="tab" data-sched="days">Days</button><button type="button" role="tab" data-sched="bone">Boneyard</button></div><div class="mk-rows"></div><div class="mk-count"></div></div><div class="mk-view"><article class="mk-sheet"></article></div>';
+    '</div><div class="mk-lists mk-sched" role="tablist" aria-label="Schedule lists" hidden><button type="button" role="tab" data-sched="days">Days</button><button type="button" role="tab" data-sched="bone">Boneyard</button><button type="button" role="tab" data-sched="cast">Cast</button></div><div class="mk-rows"></div><div class="mk-count"></div></div><div class="mk-view"><article class="mk-sheet"></article></div>';
   document.body.append(root);
   const rows = root.querySelector('.mk-rows'), view = root.querySelector('.mk-view'), sheet = root.querySelector('.mk-sheet'), count = root.querySelector('.mk-count');
   const listTabs = [...root.querySelectorAll('[data-list]')];
@@ -236,6 +264,7 @@
   /* ================= schedule: the stripboard ================= */
   const schedTabs = [...root.querySelectorAll('[data-sched]')], sideTabs = [...tabs.children];
   const picked = new Set(); // scene numbers (idx) selected on the board
+  let who = null; // the cast member picked in the left list
   let sched = null, anchor = null, drag = null, B = null;
   const TIME = {D:'Day', N:'Night', DAWN:'Dawn', DUSK:'Dusk'};
   const tone = s => s.dn === 'DAWN' || s.dn === 'DUSK' ? 'dusk' : s.dn === 'N' ? (s.ie === 'INT' ? 'intn' : 'extn') : s.ie === 'INT' || !s.ie ? 'intd' : 'extd';
@@ -289,6 +318,26 @@
     MW.scheduleSave();
   }
   function setDate(id, v){ const d = B.days.find(x => x.id === id); if (!d) return; change(() => { d.own = isDate(v) ? v : ''; B.days.forEach(store); }); MW.scheduleSave(); }
+  // day out of days: who works which shooting days, read straight off the board
+  function dood(D, P){
+    const days = P.days.map((d, i) => ({...d, n:i + 1})).filter(d => d.scenes.length);
+    const rows = D.cast.map(c => {
+      const on = days.map(d => d.scenes.filter(s => s.people.includes(c.key))), a = on.findIndex(L => L.length), z = on.findLastIndex(L => L.length);
+      const cells = on.map((L, i) => L.length ? {t:(i === a ? 'S' : '') + 'W' + (i === z ? 'F' : ''), scenes:L} : i > a && i < z && a >= 0 ? {t:'H'} : null);
+      const work = on.filter(L => L.length).length, hold = cells.filter(x => x?.t === 'H').length;
+      return {...c, cells, work, hold, total:work + hold};
+    });
+    const add = k => rows.reduce((n, r) => n + r[k], 0);
+    return {days, rows, facts:[[rows.length, 'cast'], word1(days.length, 'day'), word1(add('work'), 'work day'), word1(add('hold'), 'hold day')]};
+  }
+  const dayDate = d => { if (!d.date) return ['', '']; const at = new Date(d.date + 'T12:00'); return [at.toLocaleDateString('en-US', {weekday:'short'}), at.toLocaleDateString('en-US', {month:'short', day:'numeric'})]; };
+  function doodHtml(){
+    const O = dood(D, B); if (!O.days.length) return '<h1>No scenes scheduled yet</h1>';
+    const w = O.days.length > 7 ? 54 : 70;
+    return '<h1>Day Out of Days</h1>' + facts(O.facts) + '<div class="mk-dood" tabindex="0" role="region" aria-label="Day out of days"><table style="min-width:' + (340 + w * O.days.length) + 'px"><colgroup><col>' + ('<col style="width:' + w + 'px">').repeat(O.days.length) + '<col class="n"><col class="n"><col class="n"></colgroup><thead><tr><th scope="col">Cast</th>' +
+      O.days.map(d => { const [a, b] = dayDate(d); return '<th scope="col"><button type="button" data-goday="' + d.id + '" aria-label="Day ' + d.n + (d.date ? ', ' + esc(say(d.date)) : '') + '"><b>' + d.n + '</b>' + (a ? a + '<br>' + b : '') + '</button></th>'; }).join('') + '<th scope="col">Work</th><th scope="col">Hold</th><th scope="col">Total</th></tr></thead><tbody>' +
+      O.rows.map(r => '<tr data-who="' + esc(r.key) + '"' + (r.key === who ? ' class="on"' : '') + '><th scope="row">' + esc(r.name) + '</th>' + r.cells.map(c => '<td>' + (c ? '<div class="' + (c.scenes ? 'w' : 'h') + '"' + (c.scenes ? ' title="' + (c.scenes.length === 1 ? 'Scene ' : 'Scenes ') + esc(c.scenes.map(s => s.label).join(', ')) + '"' : '') + '>' + c.t + '</div>' : '') + '</td>').join('') + [r.work, r.hold, r.total].map(n => '<td class="n' + (n ? '' : ' z') + '">' + n + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+  }
   const strip = (s, cls = '') => '<div class="mk-strip ' + tone(s) + (picked.has(s.idx) ? ' picked' : '') + cls + '" data-strip="' + s.idx + '" tabindex="0" role="button" aria-pressed="' + picked.has(s.idx) + '" aria-label="Scene ' + esc(s.label) + ', ' + esc(s.home.name) + '"><b>' + esc(s.label) + '</b><span>' + s.ie + '</span><b>' + esc(s.home.name) + '</b><span>' + (TIME[s.dn] || '') + '</span><span>' + esc(s.people.map(title).join(', ')) + '</span><span class="r">' + f8(s.e8) + '</span></div>';
   function boardHtml(){
     const out = drag ? new Set(drag.scenes) : null, gap = drag ? '<div class="mk-gap" style="height:' + drag.height + 'px"></div>' : '';
@@ -319,11 +368,16 @@
       const here = drag?.to?.day === d.id, L = [...d.scenes.filter(s => !out.has(s)), ...(here ? drag.scenes : [])];
       return '<button type="button" class="mk-row' + (here ? ' on' : '') + '" data-go="' + d.id + '"><u>' + two(i + 1) + '</u><b>' + (d.date ? esc(say(d.date)) : 'Day ' + (i + 1)) + '</b><i>' + plural(L.length, 'scene') + '</i><em>' + f8(sum(L)) + '</em></button>';
     }).join('');
+    else if (sched === 'cast') rows.innerHTML = dood(D, B).rows.map((r, i) => '<button type="button" class="mk-row' + (r.key === who ? ' on' : '') + '" data-cast="' + esc(r.key) + '"><u>' + two(i + 1) + '</u><b title="' + esc(r.name) + '">' + esc(r.name) + '</b><i>' + (r.total ? r.work + ' work' + (r.hold ? '  ·  ' + r.hold + ' hold' : '') : 'Not scheduled') + '</i><em>' + (r.total || '') + '</em></button>').join('');
     else rows.innerHTML = bone.map(s => '<div class="mk-row mk-bone ' + tone(s) + (picked.has(s.idx) ? ' picked' : '') + '" data-strip="' + s.idx + '" tabindex="0" role="button" aria-pressed="' + picked.has(s.idx) + '"><u>' + esc(two(s.label)) + '</u><b title="' + esc(s.home.name) + '">' + esc(s.home.name) + '</b><i>' + [s.ie, TIME[s.dn]].filter(Boolean).join('  ·  ') + '</i><em>' + f8(s.e8) + '</em></div>').join('');
     const total = D.scenes.length, done = D.scenes.filter(s => !B.bone.includes(s));
     count.textContent = plural(B.days.length, 'day') + '   ·   ' + (done.length === total ? total + ' sc   ·   ' + (MW.pages || 1) + ' pp' : done.length + ' of ' + total + ' sc   ·   ' + f8(sum(done)) + ' pp');
-    sheet.innerHTML = total ? boardHtml() : '<h1>No scenes yet</h1>';
+    pdf.title = what() + ' PDF  ⌘P';
+    const across = sheet.querySelector('.mk-dood')?.scrollLeft;
+    sheet.innerHTML = total ? (sched === 'cast' ? doodHtml() : boardHtml()) : '<h1>No scenes yet</h1>';
+    if (across) { const t = sheet.querySelector('.mk-dood'); if (t) t.scrollLeft = across; }
   }
+  const what = () => side !== 'schedule' ? 'Breakdown' : sched === 'cast' ? 'Day Out of Days' : 'Schedule';
   function show(which){
     if (!on || side === which) return;
     keep(); side = which; picked.clear(); anchor = null; sched = null;
@@ -331,12 +385,11 @@
     const board = which === 'schedule';
     root.querySelector('.mk-lists:not(.mk-sched)').hidden = board; root.querySelector('.mk-sched').hidden = !board;
     root.classList.toggle('board', board); root.setAttribute('aria-label', board ? 'Schedule' : 'Breakdown');
-    pdf.title = (board ? 'Schedule' : 'Breakdown') + ' PDF  ⌘P';
-    rows.scrollTop = 0; render(); view.scrollTop = 0;
+    rows.scrollTop = 0; render(); pdf.title = what() + ' PDF  ⌘P'; view.scrollTop = 0;
   }
   const arrows = (L, i, e) => { const d = {ArrowRight:1, ArrowLeft:-1}[e.key]; if (!d) return; e.preventDefault(); const n = L[(i + d + L.length) % L.length]; n.click(); n.focus(); };
   sideTabs.forEach((b, i) => { b.onclick = () => show(b.dataset.side); b.onkeydown = e => arrows(sideTabs, i, e); });
-  schedTabs.forEach((b, i) => { b.onclick = () => { sched = b.dataset.sched; rows.scrollTop = 0; paint(); }; b.onkeydown = e => arrows(schedTabs, i, e); });
+  schedTabs.forEach((b, i) => { b.onclick = () => { const flip = (sched === 'cast') !== (b.dataset.sched === 'cast'); sched = b.dataset.sched; rows.scrollTop = 0; paint(); if (flip) view.scrollTop = 0; }; b.onkeydown = e => arrows(schedTabs, i, e); });
   const visible = () => [...(sched === 'bone' ? B.bone : []), ...B.days.flatMap(d => d.scenes)];
   function select(idx, e){
     if (e.shiftKey && anchor !== null){
@@ -350,11 +403,14 @@
   let ate = false; // the click that ends a drag is not a click
   function pickRow(e){
     if (ate) return; const st = e.target.closest('[data-strip]'); if (st) return select(+st.dataset.strip, e);
+    const c = e.target.closest('[data-cast]');
+    if (c){ who = who === c.dataset.cast ? null : c.dataset.cast; const top = view.scrollTop, rtop = rows.scrollTop; paint(); view.scrollTop = top; rows.scrollTop = rtop; if (who) sheet.querySelector('tr.on')?.scrollIntoView({block:'nearest'}); [...rows.children].find(b => b.dataset.cast === c.dataset.cast)?.focus({preventScroll:true}); return; }
     const go = e.target.closest('[data-go]'); if (go) sheet.querySelector('[data-day="' + go.dataset.go + '"]')?.scrollIntoView({block:'start', behavior:matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
   }
   function clickBoard(e){
     if (ate) return; const t = e.target, st = t.closest('[data-strip]'), day = +t.closest('[data-day]')?.dataset.day;
     if (st) return select(+st.dataset.strip, e);
+    const jump = t.closest('[data-goday]'); if (jump){ sched = 'days'; paint(); sheet.querySelector('[data-day="' + jump.dataset.goday + '"]')?.scrollIntoView({block:'start'}); return; }
     if (t.closest('[data-drop]')) return dropDay(day);
     if (t.closest('[data-newday]')){
       change(() => { B.days.forEach(store); local()[fresh(B.days)] = ''; }); MW.scheduleSave(); view.scrollTop = view.scrollHeight; return;
@@ -390,7 +446,7 @@
     const L = many ? visible().filter(x => picked.has(x.idx)) : [s]; // boneyard strips stay picked even when the Days list is showing
     if (!L.includes(s)) L.push(s);
     const box = press.el.getBoundingClientRect(), sample = sheet.querySelector('.mk-day').getBoundingClientRect();
-    const ghost = document.createElement('div'); ghost.className = 'mk-ghost'; ghost.style.width = sample.width + 'px';
+    const ghost = document.createElement('div'); ghost.className = 'mk-ghost'; ghost.style.width = sample.width + 'px'; ghost.classList.add('mk-size');
     ghost.innerHTML = strip(s, ' lift') + (L.length > 1 ? '<em>' + L.length + '</em>' : ''); document.body.append(ghost);
     ghost.querySelector('[data-strip]').removeAttribute('data-strip');
     const share = Math.min(.5, (press.x - box.left) / box.width);
@@ -444,7 +500,7 @@
     document.activeElement?.blur?.();
     on = true; adding = null;
     document.body.classList.add('maker'); logo.setAttribute('aria-label', 'Movie Maker, switch side'); main.inert = true;
-    root.hidden = tabs.hidden = pdf.hidden = false;
+    root.hidden = tabs.hidden = pdf.hidden = disp.hidden = false;
     render(); view.scrollTop = 0;
     rows.querySelector('.on')?.focus({preventScroll:true});
   }
@@ -452,12 +508,12 @@
     if (!on) return;
     drop(false); keep(); on = false; adding = null;
     document.body.classList.remove('maker'); logo.setAttribute('aria-label', 'Movie Writer, switch side');
-    root.hidden = tabs.hidden = pdf.hidden = true;
+    root.hidden = tabs.hidden = pdf.hidden = disp.hidden = true; closePanel();
     main.inert = document.body.matches('.board-open,.ins-dash-on');
   }
   MW.on('document-view', v => { if (v !== 'script') leave(); });
   MW.on('palette', it => { if (on && (it.kind === 'scene' || !/^(file|movie maker)$/i.test(it.c.group) || /title page/i.test(it.c.label))) leave(); });
-  MW.on('load', () => { chosen = {}; adding = null; picked.clear(); sched = null; drop(false); const f = sheet.querySelector('input'); if (f) f.value = ''; if (on) setTimeout(render); });
+  MW.on('load', () => { chosen = {}; adding = null; picked.clear(); sched = null; who = null; drop(false); const f = sheet.querySelector('input'); if (f) f.value = ''; if (on) setTimeout(render); });
   MW.on('refresh', () => { if (on && !busy && !drag) queueMicrotask(render); });
   small.addEventListener('change', () => { if (small.matches) leave(); });
   addEventListener('keydown', e => {
@@ -471,6 +527,8 @@
   MW.addCommand('Movie Writer', leave, '', 'Movie Maker');
   MW.addCommand('Breakdown PDF', () => makePdf('breakdown'), '', 'Movie Maker');
   MW.addCommand('Schedule PDF', () => makePdf('schedule'), '', 'Movie Maker');
+  MW.addCommand('Day Out of Days', () => { enter(); show('schedule'); schedTabs[2].click(); }, '', 'Movie Maker');
+  MW.addCommand('Day Out of Days PDF', () => makePdf('dood'), '', 'Movie Maker');
   MW.addCommand('Schedule', () => { enter(); show('schedule'); }, '', 'Movie Maker');
 
   /* ================= printable breakdown ================= */
@@ -495,8 +553,9 @@
   }
   const INK = {intd:'1 1 1', extd:'0.957 0.804 0.333', intn:'0.663 0.776 0.902', extn:'0.612 0.78 0.604', dusk:'0.945 0.671 0.545'};
   function layout(D, name, kind){
-    const pages = [], dept = kind === 'schedule' ? 'Shooting Schedule' : 'Art Department'; let raw = '', y = 0;
-    const n2 = v => (v * PX).toFixed(2), ny = v => (792 - v * PX).toFixed(2);
+    const wide = kind === 'dood', L0 = 64, R0 = wide ? 992 : 752, tallPt = wide ? 612 : 792;
+    const pages = [], dept = wide ? 'Day Out of Days' : kind === 'schedule' ? 'Shooting Schedule' : 'Art Department'; let raw = '', y = 0;
+    const n2 = v => (v * PX).toFixed(2), ny = v => (tallPt - v * PX).toFixed(2);
     const text = (x, yy, s, size = 11, face = 'F20', o = {}) => {
       s = String(s); const tr = o.track || 0, w = s.length * (size * EM + tr);
       raw += (o.grey ? o.grey + ' g\n' : '') + 'BT /' + face + ' ' + n2(size) + ' Tf ' + n2(tr) + ' Tc 1 0 0 1 ' + n2(o.right ? x - w : x) + ' ' + ny(yy) + ' Tm ' + MW.pdfExport.pdfString(s) + ' Tj ET\n' + (o.grey ? '0.07 g\n' : ''); return w;
@@ -511,7 +570,7 @@
       sumup.forEach(([b, t]) => { x += text(x, y, b, 12, 'F21'); if (t) x += text(x, y, ' ' + t, 12); x += 22; });
       y += 38;
     };
-    const finish = () => { text(R0, 1013, pages.length + 1, 10, 'F20', {right:1}); pages.push({items:[], raw}); raw = ''; };
+    const finish = () => { text(R0, wide ? 773 : 1013, pages.length + 1, 10, 'F20', {right:1}); pages.push({items:[], raw, size:wide ? [792, 612] : undefined}); raw = ''; };
     const heads = (h, cols) => { cols.forEach(c => c[1] && text(c[0], y, c[1], 9.5, 'F20', {right:c[2], grey:'0.4'})); y += 9; rule(L0, R0, y, 1); };
     // rows of cells: [x, text, {width,right,face,size,grey}]; carries on to a new page when full
     function grid(h, sumup, cols, body, pitch, tickAt){
@@ -525,6 +584,33 @@
         cells.forEach(c => c.lines.forEach((l, i) => l && text(c.x, base + i * 14, l, c.size || 11, c.face || 'F20', {right:c.right, grey:c.grey})));
         y += tall; rule(L0, R0, y);
       });
+    }
+    if (wide){
+      const O = dood(D, plan(D)), mid = (x, yy, s, size, face, o) => text(x - String(s).length * size * EM / 2, yy, s, size, face, o);
+      const NAME = 196, area = R0 - L0 - NAME - 168, per = Math.ceil(O.days.length / Math.ceil(O.days.length / 14)), w = Math.min(78, area / per), short = s => s.length > 29 ? s.slice(0, 28) + '…' : s;
+      for (let r = 0; r < O.rows.length;){
+        let next = r;
+        for (let c = 0; c < O.days.length; c += per){
+          start('Day Out of Days', O.facts); const cols = O.days.slice(c, c + per), x0 = R0 - 168 - w * per, nx = [R0 - 140, R0 - 84, R0 - 28];
+          text(L0, y + 13, 'Cast', 10);
+          cols.forEach((d, i) => { const x = x0 + w * (i + .5), [a, b] = dayDate(d); mid(x, y, d.n, 12, 'F21'); if (a){ mid(x, y + 14, a, 9); mid(x, y + 26, b, 9); } });
+          ['Work', 'Hold', 'Total'].forEach((t, i) => mid(nx[i], y + 13, t, 10)); y += 37; rule(L0, R0, y, 1); y += 4;
+          next = Math.min(O.rows.length, r + Math.floor((738 - y) / 27));
+          O.rows.slice(r, next).forEach(q => {
+            const at = y + 15.5; text(L0 + 2, at, short(q.name), 10.5, 'F21');
+            if (look.lines){ rule(L0, R0, y + 25.5); }
+            q.cells.slice(c, c + per).forEach((k, i) => {
+              if (!k) return; const x = x0 + w * i + 2, box = n2(x) + ' ' + ny(y + 24) + ' ' + n2(w - 4) + ' ' + n2(24) + ' re ';
+              if (k.scenes){ raw += '0.07 g ' + box + 'f\n'; mid(x + w / 2 - 2, at, k.t, 10, 'F21', {grey:'1'}); } else { raw += '0.6 G 1 w ' + box + 'S\n'; mid(x + w / 2 - 2, at, k.t, 10, 'F20', {grey:'0.27'}); }
+            });
+            [q.work, q.hold, q.total].forEach((n, i) => mid(nx[i], at, n, 10.5, n ? 'F21' : 'F20', n ? {} : {grey:'0.55'})); y += 27;
+          });
+          if (look.lines) for (let i = 0; i <= per + 3; i++){ const x = i <= per ? x0 + w * i : R0 - 168 + 56 * (i - per); raw += '0.85 G 0.75 w ' + n2(x) + ' ' + ny(y - 27 * (next - r) - 4) + ' m ' + n2(x) + ' ' + ny(y - 1.5) + ' l S\n'; }
+          text(L0, 773, 'S start   W work   H hold   F finish', 10); finish();
+        }
+        r = next;
+      }
+      return pages;
     }
     if (kind === 'schedule'){
       const P = plan(D), set = P.days.flatMap(d => d.scenes), used = P.days.filter(d => d.scenes.length), facts = [word1(used.length, 'day'), word1(set.length, 'scene'), [f8(sum(set)), 'pages']];
@@ -602,10 +688,11 @@
     }
     return pages;
   }
-  async function makePdf(kind = side){
-    keep(); const data = read(), what = kind === 'schedule' ? 'Schedule' : 'Breakdown';
+  async function makePdf(kind = side === 'schedule' && sched === 'cast' ? 'dood' : side){
+    keep(); const data = read(), what = {schedule:'Schedule', dood:'Day Out of Days'}[kind] || 'Breakdown';
     if (!data.scenes.length){ MW.toast('No scenes yet'); return; }
-    if (kind === 'schedule' && plan(data).bone.length === data.scenes.length){ MW.toast('No scenes scheduled yet'); return; }
+    if (kind === 'dood' && !data.cast.length){ MW.toast('No cast yet'); return; }
+    if (kind !== 'breakdown' && plan(data).bone.length === data.scenes.length){ MW.toast('No scenes scheduled yet'); return; }
     try {
       MW.toast('Making PDF…', 4000);
       const faces = await loadFonts(), name = MW.state.name || 'Untitled', pages = layout(data, name, kind);
@@ -618,5 +705,5 @@
     } catch (err){ console.error(err); MW.toast('Could not make the PDF. Try again.', 4000); }
   }
   pdf.onclick = () => makePdf();
-  MW.maker = {enter, leave, makePdf, get on(){ return on; }, get side(){ return side; }, show};
+  MW.maker = {enter, leave, makePdf, get on(){ return on; }, get side(){ return side; }, get pdfName(){ return what(); }, show};
 })();

@@ -135,6 +135,7 @@
         <li>PDF, or ${k('⌘P')}, saves a printable breakdown: all sets, a page for each set, and the props list.</li>
         <li>Schedule is the stripboard. Drag scenes from the Boneyard onto a day, and between days. Click a date to change it; later days follow, skipping weekends.</li>
         <li>Shift-click or ${k('⌘')}-click strips to move several at once. ${k('⌘Z')} undoes. Double-click a strip to open its scene.</li>
+        <li>Cast is the day out of days. It fills in from the board: S start, W work, H hold, F finish.</li>
       </ul>`,
       actions: [['Open Movie Maker', () => mw.maker?.enter()]]},
 

@@ -131,6 +131,7 @@
     }
     return s;
   }
+  // a page is upright letter unless it brings its own size, e.g. [792, 612]
   function writePdf(pages, title, faces = []){
     const objs = []; // objs[i] = body of object i+1
     const add = body => { objs.push(body); return objs.length; };
@@ -154,7 +155,7 @@
       stream += pageStream(pg.items) + (pg.raw || '');
       for (const [x1, y1, x2, y2] of pg.lines || []) stream += '0.62 0.62 0.62 RG 0.8 w ' + x1.toFixed(2) + ' ' + (792 - y1).toFixed(2) + ' m ' + x2.toFixed(2) + ' ' + (792 - y2).toFixed(2) + ' l S 0 0 0 RG\n';
       const content = add('<< /Length ' + stream.length + ' >>\nstream\n' + stream + 'endstream');
-      kids.push(add('<< /Type /Page /Parent ' + pagesObj + ' 0 R /MediaBox [0 0 612 792] /Resources << /Font ' + fontRes + (xo ? ' /XObject << ' + xo + '>>' : '') + ' >> /Contents ' + content + ' 0 R >>'));
+      kids.push(add('<< /Type /Page /Parent ' + pagesObj + ' 0 R /MediaBox [0 0 ' + (pg.size || [612, 792]).join(' ') + '] /Resources << /Font ' + fontRes + (xo ? ' /XObject << ' + xo + '>>' : '') + ' >> /Contents ' + content + ' 0 R >>'));
     }
     objs[catalog - 1] = '<< /Type /Catalog /Pages ' + pagesObj + ' 0 R >>';
     objs[pagesObj - 1] = '<< /Type /Pages /Kids [' + kids.map(k => k + ' 0 R').join(' ') + '] /Count ' + kids.length + ' >>';
