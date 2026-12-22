@@ -153,14 +153,15 @@ body:not(.paper) .prod-bd-tag{background:rgba(12,13,17,.75)}
 .prod-rep-bg{align-items:stretch;justify-content:stretch;padding:14px}
 .prod-console{position:relative;display:flex;flex-direction:column;width:100%;border-radius:18px;overflow:hidden;background:var(--panel-solid);outline:none;transform:translateY(10px) scale(.99);transition:transform .35s var(--ease)}
 .prod-rep-bg.open .prod-console{transform:none}
-.prod-c-head{display:flex;flex-wrap:nowrap;align-items:center;gap:14px;padding:16px 16px 14px 22px;border-bottom:1px solid var(--hair);min-width:0}
-.prod-c-head>*{flex:none}
+.prod-c-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;padding:16px 16px 14px 22px;border-bottom:1px solid var(--hair);min-width:0}
+.prod-c-head>*{flex:none;order:2}
 .prod-c-head>.spacer{flex:1 1 0;min-width:0}
-.prod-c-head>.prod-c-title{flex:0 1 auto;min-width:0}
+.prod-c-head>.prod-c-title{flex:1 1 calc(100% - 60px);min-width:0;order:0}
+.prod-c-head>.prod-x{order:1;align-self:flex-start}
 .prod-c-head .btn{white-space:nowrap}
 .prod-c-title label{display:block;font:var(--prod-lbl);letter-spacing:.24em;text-transform:uppercase;color:var(--text)}
-.prod-c-title h2{margin:2px 0 0;font:400 28px/1.05 var(--serif);letter-spacing:-.01em;max-width:30vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.prod-tabs{display:flex;gap:2px;padding:3px;margin-left:12px;border-radius:11px;background:var(--hover);border:1px solid var(--hair)}
+.prod-c-title h2{margin:2px 0 0;font:400 28px/1.05 var(--serif);letter-spacing:-.01em;overflow-wrap:anywhere}
+.prod-tabs{display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--hover);border:1px solid var(--hair)}
 .prod-tabs button{height:30px;padding:0 13px;border:0;border-radius:8px;background:none;font:var(--prod-lbl);letter-spacing:.2em;text-transform:uppercase;color:var(--faint);transition:color .2s,background .2s,box-shadow .2s}
 .prod-tabs button:hover{color:var(--text)}
 .prod-tabs button.on{color:var(--text);background:var(--panel-solid);box-shadow:0 1px 2px rgba(0,0,0,.3),0 0 0 1px var(--hair2)}
@@ -244,8 +245,6 @@ body:not(.paper) .prod-bd-tag{background:rgba(12,13,17,.75)}
 .prod-c-foot [hidden]{display:none}
 @media (max-width:1199px){
   .prod-c-head{gap:10px}
-  .prod-tabs{margin-left:4px}
-  .prod-c-title h2{max-width:18vw}
   .prod-find{padding:0 9px}
   .prod-find input{width:0;padding:0}
   .prod-find:focus-within input,.prod-find:has(input:not(:placeholder-shown)) input{width:110px}
