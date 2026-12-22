@@ -13,6 +13,9 @@ const myName = () => cleanName(localStorage.getItem(NAME));
 const linkOf = r => location.origin + (r.key.length === 12 ? '/write#' + r.key.match(/.{4}/g).join('-') : '/#write=' + r.key + '.' + r.host.slice(0, 16));
 const INVITE = /^#(write=|[a-z2-9]{4}-)/i;
 // #k7mq-2xrb-9tfl, or the long links made before 12-22
+// the script's name, for the invitation. It goes in the writer's own message and straight to the partner, never to the site.
+const cleanTitle = t => { const x = typeof t === 'string' ? t.replace(/[\p{C}\s]+/gu, ' ').trim() : '', c = [...x]; return /^untitled( \d+)?$/i.test(x) ? '' : c.length > 80 ? c.slice(0, 79).join('').trim() + '…' : x; };
+const inviteOf = r => { const t = cleanTitle(MW.state.name); return 'Let’s write ' + (t ? t + ' ' : '') + 'together.\n' + linkOf(r); };
 function readLink(hash){
   const long = /^#write=([\w-]{44})\.([\w-]{16})$/.exec(hash); if(long) return {key: long[1], host: long[2]};
   const code = /^#([a-hjkmnp-z2-9]{4})-([a-hjkmnp-z2-9]{4})-([a-hjkmnp-z2-9]{4})[^a-z0-9]*$/.exec(hash.toLowerCase()); return code && {key: code[1] + code[2] + code[3], host: ''};
@@ -80,7 +83,7 @@ const tell = (kind, data, to = S?.peer) => { if(S?.link && to) S.link.send(to, k
 
 function onPeer(s, p){
   s.peers.set(p.id, p.user);
-  if(s.record.role === 'host'){ s.link.send(p.id, 'host', {name: myName(), v: VERSION}); return; }
+  if(s.record.role === 'host'){ s.link.send(p.id, 'host', {name: myName(), v: VERSION, title: s.record.id === MW.state.id ? cleanTitle(MW.state.name) : ''}); return; }
   // the link carries the start of the host's id, so nobody else holding the link can pose as the host
 }
 function onGone(s, id){
@@ -110,7 +113,7 @@ function onMessage(s, p, kind, d){
     if(!p.user.startsWith(s.hostMark)) return;
     if(kind === 'old' || (kind === 'host' && d?.v !== VERSION)){ s.asked = false; card('old'); return; }
     if(kind === 'host'){
-      s.hostName = cleanName(d?.name); s.hostPeer = p.id; clearTimeout(s.slow);
+      s.hostName = cleanName(d?.name); s.title = cleanTitle(d?.title); s.hostPeer = p.id; clearTimeout(s.slow);
       if(s.record.partner) s.record.partner.name = s.hostName || s.record.partner.name;
       if(s.asked) s.link.send(p.id, 'ask', {name: myName(), v: VERSION});
       if(['join', 'away', 'failed'].includes(open)) card(s.asked ? 'asked' : 'join');
@@ -374,7 +377,7 @@ function code(){
   const b = btn('copy link', () => copyLink(b), true); b.classList.add('wide'); return [d, b];
 }
 async function copyLink(b){
-  const text = linkOf(S.record); let ok = true;
+  const text = inviteOf(S.record); let ok = true;
   try { await navigator.clipboard.writeText(text); } catch { const c = box?.querySelector('.tw-code'); if(c){ c.nextSibling.remove(); c.replaceWith(linkField()); b = box.querySelector('.tw-field button'); } const i = box?.querySelector('input[readonly]'); i?.select(); ok = !!i && document.execCommand('copy'); }
   if(b) b.textContent = ok ? 'copied' : 'copy it by hand'; return ok;
 }
@@ -384,10 +387,10 @@ const VIEWS = {
     const go = async (i, b) => {
       const name = cleanName(i.value); if(!name){ i.focus(); return; } localStorage.setItem(NAME, name); b.disabled = true; b.textContent = 'making it';
       // Safari only lets a page copy during the click itself, so hand it the link as a promise
-      const made = host(notes), text = made.then(r => new Blob([linkOf(r)], {type: 'text/plain'}));
+      const made = host(notes), text = made.then(r => new Blob([inviteOf(r)], {type: 'text/plain'}));
       let copied = false; try { await navigator.clipboard.write([new ClipboardItem({'text/plain': text})]); copied = true; } catch {}
       try { await made; } catch(e){ console.warn('Write Together', e); shut(); MW.toast('Write Together could not start. Your script is safe on this computer.', 5000); return; }
-      if(!copied) try { await navigator.clipboard.writeText(linkOf(S.record)); copied = true; } catch {}
+      if(!copied) try { await navigator.clipboard.writeText(inviteOf(S.record)); copied = true; } catch {}
       card('link'); if(copied) box.querySelector('.tw-b.main').textContent = 'copied';
     };
     return ['wait', big('write, together.'), field(myName(), 'your name', ['copy link', go]), l, dim('Your script goes straight to your partner, encrypted. It is never in the link, and MovieWriter never hosts it, copies it or sees it.')];
@@ -396,7 +399,7 @@ const VIEWS = {
     dim('Keep this script open until they join.'), row(btn('close the link', leave), btn('keep writing', shut))],
   ask: () => ['ask', big(S.asking.name + ' wants to write with you', 'on ' + (MW.state.name || 'Untitled') + '.'), row(btn('not now', () => { const p = S?.asking; if(p){ S.asking = null; S.turned.set(p.user, (S.turned.get(p.user) || 0) + 1); S.link.send(p.id, 'no'); } shut(); }), btn('let in', letIn, true)),
     dim(S.asking.name + ' keeps a copy of the script' + (S.record.notes ? ', your drafts and notes.' : '.'))],
-  join: () => ['wait', big(S.hostName ? S.hostName + ' invited you' : 'you’re invited', 'to write together.'), field(myName(), 'your name', ['ask to join', i => { const n = cleanName(i.value); n ? ask(n) : i.focus(); }]), dim('No account. You keep a copy of the script.')],
+  join: () => ['wait', big(S.hostName ? S.hostName + ' invited you' : 'you’re invited', S.title ? 'to write ' + S.title + ' together.' : 'to write together.'), field(myName(), 'your name', ['ask to join', i => { const n = cleanName(i.value); n ? ask(n) : i.focus(); }]), dim('No account. You keep a copy of the script.')],
   asked: () => ['ask', big('asking ' + (S.hostName || 'your partner'), 'to let you in.'), dim('Keep this open.'), row(btn('cancel', cancel))],
   away: () => ['wait', big('your partner', 'isn’t here yet.'), el('p', '', 'Ask them to open the script in Movie Writer. You’ll connect by yourself when they do.'), row(btn('close', cancel), btn('try again', again, true))],
   no: () => ['wait', big('not right now.'), dim('Your partner didn’t let you in. You can ask again.'), row(btn('close', cancel), btn('ask again', () => ask(myName()), true))],
