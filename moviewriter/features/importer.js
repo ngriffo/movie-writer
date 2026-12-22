@@ -744,7 +744,11 @@ function detect(name, head){
   if(/^\s*<\?xml[\s\S]*<FinalDraft/i.test(head)) return 'fdx';
   if(ext === 'pdf' || head.startsWith('%PDF')) return 'pdf';
   if(ext === 'fadein') return head.startsWith('PK') ? 'fadein' : (/^\s*</.test(head) ? 'osf' : 'fadein');
-  if(ext === 'fdx' || /<FinalDraft/i.test(head)) return 'fdx';
+  if(['trelby','celtx','docx','rtf'].includes(ext)) return ext;
+  if(head.startsWith('{\\rtf')) return 'rtf';
+  if(root.MW?.otherFormats?.closed(ext)) return 'closed';
+  if(ext === 'osf') return 'osf';
+  if(ext === 'fdx' || ext === 'fdxt' || /<FinalDraft/i.test(head)) return 'fdx';
   if(ext === 'moviewriter') return 'moviewriter';
   if(ext === 'highland') return 'highland';
   if(/<document[^>]+Open Screenplay Format/i.test(head)) return 'osf';
@@ -783,6 +787,8 @@ async function parseAny(name, bytes, baseParse){
   const kind = detect(name, head);
   let res;
   if(kind === 'pdf') res = await root.MW.pdfImport.read(u8);
+  else if(kind === 'closed') throw Error(root.MW.otherFormats.closed(name.split('.').pop().toLowerCase()));
+  else if(kind === 'celtx' || kind === 'docx' || kind === 'rtf') res = await root.MW.otherFormats[kind](u8);
   else if(kind === 'fadein') res = await parseFadeIn(u8);
   else if(kind === 'highland') res = await parseHighland(u8, baseParse);
   else {
@@ -815,7 +821,8 @@ async function parseAny(name, bytes, baseParse){
     }
     else if(kind === 'fdx') res = parseFdx(text);
     else if(kind === 'osf'){ res = parseOsfXml(text); res.format = /\.fadein$/i.test(name) ? 'Fade In' : 'Open Screenplay'; }
-    else if(kind === 'fountain') res = parseFountainRich(text, baseParse);
+    else if(kind === 'trelby') res = root.MW.otherFormats.trelby(text);
+    else if(kind === 'fountain') res = (/\.(txt|text)$/i.test(name) && root.MW?.otherFormats?.laidOut(text)) || parseFountainRich(text, baseParse);
     else throw new Error('unsupported file type');
   }
   if(!res.blocks.length) throw new Error('no script content found');

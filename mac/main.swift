@@ -288,7 +288,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
 
     // MARK: Importing files (double-click, Dock, drag and drop, menus)
-    static let importExts: Set<String> = ["moviewriter", "fadein", "fdx", "fountain", "spmd", "highland", "pdf", "txt", "md", "markdown"]
+    static let importExts: Set<String> = ["moviewriter", "fadein", "fdx", "fdxt", "osf", "fountain", "spmd", "highland", "pdf", "celtx", "trelby", "docx", "rtf", "txt", "md", "markdown"]
     var pageReady = false
     var pendingImports: [URL] = []
     var pendingImportRoots: [URL: URL] = [:]

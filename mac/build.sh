@@ -58,7 +58,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <dict><key>CFBundleTypeName</key><string>Highland Script</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string>
       <key>LSItemContentTypes</key><array><string>com.quoteunquoteapps.highland</string></array></dict>
     <dict><key>CFBundleTypeName</key><string>Screenplay</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string>
-      <key>CFBundleTypeExtensions</key><array><string>moviewriter</string><string>fadein</string><string>fdx</string><string>fountain</string><string>spmd</string><string>highland</string></array></dict>
+      <key>CFBundleTypeExtensions</key><array><string>moviewriter</string><string>fadein</string><string>fdx</string><string>fdxt</string><string>osf</string><string>fountain</string><string>spmd</string><string>highland</string><string>celtx</string><string>trelby</string></array></dict>
     <dict><key>CFBundleTypeName</key><string>Plain Text Script</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string>
       <key>LSItemContentTypes</key><array><string>public.plain-text</string></array></dict>
   </array>

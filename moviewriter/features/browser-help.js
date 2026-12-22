@@ -12,7 +12,7 @@
   const topics = [
     {id: 'start', title: 'Getting started', body: `
       <p>Choose ${menu('File → New Script')} and type a scene heading, such as INT. KITCHEN - NIGHT. Press Return and keep writing. Movie Writer formats the page for you.</p>
-      <p>To open a script you already have, press ${k('⌘O')} or choose ${menu('File → Open')}. Movie Writer reads Final Draft (.fdx), Fade In, Fountain, Highland, PDF and Movie Writer files. You can also drop a file on the window.</p>
+      <p>To open a script you already have, press ${k('⌘O')} or choose ${menu('File → Open')}. Movie Writer reads Final Draft (.fdx), Fade In, Fountain, Highland, PDF, Celtx, Trelby, Word (.docx), rich text, plain text and Movie Writer files. You can also drop a file on the window.</p>
       <p>A PDF opens as a script you can edit. It keeps the words, scenes, characters and dialogue. Read it through once, because a PDF does not say what each line is. A scanned script is only pictures of pages, so it cannot be opened. If you have the original file, open that instead.</p>
       <p>To bring in many scripts at once, choose ${menu('File → Import Folder')}.</p>
       <p>Every script you open or start is kept under ${menu('File → Scripts')}. Click one to switch to it.</p>
