@@ -1827,7 +1827,7 @@ addCommand('Bold', () => ACTIONS.bold(), '⌘B', 'Format');
 addCommand('Italic', () => ACTIONS.italic(), '⌘I', 'Format');
 addCommand('Underline', () => ACTIONS.underline(), '⌘U', 'Format');
 
-addCommand('Focus mode', () => ACTIONS.focus(), '⌘⇧F', 'View', 'focus');
+addCommand('Focus', () => ACTIONS.focus(), '⌘⇧F', 'View', 'focus');
 addCommand('Toggle sidebar', () => ACTIONS.sidebar(), '⌘\\', 'View');
 addCommand('Spotlight current line', () => ACTIONS.dim(), '', 'View', 'dim');
 addCommand('Typewriter scrolling', () => ACTIONS.typewriter(), '', 'View', 'typewriter');

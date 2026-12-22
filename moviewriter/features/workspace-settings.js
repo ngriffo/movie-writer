@@ -7,8 +7,8 @@
   panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','workspace-heading');
   panel.innerHTML=`
     <header><h2 id="workspace-heading">Workspace</h2><button type="button" data-command="close" aria-label="Close workspace settings">×</button></header>
-    <label class="ws-focus-mode"><input type="checkbox" data-opt="focus" aria-keyshortcuts="Meta+Shift+F">Focus Mode<kbd>⌘⇧F</kbd></label>
-    ${mw.NATIVE?'':'<label class="ws-focus-mode" title="Match the desk to the paper and hide page edges in Focus Mode"><input type="checkbox" id="ws-seamless">Seamless Focus</label>'}
+    <label class="ws-focus-mode"><input type="checkbox" data-opt="focus" aria-keyshortcuts="Meta+Shift+F">Focus<kbd>⌘⇧F</kbd></label>
+    ${mw.NATIVE?'':'<label class="ws-focus-mode" title="Match the desk to the paper and hide page edges in Focus"><input type="checkbox" id="ws-seamless">Seamless Focus</label>'}
     <fieldset><legend>Appearance</legend>
       <div class="ws-segment" role="group" aria-label="Appearance">
         <button data-ws-mode="light">Light</button>
@@ -127,7 +127,7 @@
     {prefix:'tab',label:'Sidebar tabs',selector:'.tabs > [data-tab]',data:'tab',key:'tabOrder'}
   ];
   const controlPicker=$('#ws-control'), visible=$('#ws-control-visible');
-  const actionNames={insights:'Insights',save:'Save',import:'Import',focus:'Focus mode',theme:'Appearance',glass:'Glass material',print:'Print',palette:'Command bar',library:'Scripts'};
+  const actionNames={insights:'Insights',save:'Save',import:'Import',focus:'Focus',theme:'Appearance',glass:'Glass material',print:'Print',palette:'Command bar',library:'Scripts'};
   function controls(type,state){
     const nodes=Array.from(document.querySelectorAll(type.selector));
     const entries=new Map(nodes.map(node=>[node.dataset[type.data],node]));

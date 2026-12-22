@@ -10,7 +10,7 @@ const menu = el('div', 'ph-menu'); menu.popover = 'auto';
 const act = a => () => $('.tools [data-act=' + a + ']').click();
 [['New script', () => MW.runCommand('New script')], ['My scripts…', act('library')], ['Open a file…', act('import')], null,
  ['Save as Final Draft', () => MW.runCommand('Export Final Draft (.fdx)')], ['Print or PDF…', act('print')], null,
- ['Find…', () => MW.runCommand('Find')], ['Focus mode', () => { tab.script.click(); MW.setOpt('focus', true); }], ['Light or dark', () => MW.chooseAppearance(body.classList.contains('paper') ? 'dark' : 'light')], ['Help', () => $('#browser-help').click()]
+ ['Title page…', () => { tab.script.click(); MW.coverDesigner.open(0, 0, false); }], ['Find…', () => MW.runCommand('Find')], ['Focus', () => { tab.script.click(); MW.setOpt('focus', true); full(true); }], ['Light or dark', () => MW.chooseAppearance(body.classList.contains('paper') ? 'dark' : 'light')], ['Help', () => $('#browser-help').click()]
 ].forEach(x => {
   if(!x){ menu.append(document.createElement('hr')); return; }
   const b = el('button', '', x[0]); b.removeAttribute('id'); b.onclick = () => { menu.hidePopover(); x[1](); }; menu.append(b);
@@ -28,10 +28,18 @@ for(const [k, label] of [['script', 'Script'], ['scenes', 'Scenes'], ['board', '
   nav.append(b);
 }
 // focus mode: just the script, with one button to come back
-const exit = el('button', 'ph-exit'); exit.setAttribute('aria-label', 'Leave focus mode');
+const exit = el('button', 'ph-exit'); exit.setAttribute('aria-label', 'Leave Focus');
 exit.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 exit.onpointerdown = e => e.preventDefault(); // a keyboard that is up stays up
-exit.onclick = () => MW.setOpt('focus', false);
+exit.onclick = () => { MW.setOpt('focus', false); full(false); };
+// Focus takes the whole screen, address bar included, where the phone allows it (Android does, iPhones do not)
+function full(on){
+  const page = document.documentElement;
+  if(on){ if(small.matches) page.requestFullscreen?.({navigationUI:'hide'})?.catch(() => {}); }
+  else if(document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+// the phone's back gesture leaves full screen: leave Focus with it
+document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement && small.matches && MW.state.opts.focus) MW.setOpt('focus', false); });
 body.append(nav, menu, exit);
 function mark(){
   const now = body.classList.contains('ph-scenes') ? 'scenes' : ['board', 'insights'].find(k => $('#' + k + '-tab').getAttribute('aria-selected') === 'true') || 'script';
@@ -40,6 +48,16 @@ function mark(){
 new MutationObserver(mark).observe($('.document-tabs'), {subtree:true, attributes:true, attributeFilter:['aria-selected']});
 // picking a scene goes to the script
 $('#scenesPanel').addEventListener('click', e => { if(small.matches && e.target.closest('.scene-item')){ body.classList.remove('ph-scenes'); mark(); } });
+
+/* title page: a tap opens the form; scrolling past it does nothing */
+for(const type of ['pointerdown', 'mousedown']) addEventListener(type, e => {
+  if(!small.matches || !e.target.closest?.('#titlePage')) return;
+  e.stopPropagation(); if(type === 'mousedown') e.preventDefault();
+}, true);
+$('#titlePage').addEventListener('click', () => { if(small.matches) MW.coverDesigner.open(0, 0, false); });
+const titleDone = el('button', 'ph-title-done', 'Done');
+titleDone.onclick = () => { document.activeElement?.blur(); MW.coverDesigner.hide(); };
+$('#title-inspector header').append(titleDone);
 
 /* typing: only after a tap in the script, so opening a script shows the tabs, not the typing bar */
 let tapped = 0;

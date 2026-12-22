@@ -1,6 +1,6 @@
 /* Phone layout (600px and narrower). One column: title on top, four tabs at the bottom.
    The script re-wraps to a readable size. Page counts are worked out from the text, so they stay the same as on a computer. */
-#ph-more,#ph-nav,#ph-done,#ph-exit{display:none}
+#ph-more,#ph-nav,#ph-done,#ph-exit,#ph-title-done{display:none}
 @media screen and (max-width:600px){
   body.phone{--ph-desk:#eeedea;--ph-bar:#fdfdfb;--ph-ink:#191917;--ph-sub:#696965;--ph-line:rgba(25,25,23,.12);--ph-on:#20201f;--ph-on-ink:#fff;--ph-top:52px;--ph-nav:calc(56px + env(safe-area-inset-bottom));background:var(--ph-desk)}
   body.phone:not(.paper){--ph-desk:#191a1b;--ph-bar:#272829;--ph-ink:#faf9f5;--ph-sub:#aaa9a6;--ph-line:rgba(255,255,255,.12);--ph-on:#f3f2ee;--ph-on-ink:#171819}
@@ -89,6 +89,16 @@
   body.phone .lib-item>:nth-child(4){grid-column:3;grid-row:1/3}
   /* iPhones zoom the whole page when a text box is smaller than 16px */
   body.phone :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea):not(#docName){font-size:16px!important}
+
+  /* title page: a full-width form with just the fields */
+  body.phone #titlePage :is(.title-flow,.cover-object){pointer-events:none}
+  html body.phone #title-inspector:not([hidden]){inset:var(--ph-shift,0px) 0 var(--ph-kb,0px) 0;width:auto;max-height:none;padding:0 20px 32px;gap:18px;border:0;border-radius:0;box-shadow:none;background:var(--ph-desk);color:var(--ph-ink);z-index:45}
+  html body.phone #title-inspector:not([data-at="0"]),html body.phone #title-inspector>:not(header,section){display:none!important}
+  body.phone #title-inspector header{position:sticky;top:0;z-index:1;flex:none;height:var(--ph-top);margin:0 -20px;padding:0 6px 0 20px;background:var(--ph-bar);border-bottom:1px solid var(--ph-line)}
+  body.phone #ph-title-done{display:block;height:44px;padding:0 14px;border:0!important;background:none;color:var(--ph-ink);font:600 16px var(--sans)}
+  html body.phone #title-inspector section{gap:16px;border:0!important}
+  html body.phone #title-inspector section label{gap:6px;font:500 14px var(--sans)!important;letter-spacing:0!important;text-transform:none!important;color:var(--ph-sub)}
+  body.phone #title-inspector section textarea{min-height:46px;padding:11px 12px;border-radius:10px;field-sizing:content;line-height:1.35}
 
   /* wide panels that would run off a phone */
   body.phone .ins-cast{left:50%!important;width:calc(100vw - 16px)!important;max-width:none;max-height:70dvh}
