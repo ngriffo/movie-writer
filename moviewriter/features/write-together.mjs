@@ -399,7 +399,7 @@ const VIEWS = {
     dim('Keep this script open until they join.'), row(btn('close the link', leave), btn('keep writing', shut))],
   ask: () => ['ask', big(S.asking.name + ' wants to write with you', 'on ' + (MW.state.name || 'Untitled') + '.'), row(btn('not now', () => { const p = S?.asking; if(p){ S.asking = null; S.turned.set(p.user, (S.turned.get(p.user) || 0) + 1); S.link.send(p.id, 'no'); } shut(); }), btn('let in', letIn, true)),
     dim(S.asking.name + ' keeps a copy of the script' + (S.record.notes ? ', your drafts and notes.' : '.'))],
-  join: () => ['wait', big(S.hostName ? S.hostName + ' invited you' : 'you’re invited', S.title ? 'to write ' + S.title + ' together.' : 'to write together.'), field(myName(), 'your name', ['ask to join', i => { const n = cleanName(i.value); n ? ask(n) : i.focus(); }]), dim('No account. You keep a copy of the script.')],
+  join: () => ['wait', big(S.hostName ? S.hostName + ' invited you' : 'you’re invited', S.title ? 'to write ' + S.title + ' together.' : 'to write together.'), field(myName(), 'your name', ['ask to join', i => { const n = cleanName(i.value); n ? ask(n) : i.focus(); }])],
   asked: () => ['ask', big('asking ' + (S.hostName || 'your partner'), 'to let you in.'), dim('Keep this open.'), row(btn('cancel', cancel))],
   away: () => ['wait', big('your partner', 'isn’t here yet.'), el('p', '', 'Ask them to open the script in Movie Writer. You’ll connect by yourself when they do.'), row(btn('close', cancel), btn('try again', again, true))],
   no: () => ['wait', big('not right now.'), dim('Your partner didn’t let you in. You can ask again.'), row(btn('close', cancel), btn('ask again', () => ask(myName()), true))],

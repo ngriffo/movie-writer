@@ -95,6 +95,10 @@ $('#dock').addEventListener('pointerdown', e => { if(small.matches) e.preventDef
 const vv = window.visualViewport;
 function keyboard(){
   if(!vv || !small.matches || vv.scale > 1.05) return; // a pinch zoom is not a keyboard
+  if(document.activeElement === MW.ed){
+    if(document.documentElement.clientHeight - vv.height > 150) body.classList.add('ph-edit'); // also when the keyboard came up without a tap
+    if(scrollY) scrollTo(0, 0); // iPhones slide the whole page up; the script scrolls by itself, so the page stays put
+  }
   body.style.setProperty('--ph-kb', Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) + 'px');
   body.style.setProperty('--ph-shift', Math.max(0, Math.round(vv.offsetTop)) + 'px'); // iPhones slide the page up under the keyboard
   // keep the line being written above the keyboard

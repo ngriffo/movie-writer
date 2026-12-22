@@ -123,13 +123,13 @@
 /* AppKit supplies the menu bar. Reserve only the toolbar and traffic lights. */
 @media screen {
   body.mac #document-workspace { top:60px; }
-  body.mac #title-inspector,body.mac #toast,body.mac .room-find { top:64px; }
+  body.mac #title-inspector,body.mac .room-find { top:64px; }
   @media(max-width:1000px) {
     body.mac .top.hud { flex-wrap:wrap; height:80px; align-content:center; row-gap:1px; column-gap:4px; }
     body.mac .top.hud .tools { flex:1 1 100%; justify-content:safe center; }
     body.mac #document-workspace { top:90px; }
     body.mac :is(.rail,.floating-tools):not(.workspace-positioned),
-    body.mac :is(#title-inspector,#toast,.room-find,#toolbar-customize) { top:94px; }
+    body.mac :is(#title-inspector,.room-find,#toolbar-customize) { top:94px; }
     body.mac main { padding-top:106px; }
   }
 }

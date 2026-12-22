@@ -80,7 +80,6 @@
   .lib-item .meta,.empty-note,.room-np-empty,.pal-foot,.modal .btn.ghost { color:var(--dim); }
   .board-tip,.ins-tip { padding:10px 12px; border-radius:10px; max-width:320px; }
   .board-tip-t,.ins-tip span { font:var(--ui-small); }
-  #toast { font:600 12px/1.4 var(--mono); letter-spacing:.12em; }
 
   /* Navigator and formatting controls keep the same geometry in all themes. */
   .rail { container-type:inline-size; }
@@ -143,7 +142,7 @@
     body[data-navigator] .room-find { left:50%; }
   }
   @media(max-width:940px) {
-    body:not(.mac) :is(#title-inspector,#toast,.room-find,#toolbar-customize) { top:120px; }
+    body:not(.mac) :is(#title-inspector,.room-find,#toolbar-customize) { top:120px; }
     body:not(.mac) #toolbar-customize { max-height:calc(100vh - 128px); }
   }
 }

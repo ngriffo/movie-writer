@@ -1588,32 +1588,30 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModals);
 document.querySelectorAll('.modal-bg').forEach(m => m.addEventListener('mousedown', e => { if(e.target === m) closeModals(); }));
 document.querySelectorAll('[data-menu]').forEach(b => b.onclick = e => { e.stopPropagation(); const m = b.parentElement; const was = m.classList.contains('open'); closeMenus(); if(!was) m.classList.add('open'); });
 document.addEventListener('click', closeMenus);
-/* Messages sit on the page itself, centered on it, just under the toolbar. While one is up it follows the page
-   (focus mode, sidebar, window size) and takes the page's own color as it changes, so it never shows as a box. */
-let toastBar = 97;
+/* Messages are one small pill at the bottom: just above the typing bar or the phone's tabs, or low on the page when there
+   is no bar. Black on a light page and light on a dark one. While one is up it follows the page (focus mode, sidebar, window size). */
 function placeToast(t){
-  const small = innerWidth <= 600, bar = $('.top.hud');
-  if(bar?.offsetHeight) toastBar = bar.offsetTop + bar.offsetHeight;
-  let top = toastBar + (small ? 16 : 36), x = innerWidth / 2, wide = innerWidth, behind = document.body, cover = 0;
-  const body = document.body.classList, panel = body.contains('board-open') ? $('.board-root') : body.contains('ins-dash-on') ? $('.ins-dash') : null;
-  if(panel){ behind = panel; if(!small) top += 46; }
-  else {
-    const page = $('#scriptSheet')?.getBoundingClientRect();
-    if(page?.width){
-      const left = Math.max(0, page.left), right = Math.min(innerWidth, page.right);
-      if(right - left > 200){ x = page.left >= 0 && page.right <= innerWidth ? page.left + page.width / 2 : (left + right) / 2; wide = right - left; }
-      const under = [...document.querySelectorAll('.sheet')].find(s => { const r = s.getBoundingClientRect(); return r.width && r.top < top + 34 && r.bottom > top; });
-      if(under){ behind = under; cover = small ? 1 : .74; }        // over script text it covers whole lines
-    }
+  const body = document.body.classList, small = innerWidth <= 600, panel = body.contains('board-open') ? $('.board-root') : body.contains('ins-dash-on') ? $('.ins-dash') : null;
+  let x = innerWidth / 2, wide = innerWidth, floor = innerHeight - (small ? 24 : 36);
+  const page = !panel && $('#scriptSheet')?.getBoundingClientRect();
+  if(page?.width){
+    const left = Math.max(0, page.left), right = Math.min(innerWidth, page.right);
+    if(right - left > 200){ x = page.left >= 0 && page.right <= innerWidth ? page.left + page.width / 2 : (left + right) / 2; wide = right - left; }
+  }
+  for(const bar of [$('#dock'), $('#ph-nav')]){
+    if(!bar?.offsetWidth || +getComputedStyle(bar).opacity < .5 || getComputedStyle(bar).visibility === 'hidden') continue;
+    const r = bar.getBoundingClientRect();
+    if(r.top < innerHeight / 3 || r.top >= innerHeight || r.width < r.height) continue;      // moved to the top or a side: not in the way
+    floor = Math.min(floor, r.top - 12); if(!small && !panel) x = r.left + r.width / 2;
   }
   let color = null;
-  for(let el = behind; el && !color; el = el.parentElement){ const c = getComputedStyle(el).backgroundColor.match(/[\d.]+/g); if(c && (c[3] === undefined || +c[3] > .9)) color = c.slice(0, 3); }
+  for(let el = panel || $('#scriptSheet') || document.body; el && !color; el = el.parentElement){ const c = getComputedStyle(el).backgroundColor.match(/[\d.]+/g); if(c && (c[3] === undefined || +c[3] > .9)) color = c.slice(0, 3); }
   color ||= [255, 255, 255];
-  const room = Math.min(640, wide - 32), key = [top, x, room, cover, color].join();
+  const dark = (0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2]) / 255 < .5, room = Math.min(560, wide - 32), key = [floor, x, room, dark, innerHeight].join();
   if(t._at === key) return;
   t._at = key;
-  t.classList.toggle('on-dark', (0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2]) / 255 < .5);
-  Object.assign(t.style, {top: top + 'px', left: x + 'px', maxWidth: room + 'px', minWidth: Math.min(room, wide * cover) + 'px', background: cover ? 'rgb(' + color.join() + ')' : 'none'});
+  t.classList.toggle('on-dark', dark);
+  Object.assign(t.style, {top: 'auto', bottom: innerHeight - floor + 'px', left: x + 'px', maxWidth: room + 'px'});
 }
 function followToast(){
   cancelAnimationFrame(followToast.frame);
