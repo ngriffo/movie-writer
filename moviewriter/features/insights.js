@@ -305,7 +305,9 @@
     if(k !== castKey){
       castKey = k; castMap = new Map(); const used = new Map();
       // the old robot voices only when there is nothing else: a good voice at another pitch beats them
-      const human = l => { const h = l.filter(v => !/^(Fred|Ralph|Kathy|Junior|Albert)\b/.test(v.name)); return h.length ? h : l; }, rest = human(pool.slice(1));
+      // Indian English voices (Rishi) are cast on their own only where that is the reader's English; anyone can still choose one
+      const local = /^en[-_]IN/i.test(navigator.language || ''), only = (l, ok) => { const h = l.filter(ok); return h.length ? h : l; };
+      const human = l => only(only(l, v => local || !/^en[-_]IN/i.test(v.lang || '')), v => !/^(Fred|Ralph|Kathy|Junior|Albert)\b/.test(v.name)), rest = human(pool.slice(1));
       const give = (n, list) => { const least = Math.min(...list.map(v => used.get(v) || 0)), voice = list.find(v => (used.get(v) || 0) === least); used.set(voice, least + 1); castMap.set(n, {voice, lap: least, sex: sex.get(n)}); };
       cast.filter(n => sex.get(n)).forEach(n => { const same = human(pool.filter(v => voiceSex(v) === sex.get(n))), free = same.filter(v => v !== pool[0]); if(same.length) give(n, free.length ? free : same); });
       cast.filter(n => !castMap.has(n)).forEach(n => give(n, rest));
@@ -323,8 +325,8 @@
     const fit = pool.length > 1 ? castVoice(name, pool) : null;
     if(fit){
       // two people on one voice sit apart in pitch, still sounding like themselves
-      const pitch = clamp(1 + ((h % 5) - 2) * 0.03 + [0, -0.14, 0.12, -0.24][fit.lap % 4], 0.6, 1.5);
-      return {voice: fit.voice, pitch: +pitch.toFixed(2), rate: +clamp(0.97 + ((h >> 2) % 5 - 2) * 0.03, 0.8, 1.2).toFixed(2)};
+      const pitch = clamp(1 + ((h % 5) - 2) * 0.01 + [0, -0.18, 0.14, -0.28, 0.07, -0.1][fit.lap % 6], 0.6, 1.5);
+      return {voice: fit.voice, pitch: +pitch.toFixed(2), rate: +clamp(0.98 + ((h >> 2) % 5 - 2) * 0.01 + [0, -0.05, 0.06, -0.08, 0.1, 0.02][fit.lap % 6], 0.8, 1.2).toFixed(2)};
     }
     if(pool.length > 1){
       const others = pool.filter((_, i) => i !== narrIdx);
