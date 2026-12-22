@@ -734,7 +734,7 @@
       if(e.target.closest('[data-x=close]')){ closeDash(); return; }
       if(e.target.closest('[data-x=read]')){ closeDash(); setTimeout(startRead, 60); return; }
       const pr=e.target.closest('[data-ch=practice]');
-      if(pr && MW.actor && !document.body.classList.contains('phone')){ closeDash(); MW.actor.enter(pr.dataset.value); return; }
+      if(pr && MW.actor){ closeDash(); MW.actor.enter(pr.dataset.value); return; }
       if(pr){ const st=settings(); st.me=pr.dataset.value; persist(); mapScenes(); closeDash(); MW.toast('You’re reading '+st.me+'. The read waits for you on their lines. Press Space to go on.',4500); setTimeout(startRead, 60); return; }
       const all=e.target.closest('[data-ch=all]');
       if(all){ const open=all.dataset.open!=='1'; dash.querySelectorAll('.ch-sc').forEach(d=>d.open=open); all.dataset.open=open?'1':'0'; all.textContent=open?'Close all':'Open all'; return; }

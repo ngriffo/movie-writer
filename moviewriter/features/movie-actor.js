@@ -54,9 +54,11 @@
   $('.hud.top .tools').before(voices);
   const root = document.createElement('section');
   root.id = 'movie-actor'; root.hidden = true; root.setAttribute('aria-label', 'Movie Actor');
-  root.innerHTML = '<div class="mk-side"><div class="ac-part"><select aria-label="Your part"></select></div><div class="mk-rows"></div></div><div class="ac-view"><div class="ac-head"><b></b><span></span></div><div class="ac-page" tabindex="-1"></div><div class="ac-bar"></div></div>';
+  // the phone has its own top: logo, part, X, and the tabs under them
+  root.innerHTML = '<span class="ac-logo" role="img" aria-label="Movie Actor"></span><button type="button" class="ac-x" aria-label="Back to Movie Writer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="ac-ptabs"><div role="tablist" aria-label="Movie Actor">' + tabs.innerHTML + '</div><button type="button" class="ac-pv">Voices</button></div>' +
+    '<div class="mk-side"><div class="ac-part"><select aria-label="Your part"></select></div><div class="mk-rows"></div></div><div class="ac-view"><div class="ac-head"><b></b><select aria-label="Scene"></select><span></span></div><div class="ac-page" tabindex="-1"></div><div class="ac-bar"></div></div>';
   body.append(root);
-  const pick = root.querySelector('select'), rows = root.querySelector('.mk-rows'), page = root.querySelector('.ac-page'), bar = root.querySelector('.ac-bar'), head = root.querySelector('.ac-head');
+  const pick = root.querySelector('.ac-part select'), jump = root.querySelector('.ac-head select'), rows = root.querySelector('.mk-rows'), page = root.querySelector('.ac-page'), bar = root.querySelector('.ac-bar'), head = root.querySelector('.ac-head');
 
   /* ================= running ================= */
   // turns: [{cues, line}]; at: which turn; cue: which cue is being read (-1 before Start, cues.length when it is your turn)
@@ -135,16 +137,17 @@
   const button = (k, label, cls = '') => '<button type="button" class="ac-b' + cls + '" data-k="' + k + '">' + label + '</button>';
   const choice = (key, now, list) => '<div class="ac-seg" role="group" aria-label="' + (key === 'mode' ? 'Your lines' : 'Read') + '">' + list.map(([v, n]) => '<button type="button" data-' + key + '="' + v + '" aria-pressed="' + (v === now) + '">' + n + '</button>').join('') + '</div>';
   const html = (el, x) => { if (el._x !== x){ el.innerHTML = x; el._x = x; } };
-  function setHead(a, b){ head.firstChild.textContent = a; head.lastChild.textContent = b; head.hidden = !a && !b; }
+  function setHead(a, b){ head.firstChild.textContent = a; jump.hidden = !run || tab === 'sides'; head.lastChild.textContent = b; head.hidden = !a && !b; }
 
   function draw(){
     if (!on) return;
     root.dataset.tab = tab;
-    tabs.querySelectorAll('button').forEach(b => { const y = b.dataset.ac === tab; b.setAttribute('aria-selected', String(y)); b.tabIndex = y ? 0 : -1; });
+    [...tabs.children, ...root.querySelectorAll('[data-ac]')].forEach(b => { const y = b.dataset.ac === tab; b.setAttribute('aria-selected', String(y)); b.tabIndex = y ? 0 : -1; });
     html(pick, '<option value="">Choose a part</option>' + data.cast.map(c => '<option value="' + esc(c.key) + '">' + esc(title(c.key)) + '</option>').join('')); pick.value = me;
     const L = me || tab === 'read' ? listed() : [];
     html(rows, L.map(s => { const n = tab === 'read' ? s.lines.length : mine(s).length;
       return '<button type="button" class="mk-row' + (run && run.s === s ? ' on' : '') + '"' + (run && run.s === s ? ' aria-current="true"' : '') + '><u>' + (s.n ? esc(String(s.n).padStart(2, '0')) : '') + '</u><b>' + esc(s.name) + '</b><i>' + esc(s.when) + '</i><em>' + (n ? plural(n, 'line') : '') + '</em></button>'; }).join(''));
+    html(jump, L.map((s, i) => '<option value="' + i + '">' + esc((s.n ? s.n + '. ' : '') + s.name) + '</option>').join('')); jump.value = run ? L.indexOf(run.s) : '';
     rows.querySelector('.on')?.scrollIntoView({block:'nearest'});
     paint();
   }
@@ -213,14 +216,15 @@
   }
   function pdf(){ if (!me){ show('sides'); return; } MW.insights.sides(me); }
   tabs.onclick = e => { const b = e.target.closest('[data-ac]'); if (b) show(b.dataset.ac); };
-  tabs.onkeydown = e => { if (!/^Arrow(Left|Right)$/.test(e.key)) return; e.preventDefault(); const L = [...tabs.children], b = L[(L.indexOf(e.target) + (e.key === 'ArrowRight' ? 1 : 2)) % 3]; b.focus(); show(b.dataset.ac); };
+  tabs.onkeydown = root.querySelector('.ac-ptabs [role=tablist]').onkeydown = e => { if (!/^Arrow(Left|Right)$/.test(e.key)) return; e.preventDefault(); const L = [...e.currentTarget.children], b = L[(L.indexOf(e.target) + (e.key === 'ArrowRight' ? 1 : 2)) % 3]; b.focus(); show(b.dataset.ac); };
   pick.onchange = () => choose(pick.value);
-  rows.onclick = e => {
-    const b = e.target.closest('.mk-row'); if (!b) return; const s = listed()[[...rows.children].indexOf(b)]; if (!s) return;
-    if (tab === 'sides') tab = 'lines';
-    load(s); awake(false); draw(); page.scrollTop = 0;
-  };
+  function open(s){ if (!s) return; if (tab === 'sides') tab = 'lines'; load(s); awake(false); draw(); page.scrollTop = 0; }
+  rows.onclick = e => { const b = e.target.closest('.mk-row'); if (b) open(listed()[[...rows.children].indexOf(b)]); };
+  jump.onchange = () => open(listed()[+jump.value]);
+  root.querySelector('.ac-x').onclick = () => leave();
+  root.querySelector('.ac-pv').onclick = () => voices.onclick();
   root.addEventListener('click', e => {
+    const p = e.target.closest('[data-ac]'); if (p) return show(p.dataset.ac);
     const w = e.target.closest('[data-who]'); if (w) return choose(w.dataset.who);
     const m = e.target.closest('[data-mode]'); if (m){ mode = m.dataset.mode; run.open = false; keep(v => { v.mode = mode; }); return paint(); }
     const d = e.target.closest('[data-spare]'); if (d){ const s = run.s; hush(); spare = d.dataset.spare === 'true'; keep(v => { v.spare = spare; }); load(s); return draw(); }
@@ -230,7 +234,7 @@
     // redrawing the bar takes the pressed button away; the keyboard stays where it was
     if (!b.isConnected) root.querySelector('[data-k="' + b.dataset.k + '"]')?.focus({preventScroll:true});
   });
-  const typing = e => !on || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]') || !(e.target === body || root.contains(e.target)) || e.target === pick;
+  const typing = e => !on || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]') || !(e.target === body || root.contains(e.target)) || e.target === pick || e.target === jump;
   const space = e => e.key === ' ' && !typing(e) && !(e.target.closest('button') && !e.target.closest('.go,.mk-row'));
   addEventListener('keydown', e => {
     if (!on) return;
@@ -249,7 +253,6 @@
 
   /* ================= changing sides ================= */
   function enter(part){
-    if (body.classList.contains('phone')) return;
     if (on){ if (part) choose(part); return; }
     MW.maker.leave(); MW.board.close(); MW.insights.close(); MW.insights.stop(true); MW.closeModals();
     if (body.classList.contains('focus')) MW.ACTIONS.focus();

@@ -144,7 +144,7 @@
       actions: [['Open Movie Maker', () => mw.maker?.enter()]]},
 
     {id: 'actor', title: 'Movie Actor', body: `
-      <p>Click the logo until it says Movie Actor, then choose your part. The scenes you speak in are on the left.</p>
+      <p>Click the logo until it says Movie Actor, then choose your part. On a phone, tap Actor at the bottom of the screen, and × to come back.</p>
       <ul>
         <li>Lines reads everyone else aloud and waits for you. Press Start, say your line, then press Next line, or ${k('Space')}.</li>
         <li>Show, First letters and Hide change how much of your line you see. Peek uncovers it when you are stuck.</li>

@@ -22,9 +22,9 @@ const done = el('button', 'ph-done', 'Done'); done.onclick = () => { MW.ed.blur(
 /* bottom tabs */
 const nav = el('nav', 'ph-nav'); nav.setAttribute('aria-label', 'Views');
 const tab = {};
-for(const [k, label] of [['script', 'Script'], ['scenes', 'Scenes'], ['board', 'Board'], ['insights', 'Insights']]){
+for(const [k, label] of [['script', 'Script'], ['scenes', 'Scenes'], ['board', 'Board'], ['insights', 'Insights'], ['actor', 'Actor']]){
   const b = tab[k] = el('button', 'ph-' + k, label);
-  b.onclick = () => { if(k !== 'scenes'){ $('#' + k + '-tab').click(); } else $('#script-tab').click(); body.classList.toggle('ph-scenes', k === 'scenes'); mark(); };
+  b.onclick = () => { if(k === 'actor'){ body.classList.remove('ph-scenes'); MW.actor?.enter(); mark(); return; } if(k !== 'scenes'){ $('#' + k + '-tab').click(); } else $('#script-tab').click(); body.classList.toggle('ph-scenes', k === 'scenes'); mark(); };
   nav.append(b);
 }
 // focus mode: just the script, with one button to come back
