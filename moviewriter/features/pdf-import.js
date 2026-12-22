@@ -363,7 +363,7 @@ async function pagesOf(bytes, progress){
 }
 async function read(bytes){
   let shown = 0;
-  const progress = (n, all) => { if(n && n < all && Date.now() - shown < 700) return; shown = Date.now(); root.MW.toast(n ? `Reading scan: page ${n} of ${all}` : 'This PDF is a scan. Reading the pages…', 60000); };
+  const progress = (n, all) => { if(n && n < all && Date.now() - shown < 700) return; shown = Date.now(); root.MW.toast(n ? `Reading scan: page ${n} of ${all}…` : 'This PDF is a scan. Reading the pages…', 60000); };
   const pages = await pagesOf(bytes, progress), res = parse(pages, root.MW.importer);
   if(pages.scan){ res.pdf.scan = true; res.warnings.push('Read from a scan, so check the spelling'); }
   return res;

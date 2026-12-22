@@ -1587,19 +1587,33 @@ document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModals);
 document.querySelectorAll('.modal-bg').forEach(m => m.addEventListener('mousedown', e => { if(e.target === m) closeModals(); }));
 document.querySelectorAll('[data-menu]').forEach(b => b.onclick = e => { e.stopPropagation(); const m = b.parentElement; const was = m.classList.contains('open'); closeMenus(); if(!was) m.classList.add('open'); });
 document.addEventListener('click', closeMenus);
-function toastTone(t){
-  // read what is actually behind the message so it is always legible
-  t.style.visibility = 'hidden'; let el = document.elementFromPoint(innerWidth / 2, 104); t.style.visibility = '';
-  let lum = 1;
-  while(el && el !== document.documentElement){ const c = getComputedStyle(el).backgroundColor.match(/[\d.]+/g); if(c && (c[3] === undefined || +c[3] > .5)){ lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255; break; } el = el.parentElement; }
-  t.classList.toggle('on-dark', lum < .5);
+/* Messages sit on the page itself, just under the toolbar, in the page's own color. */
+function placeToast(t){
+  const bar = $('.top.hud')?.getBoundingClientRect(), sheet = $('#scriptSheet')?.getBoundingClientRect(), small = innerWidth <= 600;
+  let top = Math.max(small ? 60 : 40, bar?.bottom || 0) + (small ? 16 : 36);
+  let x = sheet?.width ? sheet.left + sheet.width / 2 : innerWidth / 2, wide = sheet?.width || innerWidth;
+  t.style.visibility = 'hidden';
+  let el = document.elementFromPoint(Math.min(innerWidth - 2, Math.max(2, x)), top + 8);
+  t.style.visibility = '';
+  const onPage = !!el?.closest('#main');
+  if(!onPage){ if(!small) top += 46; x = innerWidth / 2; wide = innerWidth; }    // Board, Insights, a window
+  let color = [255, 255, 255];
+  while(el && el !== document.documentElement){ const c = getComputedStyle(el).backgroundColor.match(/[\d.]+/g); if(c && (c[3] === undefined || +c[3] > .5)){ color = c.slice(0, 3); break; } el = el.parentElement; }
+  const room = Math.min(640, wide - 32, 2 * Math.min(x, innerWidth - x) - 16);   // over script text it covers whole lines
+  t.classList.toggle('on-dark', (0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2]) / 255 < .5);
+  Object.assign(t.style, {top: top + 'px', left: x + 'px', maxWidth: room + 'px', minWidth: (onPage ? Math.min(room, wide * .74) : 0) + 'px', background: 'rgb(' + color.join() + ')'});
 }
+/* A message ending in … is work still going on: it stays, with moving dots, until the next message. */
 function toast(msg, ms=1300){
-  const t = $('#toast');
+  const t = $('#toast'), going = /…$/.test(msg), text = going ? msg.slice(0, -1) : msg;
+  if(going && t.classList.contains('going') && toast.animation?.playState === 'running') t.firstChild.data = text;   // keep the dots moving evenly
+  else {
+    t.textContent = text; t.classList.toggle('going', going);
+    if(going){ const dots = document.createElement('span'); dots.className = 'dots'; dots.innerHTML = '<i>.</i><i>.</i><i>.</i>'; t.append(dots); }
+  }
   toast.animation?.cancel();
-  t.textContent = msg;
-  toastTone(t);
-  toast.animation = t.animate([{opacity:1}, {opacity:0}], {
+  placeToast(t);
+  toast.animation = t.animate(going ? [{opacity:1}, {opacity:1}] : [{opacity:1}, {opacity:1, offset:.6}, {opacity:0}], {
     duration: ms, easing: 'linear', fill: 'backwards'
   });
 }
