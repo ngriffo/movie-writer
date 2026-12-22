@@ -78,3 +78,11 @@ body.editing-title-pages .cover-object[contenteditable]{cursor:text;touch-action
 #title-inspector :is(input:not([type=checkbox]),select,textarea):focus{outline:none;border-color:var(--text)}
 #title-inspector :is([data-picture],[data-addpage],[data-remove]){display:block;width:100%;height:32px;padding:0 10px;text-align:center;font:500 12.5px var(--sans);background:var(--hover)}
 #title-inspector :is([data-picture],[data-addpage],[data-remove]):hover{border-color:var(--faint)}
+
+/* Dark: the title page goes dark with the script. Display only: the text is flipped by a filter, so the colors the
+   writer chose are never touched, and print and PDF stay black on white. Pictures keep their own colors on white. */
+@media screen {
+  body:not(.paper):is([data-paper-color="auto"],[data-paper-color="night"]):not([data-custom-paper]) :is(#titlePage,.front-sheet,.pagination-view .pagination-sheet).designed-page {background:var(--page)}
+  body:not(.paper):is([data-paper-color="auto"],[data-paper-color="night"]):not([data-custom-paper]) :is(#titlePage,.front-sheet,.pagination-view .pagination-sheet).designed-page :is(.title-flow,.cover-object:not(:has(img))) {filter:invert(1) hue-rotate(180deg) brightness(.96)}
+  body:not(.paper):is([data-paper-color="auto"],[data-paper-color="night"]):not([data-custom-paper]) :is(#titlePage,.front-sheet,.pagination-view .pagination-sheet).designed-page .cover-object img {background:#fff}
+}
