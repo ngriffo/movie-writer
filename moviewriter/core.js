@@ -1602,7 +1602,7 @@ function placeToast(t){
       const left = Math.max(0, page.left), right = Math.min(innerWidth, page.right);
       if(right - left > 200){ x = page.left >= 0 && page.right <= innerWidth ? page.left + page.width / 2 : (left + right) / 2; wide = right - left; }
       const under = [...document.querySelectorAll('.sheet')].find(s => { const r = s.getBoundingClientRect(); return r.width && r.top < top + 34 && r.bottom > top; });
-      if(under){ behind = under; cover = .74; }        // over script text it covers whole lines
+      if(under){ behind = under; cover = small ? 1 : .74; }        // over script text it covers whole lines
     }
   }
   let color = null;

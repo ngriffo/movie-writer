@@ -10,7 +10,7 @@ const menu = el('div', 'ph-menu'); menu.popover = 'auto';
 const act = a => () => $('.tools [data-act=' + a + ']').click();
 [['New script', () => MW.runCommand('New script')], ['My scripts…', act('library')], ['Open a file…', act('import')], null,
  ['Save as Final Draft', () => MW.runCommand('Export Final Draft (.fdx)')], ['Print or PDF…', act('print')], null,
- ['Find…', () => MW.runCommand('Find')], ['Light or dark', () => MW.chooseAppearance(body.classList.contains('paper') ? 'dark' : 'light')], ['Help', () => $('#browser-help').click()]
+ ['Find…', () => MW.runCommand('Find')], ['Focus mode', () => { tab.script.click(); MW.setOpt('focus', true); }], ['Light or dark', () => MW.chooseAppearance(body.classList.contains('paper') ? 'dark' : 'light')], ['Help', () => $('#browser-help').click()]
 ].forEach(x => {
   if(!x){ menu.append(document.createElement('hr')); return; }
   const b = el('button', '', x[0]); b.removeAttribute('id'); b.onclick = () => { menu.hidePopover(); x[1](); }; menu.append(b);
@@ -27,7 +27,12 @@ for(const [k, label] of [['script', 'Script'], ['scenes', 'Scenes'], ['board', '
   b.onclick = () => { if(k !== 'scenes'){ $('#' + k + '-tab').click(); } else $('#script-tab').click(); body.classList.toggle('ph-scenes', k === 'scenes'); mark(); };
   nav.append(b);
 }
-body.append(nav, menu);
+// focus mode: just the script, with one button to come back
+const exit = el('button', 'ph-exit'); exit.setAttribute('aria-label', 'Leave focus mode');
+exit.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+exit.onpointerdown = e => e.preventDefault(); // a keyboard that is up stays up
+exit.onclick = () => MW.setOpt('focus', false);
+body.append(nav, menu, exit);
 function mark(){
   const now = body.classList.contains('ph-scenes') ? 'scenes' : ['board', 'insights'].find(k => $('#' + k + '-tab').getAttribute('aria-selected') === 'true') || 'script';
   for(const k in tab) k === now ? tab[k].setAttribute('aria-current', 'page') : tab[k].removeAttribute('aria-current');

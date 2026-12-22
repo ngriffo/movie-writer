@@ -135,7 +135,7 @@
     {id: 'workspace', title: 'Workspace and appearance', body: `
       <ul>
         <li>${k('⌘\\')} shows or hides the sidebar. Click a scene there to jump to it. Drag its edge to resize it.</li>
-        <li>${k('⌘⇧F')} is Focus mode, with just the page.</li>
+        <li>${k('⌘⇧F')} is Focus mode, with just the page. On a phone, choose Focus mode from the ••• menu and tap × to come back.</li>
         <li>Workspace settings (the panel button in the toolbar) puts the everyday choices in one place: separate pages, scene numbers, how scene headings look, centering the typing line, spotlighting the current line, typing suggestions, and which panels show.</li>
         <li>Appearance can be Light, Dark, or Black Desk with a light page. Choose it from the appearance button in the toolbar, or press ${k('⌘⇧D')} to cycle through them. Workspace settings has more choices for the desk and paper.</li>
         <li>Right-click the toolbar to customize it. Add, remove or reorder its buttons, including Bold, Italic, Underline, an Element picker and Dual Dialogue. Or tick Text tools in the toolbar in Workspace settings. ${menu('View → Customize Toolbar…')} does the same.</li>

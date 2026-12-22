@@ -1,6 +1,6 @@
 /* Phone layout (600px and narrower). One column: title on top, four tabs at the bottom.
    The script re-wraps to a readable size. Page counts are worked out from the text, so they stay the same as on a computer. */
-#ph-more,#ph-nav,#ph-done{display:none}
+#ph-more,#ph-nav,#ph-done,#ph-exit{display:none}
 @media screen and (max-width:600px){
   body.phone{--ph-desk:#eeedea;--ph-bar:#fdfdfb;--ph-ink:#191917;--ph-sub:#696965;--ph-line:rgba(25,25,23,.12);--ph-on:#20201f;--ph-on-ink:#fff;--ph-top:52px;--ph-nav:calc(56px + env(safe-area-inset-bottom));background:var(--ph-desk)}
   body.phone:not(.paper){--ph-desk:#191a1b;--ph-bar:#272829;--ph-ink:#faf9f5;--ph-sub:#aaa9a6;--ph-line:rgba(255,255,255,.12);--ph-on:#f3f2ee;--ph-on-ink:#171819}
@@ -26,6 +26,13 @@
   body.phone #main{position:absolute!important;inset:0!important;padding:0!important;overflow:hidden auto!important;clip-path:none!important;scroll-padding:24px 0 120px;background:var(--page)}
   body.phone.ph-edit #document-workspace{bottom:calc(var(--ph-kb,0px) + 48px)!important}
   body.phone.ph-edit #main{padding-bottom:40vh!important}
+
+  /* focus mode: the script fills the screen; the element picker still comes up while typing */
+  body.phone.focus:not(.board-open,.ins-dash-on,.ph-scenes){--ph-top:44px;background:var(--page)}
+  body.phone.focus:not(.board-open,.ins-dash-on,.ph-scenes) :is(.hud.top,#ph-nav){display:none!important}
+  body.phone.focus:not(.board-open,.ins-dash-on,.ph-scenes,.ph-edit) #document-workspace{bottom:0!important}
+  body.phone.focus:not(.board-open,.ins-dash-on,.ph-scenes) #ph-exit{display:grid;place-items:center;position:fixed;top:var(--ph-shift,0px);right:4px;width:44px;height:44px;padding:0;border:0;background:none;color:var(--page-ink);opacity:.5;z-index:42}
+  body.phone.focus.ph-edit #dock{opacity:1;pointer-events:auto}
 
   /* the script */
   body.phone #deskExtent{width:100%!important;height:auto!important;margin:0!important;left:0!important;overflow:visible!important}
