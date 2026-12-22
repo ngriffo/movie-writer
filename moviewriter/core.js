@@ -210,8 +210,9 @@ function restore(s){
 const NATIVE = !!(window.__MW_NATIVE && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.mw);
 function native(msg){ if(NATIVE) window.webkit.messageHandlers.mw.postMessage(msg); }
 const inField = () => { const a = document.activeElement; return a && a !== ed && /^(INPUT|TEXTAREA)$/.test(a.tagName); };
-function doUndo(){ if(inField()){ document.execCommand('undo'); return; } commit(); if(undo.length < 2) return; redo.push(undo.pop()); restore(undo[undo.length-1]); }
-function doRedo(){ if(inField()){ document.execCommand('redo'); return; } const s = redo.pop(); if(!s) return; undo.push(s); restore(s); }
+// while two people write, undo takes back only what you typed (features/together-doc.mjs)
+function doUndo(){ if(inField()){ document.execCommand('undo'); return; } if(MW.liveUndo){ MW.liveUndo.undo(); return; } commit(); if(undo.length < 2) return; redo.push(undo.pop()); restore(undo[undo.length-1]); }
+function doRedo(){ if(inField()){ document.execCommand('redo'); return; } if(MW.liveUndo){ MW.liveUndo.redo(); return; } const s = redo.pop(); if(!s) return; undo.push(s); restore(s); }
 
 /* ---------- element type changes ---------- */
 function setType(b, t, keepCaret=true){
@@ -2020,7 +2021,7 @@ window.MW = {
   screenSeconds, runtimeLabel,
   get ed(){ return ed; }, get state(){ return state; }, TYPES, LABEL, UPPER, SCENE_RE, PX_PER_IN, PAGE_H,
   renderTitle, drawCover, pictureElement, blocks, isSceneHeading, mk, textOf, setText, setRich, runsOf, toggleFormat, syncAttrs, serialize, load, normalize, caret, setCaret, curBlock, getMeta, setMeta, setType,
-  commit, doUndo, doRedo, refresh, refreshNow, refreshIfPending, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
+  commit, doUndo, doRedo, resetUndo(){ undo = []; redo = []; commit(); }, refresh, refreshNow, refreshIfPending, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
   parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, jumpTo, keepInView,
   characters, locations, cleanChar, sceneRange, openModal, closeModals, closeMenus, ACTIONS, on, emit,
   addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, sceneTime, hueOf, colorOf, shuffleCastColors, FILM_STOCKS, STOCKS_ON, stockId, setFilmStock, applyStock, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, saveWithSnapshot, boot,

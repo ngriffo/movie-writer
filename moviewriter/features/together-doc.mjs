@@ -1,0 +1,385 @@
+/* Write Together: two people typing in one script. Yjs (MIT) does the merging.
+   The editor stays the editor: local() reads what changed in it, draw() puts the partner's changes in place. */
+import {Y} from '../vendor/together/together.mjs';
+const MW = window.MW, J = JSON.stringify;
+
+// what goes to the partner. Drafts, notes and Vision pictures stay here unless the writer ticks the box; pictures always stay.
+const PRIVATE_META = new Set(['notes', 'vision', 'synopsis', 'tags']);
+const SHARED_EXTRA = ['layout', 'castSeed', 'castColors', 'castCustom', 'filmStock', 'pageLocks'];
+const DRAFTS_EXTRA = ['room', 'sceneTakes', 'board', 'production'];
+const newId = () => crypto.randomUUID().slice(0, 13);
+const parse = s => { try { return JSON.parse(s); } catch { return undefined; } };
+const isPlain = v => v && typeof v === 'object' && !Array.isArray(v);
+
+/* the longest run of numbers that already goes up: those blocks stay, the others moved */
+function rising(list){
+  const tails = [], back = new Array(list.length);
+  list.forEach((v, i) => {
+    let a = 0, z = tails.length;
+    while(a < z){ const m = (a + z) >> 1; if(list[tails[m]] < v) a = m + 1; else z = m; }
+    back[i] = a ? tails[a - 1] : -1; tails[a] = i;
+  });
+  const keep = new Set(); for(let i = tails.length ? tails[tails.length - 1] : -1; i >= 0; i = back[i]) keep.add(i);
+  return keep;
+}
+
+export function openDoc({notes, host, update, drawn}){
+  const doc = new Y.Doc(), list = doc.getArray('blocks'), info = doc.getMap('info');
+  const LOCAL = {}, REMOTE = {};
+  let order = [], cells = new Map(), names = new WeakMap(), seen = new Map(), seenInfo = new Map();
+  let elOf = new Map(), idOf = new WeakMap(), composing = false, late = [], dead = false;
+  const hidden = k => k === 'vision' || (!notes && PRIVATE_META.has(k));
+
+  /* ---- reading the shared copy ---- */
+  function index(){
+    order = []; cells = new Map();
+    list.toArray().forEach(c => {
+      if(!(c instanceof Y.Map) || !(c.get('x') instanceof Y.Text)) return;
+      const base = String(c.get('i')); let id = base, n = 1; while(cells.has(id)) id = base + '~' + n++;
+      order.push(id); cells.set(id, c); names.set(c, id);
+    });
+  }
+  function read(c){
+    let x = '', r = [];
+    c.get('x').toDelta().forEach(p => {
+      if(typeof p.insert !== 'string') return;
+      const f = [...'bius'].filter(k => p.attributes?.[k]).join('');
+      if(f) r.push([x.length, x.length + p.insert.length, f]);
+      x += p.insert;
+    });
+    const m = {}, src = c.get('m');
+    if(src instanceof Y.Map) [...src.keys()].sort().forEach(k => { const v = parse(src.get(k)); if(!hidden(k) && v !== undefined) m[k] = v; });
+    const t = MW.TYPES.includes(c.get('t')) ? c.get('t') : 'action';
+    // capitals are applied on reading, so two people never both correct the same letter
+    if(MW.UPPER.has(t)){ const up = x.toUpperCase(); if(up.length === x.length) x = up; }
+    return {t, x, r, m};
+  }
+  const same = (a, b) => a && a.t === b.t && a.x === b.x && J(a.r) === J(b.r) && J(a.m) === J(b.m);
+  function item(o){
+    const m = {}; Object.keys(o.m || {}).sort().forEach(k => { if(!hidden(k)) m[k] = o.m[k]; });
+    return {t: o.t, x: o.x, r: o.r || [], m};
+  }
+
+  /* ---- editor to shared copy ---- */
+  function writeText(y, was, now){
+    if(was === now) return;
+    let a = 0, z = 0; const most = Math.min(was.length, now.length);
+    while(a < most && was[a] === now[a]) a++;
+    while(z < most - a && was[was.length - 1 - z] === now[now.length - 1 - z]) z++;
+    // never cut an emoji in half
+    if(a && /[\uD800-\uDBFF]/.test(now[a - 1] || '')) a--;
+    if(z && /[\uDC00-\uDFFF]/.test(now[now.length - z] || '')) z--;
+    if(was.length - a - z > 0) y.delete(a, was.length - a - z);
+    if(now.length - a - z > 0) y.insert(a, now.slice(a, now.length - z));
+  }
+  function writeRuns(y, x, r){
+    const spread = runs => { const f = new Array(x.length).fill(''); runs.forEach(([s, e, k]) => { for(let i = s; i < Math.min(e, x.length); i++) f[i] = k; }); return f; };
+    const now = []; let at = 0;
+    y.toDelta().forEach(p => { const f = [...'bius'].filter(k => p.attributes?.[k]).join(''); if(f) now.push([at, at + p.insert.length, f]); at += p.insert.length; });
+    const a = spread(now), b = spread(r);
+    for(let i = 0; i < x.length;){
+      if(a[i] === b[i]){ i++; continue; }
+      let j = i; while(j < x.length && a[j] === a[i] && b[j] === b[i]) j++;
+      const f = {}; for(const k of 'bius') if(a[i].includes(k) !== b[i].includes(k)) f[k] = b[i].includes(k) ? true : null;
+      y.format(i, j - i, f); i = j;
+    }
+  }
+  function writeCell(c, was, now){
+    if(was.t !== now.t) c.set('t', now.t);
+    const y = c.get('x'); writeText(y, was.x, now.x);
+    if(J(was.r) !== J(now.r) || (was.x !== now.x && (was.r.length || now.r.length))) writeRuns(y, now.x, now.r);
+    const m = c.get('m');
+    for(const k of new Set([...Object.keys(was.m), ...Object.keys(now.m)])) if(J(was.m[k]) !== J(now.m[k])) now.m[k] === undefined ? m.delete(k) : m.set(k, J(now.m[k]));
+  }
+  function cell(id, o){
+    const c = new Y.Map(), x = new Y.Text(), m = new Y.Map();
+    c.set('i', id.split('~')[0]); c.set('t', o.t);
+    if(o.x) x.insert(0, o.x, {});
+    o.r.forEach(([s, e, f]) => x.format(s, e - s, Object.fromEntries([...f].map(k => [k, true]))));
+    for(const k in o.m) m.set(k, J(o.m[k]));
+    c.set('x', x); c.set('m', m); return c;
+  }
+  /* blocks the editor built again (undo, a draft, find and replace) are matched back to the ones they came from */
+  function match(els, data){
+    const at = new Map(order.map((id, i) => [id, i])), used = new Set();
+    const ids = els.map(el => { const id = idOf.get(el); if(id === undefined || !at.has(id) || used.has(id)) return null; used.add(id); return id; });
+    if(!ids.includes(null) || used.size === order.length) return ids;
+    const key = o => o.t + '\n' + o.x;
+    for(let i = 0; i < ids.length; i++){
+      if(ids[i] !== null) continue;
+      let j = i; while(j < ids.length && ids[j] === null) j++;
+      const lo = i ? at.get(ids[i - 1]) + 1 : 0, hi = j < ids.length ? at.get(ids[j]) : order.length;
+      const free = []; for(let k = lo; k < hi; k++) if(!used.has(order[k])) free.push(order[k]);
+      const take = (n, id) => { ids[n] = id; used.add(id); };
+      let a = i, z = j - 1, p = 0, q = free.length - 1;
+      while(a <= z && p <= q && key(data[a]) === key(seen.get(free[p]))) take(a++, free[p++]);
+      while(a <= z && p <= q && key(data[z]) === key(seen.get(free[q]))) take(z--, free[q--]);
+      const places = new Map(); for(let k = p; k <= q; k++){ const s = key(seen.get(free[k])); places.has(s) ? places.get(s).push(k) : places.set(s, [k]); }
+      let last = p - 1, from = a; const pair = (n, k) => { if(n - from === k - last - 1) for(let d = 0; from + d < n; d++) take(from + d, free[last + 1 + d]); };
+      for(let n = a; n <= z; n++){
+        const k = places.get(key(data[n]))?.find(v => v > last); if(k === undefined) continue;
+        pair(n, k); take(n, free[k]); last = k; from = n + 1;
+      }
+      pair(z + 1, q + 1);
+      i = j - 1;
+    }
+    return ids;
+  }
+  function local(){
+    if(dead || composing) return;
+    const els = MW.blocks(), data = MW.serialize().map(item), ids = match(els, data);
+    const want = ids.map((id, n) => { id ??= newId(); idOf.set(els[n], id); elOf.set(id, els[n]); return id; });
+    const facts = readInfo(), step = write(want, data, facts);
+    if(!step) return;
+    order.forEach((id, n) => { idOf.set(els[n], id); elOf.set(id, els[n]); });
+    if(step.length) remember(step);
+  }
+  /* make the shared copy hold these blocks in this order. Gives back what changed, for undo. */
+  function write(want, data, facts = []){
+    const old = new Map(order.map((id, i) => [id, i]));
+    const kept = want.filter(id => old.has(id)), stay = rising(kept.map(id => old.get(id))), fixed = new Set(kept.filter((_, i) => stay.has(i)));
+    const edits = want.map((id, n) => [id, data[n]]).filter(([id, o]) => !fixed.has(id) || !same(seen.get(id), o));
+    if(!edits.length && fixed.size === order.length && !facts.length) return null;
+    const goes = new Set(want), step = [];
+    order.forEach((id, n) => { if(!goes.has(id)) step.push({id, was: seen.get(id), now: null, after: order[n - 1], before: order[n + 1]}); });
+    edits.forEach(([id, o]) => step.push({id, was: old.has(id) ? seen.get(id) : null, now: o, ...(old.has(id) && !fixed.has(id) && {moved: true, after: order[old.get(id) - 1], before: order[old.get(id) + 1]})}));
+    doc.transact(() => {
+      if(edits.length || fixed.size !== order.length){
+        for(let i = order.length - 1; i >= 0; i--) if(!fixed.has(order[i])){ let j = i; while(j > 0 && !fixed.has(order[j - 1])) j--; list.delete(j, i - j + 1); i = j; }
+        for(let n = 0; n < want.length; n++){
+          if(fixed.has(want[n])) continue;
+          let j = n; while(j < want.length && !fixed.has(want[j])) j++;
+          list.insert(n, want.slice(n, j).map((id, d) => cell(id, data[n + d]))); n = j - 1;
+        }
+        edits.forEach(([id, o]) => { if(fixed.has(id)) writeCell(cells.get(id), seen.get(id), o); });
+      }
+      facts.forEach(([k, v]) => { v === undefined ? (info.delete(k), seenInfo.delete(k)) : (info.set(k, v), seenInfo.set(k, v)); });
+    }, LOCAL);
+    index(); seen = new Map(order.map((id, n) => [id, data[n]]));
+    return step;
+  }
+  /* script name, title page, and the settings that decide how pages and colors come out */
+  function infoNow(){
+    const s = MW.state, out = new Map([['name', J(s.name || 'Untitled')]]);
+    Object.keys(s.title || {}).forEach(k => { if(s.title[k] !== undefined) out.set('title:' + k, J(s.title[k])); });
+    SHARED_EXTRA.forEach(k => { if(s.extra?.[k] !== undefined) out.set('extra:' + k, J(s.extra[k])); });
+    return out;
+  }
+  function readInfo(){
+    const now = infoNow(), out = [];
+    now.forEach((v, k) => { if(seenInfo.get(k) !== v) out.push([k, v]); });
+    seenInfo.forEach((v, k) => { if(!now.has(k)) out.push([k, undefined]); });
+    return out;
+  }
+
+  /* ---- shared copy to editor ---- */
+  function spot(node, off){
+    const el = (node.nodeType === 1 ? node : node.parentElement)?.closest?.('.b'), id = el && el.parentNode === MW.ed ? idOf.get(el) : undefined;
+    if(id === undefined || !cells.has(id)) return null;
+    const r = document.createRange(); r.selectNodeContents(el); r.setEnd(node, off);
+    const n = Math.min(r.toString().length, cells.get(id).get('x').length);
+    return {id, n, at: order.indexOf(id), rel: Y.createRelativePositionFromTypeIndex(cells.get(id).get('x'), n, -1)};
+  }
+  function find(s){
+    const p = Y.createAbsolutePositionFromRelativePosition(s.rel, doc), c = p?.type?.parent, id = c && cells.get(names.get(c)) === c ? names.get(c) : null;
+    if(id && order.includes(id)) return {id, n: p.index};
+    if(cells.has(s.id)) return {id: s.id, n: Math.min(s.n, cells.get(s.id).get('x').length)};
+    return null;
+  }
+  function selection(){
+    const s = getSelection();
+    if(document.activeElement !== MW.ed || !s.rangeCount || !MW.ed.contains(s.anchorNode) || s.anchorNode === MW.ed) return null;
+    const a = spot(s.anchorNode, s.anchorOffset), f = s.isCollapsed ? a : s.focusNode === MW.ed ? null : spot(s.focusNode, s.focusOffset);
+    return a && {a, f: f || a};
+  }
+  function point(el, off){
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n, rem = off;
+    while((n = w.nextNode())){ if(rem <= n.length) return [n, rem]; rem -= n.length; }
+    return [el, 0];
+  }
+  function select(s){
+    const put = p => { const f = find(p); if(f) return point(elOf.get(f.id), f.n); const el = MW.ed.children[Math.max(0, Math.min(p.at - 1, MW.ed.children.length - 1))]; return point(el, el.textContent.length); };
+    const a = put(s.a), f = s.f === s.a ? a : put(s.f);
+    getSelection().setBaseAndExtent(a[0], a[1], f[0], f[1]);
+  }
+  /* keep the line you are looking at where it is */
+  let hold = null;
+  function keepView(){
+    const main = document.getElementById('main'), box = main.getBoundingClientRect(), sees = el => { const r = el.getBoundingClientRect(); return r.bottom > box.top && r.top < box.bottom; };
+    if(hold && hold.scroll === main.scrollTop && hold.el.isConnected) return;
+    const cur = MW.ed.querySelector('.b.active');
+    let el = cur && document.activeElement === MW.ed && sees(cur) ? cur : null;
+    if(!el){ let a = 0, z = MW.ed.children.length - 1; while(a < z){ const m = (a + z) >> 1; if(MW.ed.children[m].getBoundingClientRect().bottom > box.top) z = m; else a = m + 1; } el = MW.ed.children[a]; }
+    hold = el && sees(el) ? {el, top: el.getBoundingClientRect().top, scroll: main.scrollTop} : null;
+  }
+  function settle(done){
+    if(!hold) return;
+    const main = document.getElementById('main');
+    if(hold.el.isConnected && Math.abs(main.scrollTop - hold.scroll) < 1.5 || hold.fresh){
+      const d = hold.el.getBoundingClientRect().top - hold.top;
+      if(Math.abs(d) >= 1){ main.scrollTop += d; hold.scroll = main.scrollTop; }
+    }
+    hold.fresh = false; if(done) hold = null;
+  }
+  function putCell(el, o, was){
+    if(el.dataset.t !== o.t) el.dataset.t = o.t;
+    const mine = MW.getMeta(el), m = {...o.m}; Object.keys(mine).forEach(k => { if(hidden(k)) m[k] = mine[k]; });
+    if(J(mine) !== J(m)){ if(Object.keys(m).length) el.dataset.m = J(m); else delete el.dataset.m; MW.syncAttrs(el); }
+    if(J(was?.m.picture) !== J(o.m.picture)){ const p = o.m.picture && MW.pictureElement(o.m.picture); if(p){ el.replaceChildren(p); return; } MW.setRich(el, o.x, o.r); return; }
+    if(!was || was.x !== o.x || J(was.r) !== J(o.r) || (was.t !== o.t && MW.textOf(el) !== o.x)){ if(!o.m.picture) MW.setRich(el, o.x, o.r); }
+  }
+  let dirty = new Set();
+  function draw(caret){
+    const sel = caret ? null : selectionBefore, was = order, old = cells, moved = new Set(); selectionBefore = null;
+    index(); keepView();
+    if(hold) hold.fresh = true;
+    if(!order.length){ local(); return; }
+    const next = new Map(); let end = null;
+    order.forEach(id => {
+      let el = elOf.get(id); const c = cells.get(id), before = seen.get(id);
+      if(el && before && old.get(id) === c && !dirty.has(c)){ next.set(id, before); return; }
+      const o = read(c); next.set(id, o); // changed, new, or moved (a moved block is a new cell with the same id)
+      if(!el){ el = MW.mk(o.t, o.x, o.m, o.r); elOf.set(id, el); idOf.set(el, id); }
+      else if(!same(before, o)) putCell(el, o, before);
+      if(!same(before, o)){
+        moved.add(id);
+        if(!end && caret){ let z = 0; const p = before?.x || ''; while(z < Math.min(p.length, o.x.length) && p[p.length - 1 - z] === o.x[o.x.length - 1 - z]) z++; end = {id, n: before ? o.x.length - z : o.x.length}; }
+      }
+    });
+    dirty = new Set(); seen = next;
+    const live = new Set(order.map(id => elOf.get(id)));
+    [...MW.ed.children].forEach(el => { if(!live.has(el)){ el.remove(); moved.add(idOf.get(el)); } });
+    let cur = MW.ed.firstElementChild;
+    order.forEach(id => { const el = elOf.get(id); if(el === cur) cur = cur.nextElementSibling; else { MW.ed.insertBefore(el, cur); moved.add(id); } });
+    if(sel && [sel.a.id, sel.f.id].some(id => moved.has(id))) select(sel);
+    if(caret && MW.ed.children.length){
+      if(!end){ const i = was.findIndex((id, n) => order[n] !== id), id = order[Math.max(0, Math.min((i < 0 ? order.length : i) - 1, order.length - 1))]; end = {id, n: seen.get(id).x.length}; }
+      if(document.activeElement === MW.ed || caret === 'focus'){ MW.setCaret(elOf.get(end.id), end.n); MW.keepInView(elOf.get(end.id)); hold = null; }
+    }
+    drawInfo(); settle(false);
+    MW.scheduleSave(); MW.refresh(); drawn();
+  }
+  function drawInfo(){
+    const now = new Map(); info.forEach((v, k) => { if(typeof v === 'string' && (k === 'name' || k.startsWith('title:') || SHARED_EXTRA.includes(k.slice(6)))) now.set(k, v); });
+    let title = false; const s = MW.state;
+    const set = (k, v) => {
+      if(k === 'name'){ const n = typeof v === 'string' ? v.slice(0, 200) : 'Untitled', f = document.getElementById('docName'); s.name = n; if(document.activeElement !== f){ f.value = n; f.dispatchEvent(new Event('input')); } return; }
+      const [where, name] = [k.slice(0, 5), k.slice(6)]; if(name === '__proto__') return;
+      const to = where === 'title' ? (s.title ||= {}) : (s.extra ||= {}); if(where === 'title') title = true;
+      if(v === undefined) delete to[name]; else to[name] = v;
+    };
+    now.forEach((v, k) => { if(seenInfo.get(k) !== v) set(k, parse(v)); });
+    seenInfo.forEach((v, k) => { if(!now.has(k) && k !== 'name') set(k, undefined); });
+    seenInfo = now;
+    if(title && !document.body.classList.contains('editing-title-pages')) MW.renderTitle();
+  }
+
+  /* ---- wiring ---- */
+  let selectionBefore = null;
+  const note = (events, tr) => {
+    if(tr.origin === LOCAL) return;
+    events.forEach(e => { let t = e.target; while(t && t !== list && t.parent !== list) t = t.parent; if(t && t !== list) dirty.add(t); });
+  };
+  list.observeDeep(note);
+  doc.on('update', (u, origin) => update(u, origin !== REMOTE));
+  const onStart = () => { composing = true; }, onEnd = () => { composing = false; setTimeout(() => { local(); const l = late; late = []; l.forEach(receive); }); };
+  MW.ed.addEventListener('compositionstart', onStart); MW.ed.addEventListener('compositionend', onEnd);
+  function receive(u){
+    if(dead) return;
+    if(composing){ late.push(u); return; }
+    local(); selectionBefore = selection();
+    Y.applyUpdate(doc, u, REMOTE); if(host) tidy(); draw();
+  }
+  // both writers moved the same block at the same moment: keep one of them
+  function tidy(){
+    const found = new Map(), extra = [];
+    list.toArray().forEach((c, i) => { const id = c.get?.('i'); if(!found.has(id)) found.set(id, c); else if(same(read(found.get(id)), read(c))) extra.push(i); });
+    if(extra.length) doc.transact(() => extra.reverse().forEach(i => list.delete(i)), found);
+  }
+  /* Undo and redo take back only what was typed here, as ordinary edits, so the partner's words stay. */
+  let past = [], future = [], lastEdit = 0;
+  function remember(step){
+    const now = Date.now(); future = [];
+    if(past.length && now - lastEdit < 600) past[past.length - 1].push(step); else past.push([step]);
+    if(past.length > 300) past.shift(); lastEdit = now;
+  }
+  const span = (from, to) => { let a = 0, z = 0; const most = Math.min(from.length, to.length); while(a < most && from[a] === to[a]) a++; while(z < most - a && from[from.length - 1 - z] === to[to.length - 1 - z]) z++; return {a, out: from.slice(a, from.length - z), put: to.slice(a, to.length - z)}; };
+  // take my change (was to now) back out of o, which the partner may have changed since
+  function without(o, was, now){
+    const m = {...o.m}, n = {t: o.t === now.t ? was.t : o.t, x: o.x, r: o.r, m};
+    for(const k of new Set([...Object.keys(was.m), ...Object.keys(now.m)])) if(J(o.m[k]) === J(now.m[k])){ if(was.m[k] === undefined) delete m[k]; else m[k] = was.m[k]; }
+    if(o.x === now.x){ if(J(o.r) === J(now.r) || was.x !== now.x){ n.x = was.x; n.r = was.r; } return n; }
+    if(was.x === now.x) return n;
+    const mine = span(was.x, now.x), theirs = span(now.x, o.x), end = mine.a + mine.put.length, shift = theirs.put.length - theirs.out.length;
+    let at = mine.a, len = mine.put.length, back = mine.out;
+    if(theirs.a >= end);                                               // they wrote after it
+    else if(theirs.a + theirs.out.length <= mine.a) at += shift;       // before it
+    else if(theirs.a >= mine.a && theirs.a + theirs.out.length <= end){ len += shift; back += theirs.put; } // inside it: theirs stays
+    else { // around it: look for my words
+      if(len < 3) return n;
+      const right = o.x.indexOf(mine.put, mine.a), left = o.x.lastIndexOf(mine.put, mine.a); at = right < 0 || (left >= 0 && mine.a - left < right - mine.a) ? left : right; if(at < 0) return n;
+    }
+    n.x = o.x.slice(0, at) + back + o.x.slice(at + len);
+    const move = v => v <= at ? v : v >= at + len ? v + back.length - len : at;
+    n.r = o.r.map(([s, e, f]) => [move(s), move(e), f]).filter(([s, e]) => e > s);
+    return n;
+  }
+  function turn(from, to){
+    local(); const entry = from.pop(); if(!entry) return;
+    const now = order.map(id => ({id, o: seen.get(id)})), where = id => now.findIndex(c => c.id === id);
+    const place = c => { const a = where(c.after), b = where(c.before); return a >= 0 ? a + 1 : b >= 0 ? b : now.length; };
+    entry.slice().reverse().forEach(step => step.slice().reverse().forEach(c => {
+      const i = where(c.id);
+      if(!c.now){ if(i < 0) now.splice(place(c), 0, {id: c.id, o: c.was}); return; }
+      if(i < 0) return;
+      if(!c.was){ if(now[i].o.x === c.now.x){ if(now.length > 1) now.splice(i, 1); else now[i].o = {t: 'action', x: '', r: [], m: {}}; } else now[i].o = without(now[i].o, {...c.now, x: '', r: []}, c.now); return; }
+      now[i].o = without(now[i].o, c.was, c.now);
+      if(c.moved){ const [b] = now.splice(i, 1); now.splice(place(c), 0, b); }
+    }));
+    const before = new Map(seen), keep = {order, cells}, step = write(now.map(c => c.id), now.map(c => c.o)); lastEdit = 0;
+    if(!step?.length) return;
+    to.push([step]); step.forEach(c => dirty.add(cells.get(c.id))); seen = before; order = keep.order; cells = keep.cells; draw('caret');
+  }
+  let started = false;
+  return {
+    doc, local, receive,
+    receiveOnly(u){ Y.applyUpdate(doc, u, REMOTE); },
+    /* a new session: this script becomes the shared copy */
+    fill(){ index(); seen = new Map(); seenInfo = new Map(); local(); },
+    /* a session kept from before. trust: 'editor' when the script was saved after the shared copy, else 'copy' */
+    resume(updates, trust){
+      doc.transact(() => updates.forEach(u => Y.applyUpdate(doc, u, REMOTE)), REMOTE);
+      index(); cells.forEach((c, id) => seen.set(id, read(c)));
+      info.forEach((v, k) => { if(typeof v === 'string') seenInfo.set(k, v); }); dirty = new Set();
+      if(trust === 'editor'){ local(); return; }
+      const els = MW.blocks(), data = MW.serialize().map(item);
+      match(els, data).forEach((id, n) => { if(id !== null){ idOf.set(els[n], id); elOf.set(id, els[n]); } });
+      els.forEach((el, n) => { const id = idOf.get(el); if(id !== undefined) seen.set(id, data[n]); });
+      cells.forEach(c => dirty.add(c)); seenInfo = infoNow(); draw();
+    },
+    start(){
+      started = true; past = []; future = [];
+      MW.liveUndo = {undo: () => turn(past, future), redo: () => turn(future, past)};
+    },
+    /* title, blocks: what a partner's first copy is made of */
+    copy(){
+      index(); const title = {}, extra = {};
+      info.forEach((v, k) => { const o = parse(v), n = k.slice(6); if(o === undefined || n === '__proto__') return; if(k.startsWith('title:')) title[n] = o; else if(k.startsWith('extra:') && SHARED_EXTRA.includes(n)) extra[n] = o; });
+      return {name: String(parse(info.get('name')) || 'Untitled').slice(0, 200), title, extra, blocks: order.map(id => { const {t, x, r, m} = read(cells.get(id)); return {t, x, ...(Object.keys(m).length && {m}), ...(r.length && {r})}; })};
+    },
+    drafts: () => notes ? Object.fromEntries(DRAFTS_EXTRA.filter(k => MW.state.extra?.[k]).map(k => [k, MW.state.extra[k]])) : {},
+    draftKeys: DRAFTS_EXTRA,
+    vector: () => Y.encodeStateVector(doc),
+    since: v => Y.encodeStateAsUpdate(doc, v),
+    cursor(){ const s = selection(); return s && Y.relativePositionToJSON(s.f.rel); },
+    place(json){
+      let f = null; try { f = find({rel: Y.createRelativePositionFromJSON(json), id: '', n: 0}); } catch {}
+      return f && elOf.get(f.id)?.isConnected ? {el: elOf.get(f.id), at: point(elOf.get(f.id), f.n)} : null;
+    },
+    settle: () => settle(true),
+    close(){
+      dead = true; doc.destroy(); if(started){ delete MW.liveUndo; MW.resetUndo(); }
+      MW.ed.removeEventListener('compositionstart', onStart); MW.ed.removeEventListener('compositionend', onEnd);
+    }
+  };
+}

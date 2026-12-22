@@ -27,7 +27,7 @@
   const TOOL_GROUPS = new Set(['production','writers’ room',"writers' room",'tools','collaboration','scenes','navigation']);
   const TOOLS_ELSEWHERE = new Set(['Find','Find & replace','Print Revised Pages…']);
   const menus = {
-    File: () => [act('New Script','new'),act('Open…  ⌘O','import'),act('Scripts…','library'),command('Import Folder…'),
+    File: () => [act('New Script','new'),act('Open…  ⌘O','import'),act('Scripts…','library'),command('Import Folder…'),...(mw.together?[['Write Together…',()=>mw.together.open()]]:[]),
       ['Save  ⌘S',()=>mw.saveWithSnapshot()],...(mw.folderSave&&mw.folderSave.supported?[[mw.folderSave.linked?'Folder: '+mw.folderSave.folder:'Connect Folder…',()=>mw.folderSave.connect()]]:[]),act('Save as Final Draft (.fdx)…','exportFdx'),act('Export PDF…','exportPdf'),
       ['Save Movie Writer Project…',()=>mw.saveProject(true)],act('Back Up All Scripts…','backupAll'),act('Restore from Backup…','restoreBackup'),act('Export Fountain…','exportFountain'),
       command('Use Original PDF Page Breaks…'),command('Compare with Original PDF…'),['Print in color',()=>mw.setOpt('printColors',!mw.state.opts.printColors),!!mw.state.opts.printColors],act('Print…  ⌘P','print'),

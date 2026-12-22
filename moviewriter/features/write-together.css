@@ -1,0 +1,49 @@
+/* Write Together: the card, the heads in the toolbar, the partner's cursor */
+.tw-card{position:fixed;top:50%;bottom:auto;right:auto;margin:0;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;padding:0;z-index:9500;
+  --tw-bg:#f7f8fa;--tw-ink:#14161a;--tw-dim:#5d636e;--tw-edge:rgba(10,14,22,.14);--tw-field:#fff;
+  background:var(--tw-bg);color:var(--tw-ink);border:1px solid var(--tw-edge);border-radius:18px;box-shadow:0 30px 80px -24px rgba(0,0,0,.45);font:13px/1.55 'Paper Mono',monospace;text-align:center;letter-spacing:0;text-transform:none}
+.tw-card.dark{--tw-bg:#101217;--tw-ink:#ecebe7;--tw-dim:#9a9fa9;--tw-edge:rgba(255,255,255,.16);--tw-field:#181b21}
+.tw-card::backdrop{background:none}
+.tw-in{padding:32px 32px 26px;display:flex;flex-direction:column;align-items:center;gap:20px}
+.tw-title{width:141px;height:38px;background:currentColor;-webkit-mask:url('../app-icons/two-writers.svg') center/contain no-repeat;mask:url('../app-icons/two-writers.svg') center/contain no-repeat}
+.tw-card p{margin:0;overflow-wrap:anywhere}
+.tw-card .big{font-size:16px;line-height:1.45}
+.tw-card .dim{color:var(--tw-dim);font-size:11.5px}
+.tw-field{display:flex;width:100%;gap:8px;margin:0}
+.tw-field input{flex:1;min-width:0;box-sizing:border-box;height:38px;padding:0 12px;border:1px solid var(--tw-edge);border-radius:9px;background:var(--tw-field);color:var(--tw-ink);font:inherit;text-overflow:ellipsis}
+.tw-field input::placeholder{color:var(--tw-dim)}
+.tw-b{height:38px;padding:0 16px;border-radius:9px;border:1px solid var(--tw-edge);background:transparent;color:var(--tw-ink);font:inherit;white-space:nowrap;cursor:pointer}
+.tw-b.main{background:var(--tw-ink);color:var(--tw-bg);border-color:var(--tw-ink)}
+.tw-card :is(.tw-b,input):focus-visible{outline:2px solid var(--tw-ink);outline-offset:2px}
+.tw-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.tw-check{display:flex;gap:9px;align-items:center;font-size:12px;cursor:pointer}
+.tw-check input{width:14px;height:14px;margin:0;accent-color:var(--tw-ink)}
+
+.tw-heads{display:block;width:190px;overflow:visible;fill:currentColor}
+.tw-heads:is(.wait,.ask) .r{fill:none;stroke:currentColor;stroke-width:1.3}
+.tw-heads .halo{fill:#14161a;opacity:.75}
+.tw-card.dark .tw-heads :is(.l,.r),body:not(.paper) #tw-button :is(.l,.r){fill:#101217;stroke:#f2f1ee;stroke-width:1}
+.tw-card.dark .tw-heads:is(.wait,.ask) .r,body:not(.paper) #tw-button .wait .r{fill:none}
+.tw-card.dark .halo,body:not(.paper) #tw-button .halo{opacity:0}
+#tw-button{display:inline-flex;flex:none;border:0;background:none;padding:3px 6px;margin:0 8px 0 12px;color:var(--ink,var(--text));cursor:pointer;border-radius:8px}
+#tw-button[hidden],#tw-line[hidden]{display:none}
+#tw-button svg{width:48px}
+#tw-button .wait .r{stroke-width:3}
+body:not(.paper) #tw-button :is(.l,.r){stroke-width:2.4}
+#tw-button:focus-visible{outline:2px solid currentColor}
+@media (min-width:1051px){html body.tw-two .toolbar-wordmark{width:111px;-webkit-mask:url('../app-icons/two-writers.svg') center/contain no-repeat;mask:url('../app-icons/two-writers.svg') center/contain no-repeat}}
+@media (max-width:1050px){#tw-button{margin:0 2px 0 6px;padding:3px}#tw-button svg{width:38px}#tw-line{display:none}}
+
+#scriptSheet{position:relative}
+.tw-cursor{position:absolute;z-index:6;width:2px;margin-left:-1px;background:#a8453b;pointer-events:none;user-select:none}
+.tw-cursor[hidden]{display:none}
+.tw-cursor b{position:absolute;left:0;bottom:100%;padding:0 6px;border-radius:3px 3px 3px 0;background:#a8453b;color:#fff;font:600 10.5px/17px 'Paper Mono',monospace;letter-spacing:0;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+
+@media screen and (max-width:600px){
+  .tw-in{padding:26px 20px 22px;gap:18px}
+  .tw-field input{font-size:16px;height:44px}.tw-b{height:44px}
+  html body.phone .hud.top>#tw-button:not([hidden]){display:inline-flex!important;order:1;margin:0;padding:8px 4px}
+  html body.phone .hud.top>:is(#ph-more,#ph-done){order:2}
+  #tw-button svg{width:44px}
+}
+@media print{.tw-card,.tw-cursor,#tw-button,#tw-line{display:none!important}}

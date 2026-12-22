@@ -55,7 +55,7 @@
   MW.on('document-ready', () => {
     // The web version is a try-it-out page: greet visitors on every load,
     // until they have a script of their own. Then open straight into it.
-    if (MW.NATIVE || welcome.open) return;
+    if (MW.NATIVE || welcome.open || location.hash.startsWith('#write=')) return;
     if (Object.values(MW.lib()).some(doc => doc.source !== movieWriterDemo.source && (doc.blocks || []).some(block => (block.x || '').trim()))) return;
     welcome.showModal();
   });

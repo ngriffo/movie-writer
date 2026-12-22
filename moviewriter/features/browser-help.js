@@ -145,14 +145,18 @@
       </ul>`,
       actions: [['Workspace settings', () => mw.runCommand('Workspace settings')], ['Customize toolbar', () => mw.runCommand('Customize Toolbar…')]]},
 
-    {id: 'cowrite', title: 'Writing together', cowrite: true, body: `
-      <p>Two writers on the same Wi-Fi can work on one script.</p>
+    {id: 'cowrite', title: 'Write Together', cowrite: true, body: `
+      <p>Two people can write in one script at the same time, from anywhere. No account.</p>
       <ol>
-        <li>One writer chooses ${menu('Start shared writing session…')} and sends the invitation privately.</li>
-        <li>The partner chooses ${menu('Join shared writing session…')} and sends an answer back.</li>
+        <li>Choose ${menu('File → Write Together…')} and copy the link. Send it to your partner.</li>
+        <li>They open it, type their name and ask to join.</li>
+        <li>You let them in. Nothing is sent before that.</li>
       </ol>
-      <p>Both of you keep a copy of the project. Choose ${menu('Leave shared writing session')} when you are done.</p>`,
-      actions: [['Invite a writer', () => mw.runCommand('Start shared writing session…')], ['Join a writer', () => mw.runCommand('Join shared writing session…')]]},
+      <p>You see each other’s cursor and changes as you type. Undo only takes back your own writing. Click the two heads in the toolbar to see who is here, or to leave.</p>
+      <p>Your script goes straight from your computer to theirs, locked on the way. We never see it. Public servers only introduce the two computers. Your partner’s computer can see your internet address, as in a video call.</p>
+      <p>Your drafts and notes stay with you unless you tick the box. Vision pictures always stay with you. You each keep a full copy. If one of you goes offline, keep writing. You catch up when you both have the script open.</p>
+      <p>Some office and school networks block direct connections. If you can’t connect, try home Wi-Fi or a phone hotspot.</p>`,
+      actions: [['Write Together', () => mw.together.open()]]},
 
     {id: 'keys', title: 'Keyboard shortcuts', body: `
       <p>On Windows, use Ctrl where you see ${k('⌘')}, Alt where you see ${k('⌥')}, Shift where you see ${k('⇧')}, and Enter where you see Return. On a Mac, if the browser keeps one of these for itself, hold Control instead of ${k('⌘')}.</p>
@@ -276,7 +280,7 @@
   const dialog = document.createElement('dialog');
   dialog.id = 'browser-help-dialog';
   dialog.setAttribute('aria-labelledby', 'browser-help-title');
-  const shown = topics.filter(t => (!t.cowrite || mw.coWrite) && !(mw.NATIVE && t.id === 'feedback'));
+  const shown = topics.filter(t => (!t.cowrite || mw.together) && !(mw.NATIVE && t.id === 'feedback'));
   if (mw.NATIVE) {
     const saving = topics.find(t => t.id === 'saving');
     saving.body = '<p>Your work saves automatically as you type and stays on this computer.</p><p>' +
