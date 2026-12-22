@@ -288,7 +288,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
 
     // MARK: Importing files (double-click, Dock, drag and drop, menus)
-    static let importExts: Set<String> = ["moviewriter", "fadein", "fdx", "fountain", "spmd", "highland", "txt", "md", "markdown"]
+    static let importExts: Set<String> = ["moviewriter", "fadein", "fdx", "fountain", "spmd", "highland", "pdf", "txt", "md", "markdown"]
     var pageReady = false
     var pendingImports: [URL] = []
     var pendingImportRoots: [URL: URL] = [:]
@@ -327,7 +327,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = true
         panel.prompt = "Import"
-        panel.message = "Choose a folder of scripts. Fade In, Final Draft and Fountain files inside it, and in its subfolders, are imported."
+        panel.message = "Choose a folder of scripts. Final Draft, Fade In, Fountain and PDF scripts inside it, and in its subfolders, are imported."
         panel.beginSheetModal(for: window) { r in if r == .OK { self.importURLs(panel.urls) } }
     }
 

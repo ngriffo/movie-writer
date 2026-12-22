@@ -1665,7 +1665,12 @@ const ACTIONS = {
   insights(){ MW.insights.open(); },
   library(){ renderLib(); openModal('#libModal'); },
   new(){ closeModals(); newScript(); },
-  import(){ $('#fileIn').click(); },
+  import(){
+    const pick = $('#fileIn');
+    // phones gray out file types they do not know (.fadein, .fdx, .fountain): let every file be chosen there
+    if(/iPhone|iPad|iPod|Android/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)) pick.removeAttribute('accept');
+    pick.click();
+  },
   save: saveToDisk,
   exportFountain(){ download(safeName()+'.fountain',toFountain(serialize(),state.title)); },
   exportFdx(){ saveNow(); download(safeName() + '.fdx', toFdx(serialize(), state.title, MW.pageLocks?.anchors() || [],fdxImagePlacements(),MW.revisions?.fdxSets(),state.extra?.fdx,{contd:MW.pagination?.contd}), 'application/xml'); toast('Exported .fdx'); },

@@ -17,7 +17,7 @@
     const input=document.createElement('input');
     input.type='file';input.webkitdirectory=true;input.multiple=true;
     input.onchange=()=>{
-      const files=Array.from(input.files).filter(f=>/\.(moviewriter|fountain|fdx|fadein|highland|spmd|md|txt)$/i.test(f.name));
+      const files=Array.from(input.files).filter(f=>/\.(moviewriter|fountain|fdx|fadein|highland|pdf|spmd|md|txt)$/i.test(f.name));
       if(files.length)mw.importFiles(files);else mw.toast('No supported script files in this folder.');
     };
     input.click();

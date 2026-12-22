@@ -742,6 +742,7 @@ function detect(name, head){
   const ext = (name.match(/\.([^.\/]+)$/) || [,''])[1].toLowerCase();
   if(/<document[^>]+Open Screenplay Format|<document[\s>][\s\S]*<paragraphs/i.test(head)) return 'osf';
   if(/^\s*<\?xml[\s\S]*<FinalDraft/i.test(head)) return 'fdx';
+  if(ext === 'pdf' || head.startsWith('%PDF')) return 'pdf';
   if(ext === 'fadein') return head.startsWith('PK') ? 'fadein' : (/^\s*</.test(head) ? 'osf' : 'fadein');
   if(ext === 'fdx' || /<FinalDraft/i.test(head)) return 'fdx';
   if(ext === 'moviewriter') return 'moviewriter';
@@ -781,7 +782,8 @@ async function parseAny(name, bytes, baseParse){
   const head = new TextDecoder().decode(u8.subarray(0, 600));
   const kind = detect(name, head);
   let res;
-  if(kind === 'fadein') res = await parseFadeIn(u8);
+  if(kind === 'pdf') res = await root.MW.pdfImport.read(u8);
+  else if(kind === 'fadein') res = await parseFadeIn(u8);
   else if(kind === 'highland') res = await parseHighland(u8, baseParse);
   else {
     const text = new TextDecoder().decode(u8);
@@ -821,13 +823,13 @@ async function parseAny(name, bytes, baseParse){
   // "FADE IN:" or an epigraph before the first scene heading, stays in the script and is paginated from page 1.
   res.summary = summarize(res);
   res.hash = hashBlocks(res.blocks);
-  if(['Final Draft','Fountain'].includes(res.format))res.hash+=':'+hashBlocks([{t:'title',x:JSON.stringify(res.title)}]);
+  if(['Final Draft','Fountain','PDF'].includes(res.format))res.hash+=':'+hashBlocks([{t:'title',x:JSON.stringify(res.title)}]);
   if(res.format==='Movie Writer Project') res.hash=hashBlocks([{t:'project',x:JSON.stringify([res.title,res.blocks,res.extra])}]);
   else if(kind==='moviewriter') res.hash += ':'+hashBlocks([{t:'title',x:JSON.stringify(res.title.importedLines || res.title.title)}]);
   return res;
 }
 
-const API = {parseXml, unzip, parseOsfXml, parseFadeIn, parseFdx, parseFountainRich, parseHighland, emphasis, mapTitlePage, detect, parseAny, summarize, baseName, hashBlocks, estimatePages};
+const API = {parseXml, unzip, parseOsfXml, parseFadeIn, parseFdx, parseFountainRich, parseHighland, emphasis, mapTitlePage, tidyCover, detect, parseAny, summarize, baseName, hashBlocks, estimatePages};
 if(typeof module !== 'undefined' && module.exports){ module.exports = API; return; }
 
 /* ================= UI ================= */
@@ -922,7 +924,7 @@ async function importFiles(list){
   const libHashes = new Map();
   for(const d of Object.values(MW.lib())){
     let hash=hashBlocks(d.blocks || []);
-    if(['Final Draft','Fountain'].includes(d.source))hash+=':'+hashBlocks([{t:'title',x:JSON.stringify(d.title)}]);
+    if(['Final Draft','Fountain','PDF'].includes(d.source))hash+=':'+hashBlocks([{t:'title',x:JSON.stringify(d.title)}]);
     if(d.source==='Movie Writer Project') hash=hashBlocks([{t:'project',x:JSON.stringify([d.title,d.blocks,d.extra])}]);
     if(d.source==='Movie Writer') hash+=':'+hashBlocks([{t:'title',x:JSON.stringify(d.title?.importedLines || d.title?.title)}]);
     libHashes.set(hash,d.name);
@@ -1040,6 +1042,6 @@ document.addEventListener('drop', e => {
   e.preventDefault(); dragDepth = 0; document.body.classList.remove('dropping');
   if(!MW.NATIVE && e.dataTransfer.files.length) importFiles([...e.dataTransfer.files]);
 });
-const veil = el('div', 'imp-drop'); veil.innerHTML = '<div><label>Drop to import</label><h3>Fade In, Final Draft, Fountain</h3></div>';
+const veil = el('div', 'imp-drop'); veil.innerHTML = '<div><label>Drop to import</label><h3>Final Draft, Fade In, Fountain, PDF</h3></div>';
 document.body.appendChild(veil);
 })(typeof window !== 'undefined' ? window : globalThis);
