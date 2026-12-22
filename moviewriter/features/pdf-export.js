@@ -136,11 +136,11 @@
     const objs = []; // objs[i] = body of object i+1
     const add = body => { objs.push(body); return objs.length; };
     const catalog = add(''), pagesObj = add('');
-    // a real font file carried inside the PDF (fixed width, WinAnsi letters)
+    // a real font file carried inside the PDF (a width per letter, WinAnsi letters)
     const embed = f => {
       const file = add('<< /Length ' + f.data.length + ' /Length1 ' + f.data.length + ' >>\nstream\n' + f.data + '\nendstream');
-      const desc = add('<< /Type /FontDescriptor /FontName /' + f.name + ' /Flags 33 /FontBBox [0 -245 606 955] /ItalicAngle 0 /Ascent 955 /Descent -245 /CapHeight 710 /StemV ' + f.stem + ' /FontFile2 ' + file + ' 0 R >>');
-      return add('<< /Type /Font /Subtype /TrueType /BaseFont /' + f.name + ' /FirstChar 32 /LastChar 255 /Widths [' + Array(224).fill(f.width).join(' ') + '] /FontDescriptor ' + desc + ' 0 R /Encoding /WinAnsiEncoding >>');
+      const desc = add('<< /Type /FontDescriptor /FontName /' + f.name + ' /Flags 32 /FontBBox [-170 -245 1300 990] /ItalicAngle 0 /Ascent 950 /Descent -225 /CapHeight 723 /StemV ' + f.stem + ' /FontFile2 ' + file + ' 0 R >>');
+      return add('<< /Type /Font /Subtype /TrueType /BaseFont /' + f.name + ' /FirstChar 32 /LastChar 255 /Widths [' + f.widths.join(' ') + '] /FontDescriptor ' + desc + ' 0 R /Encoding /WinAnsiEncoding >>');
     };
     const fontIds = FONT_LIST.map(name => add('<< /Type /Font /Subtype /Type1 /BaseFont /' + name + ' /Encoding /WinAnsiEncoding >>'));
     const fontRes = '<< ' + fontIds.map((id, i) => '/F' + (i + 1) + ' ' + id + ' 0 R').join(' ') + faces.map(f => ' /' + f.id + ' ' + embed(f) + ' 0 R').join('') + ' >>';
@@ -150,7 +150,7 @@
       (pg.images || []).forEach((im, k) => {
         const id = add('<< /Type /XObject /Subtype /Image /Width ' + im.pw + ' /Height ' + im.ph + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + im.data.length + ' >>\nstream\n' + im.data + '\nendstream');
         xo += '/Im' + k + ' ' + id + ' 0 R ';
-        stream += 'q ' + im.w.toFixed(2) + ' 0 0 ' + im.h.toFixed(2) + ' ' + im.x.toFixed(2) + ' ' + ((pg.size ? pg.size[1] : 792) - im.y - im.h).toFixed(2) + ' cm /Im' + k + ' Do Q\n';
+        stream += 'q ' + (im.clip || '') + im.w.toFixed(2) + ' 0 0 ' + im.h.toFixed(2) + ' ' + im.x.toFixed(2) + ' ' + ((pg.size ? pg.size[1] : 792) - im.y - im.h).toFixed(2) + ' cm /Im' + k + ' Do Q\n';
       });
       stream += pageStream(pg.items) + (pg.raw || '');
       for (const [x1, y1, x2, y2] of pg.lines || []) stream += '0.62 0.62 0.62 RG 0.8 w ' + x1.toFixed(2) + ' ' + (792 - y1).toFixed(2) + ' m ' + x2.toFixed(2) + ' ' + (792 - y2).toFixed(2) + ' l S 0 0 0 RG\n';
@@ -199,7 +199,7 @@
     }
   }
   mw.ACTIONS.exportPdf = exportPdf;
-  mw.pdfExport = {exportPdf, readSheet, readImages, writePdf, pdfString};
+  mw.pdfExport = {exportPdf, readSheet, readImages, writePdf, pdfString, winByte};
 
   /* ---------- backups ---------- */
   const SAMPLE = d => !!d && typeof movieWriterDemo !== 'undefined' && d.source === movieWriterDemo.source;

@@ -159,19 +159,19 @@
   disp.type = 'button'; disp.id = 'mk-display'; disp.textContent = 'Display'; disp.hidden = true; disp.setAttribute('aria-expanded', 'false'); disp.setAttribute('aria-controls', 'mk-panel');
   panel.id = 'mk-panel'; panel.hidden = true; panel.setAttribute('role', 'group'); panel.setAttribute('aria-label', 'Display');
   const radios = (key, label, list) => '<div class="mk-opt" data-key="' + key + '"><b id="mk-o-' + key + '">' + label + '</b><div role="group" aria-labelledby="mk-o-' + key + '">' + list.map(([v, t]) => '<button type="button" data-v="' + v + '">' + t + '</button>').join('') + '</div></div>';
-  panel.innerHTML = radios('size', 'Text size', [['1', 'Standard'], ['2', 'Large'], ['3', 'Largest']]) + radios('room', 'Spacing', [['', 'Tight'], ['1', 'Roomy']]) + radios('lines', 'Grid lines', [['', 'Off'], ['1', 'On']]);
+  panel.innerHTML = radios('size', 'Text size', [['1', 'Standard'], ['2', 'Large'], ['3', 'Largest']]) + radios('room', 'Spacing', [['', 'Tight'], ['1', 'Roomy']]) + radios('grid', 'Grid lines', [['', 'Off'], ['1', 'On']]);
   $('.hud.top .tools').before(disp, pdf); document.body.append(panel);
-  let look = {size:'1', room:'', lines:''};
-  try { const v = JSON.parse(localStorage.getItem('mw.maker.display')); if (v && typeof v === 'object') look = {size:['1', '2', '3'].includes(v.size) ? v.size : '1', room:v.room ? '1' : '', lines:v.lines ? '1' : ''}; } catch {}
+  let look = {size:'1', room:'', grid:'1'};
+  try { const v = JSON.parse(localStorage.getItem('mw.maker.display')); if (v && typeof v === 'object') look = {size:['1', '2', '3'].includes(v.size) ? v.size : '1', room:v.room ? '1' : '', grid:v.grid === '' ? '' : '1'}; } catch {}
   function applyLook(){
-    document.body.classList.toggle('mk-t2', look.size === '2'); document.body.classList.toggle('mk-t3', look.size === '3'); document.body.classList.toggle('mk-lines', !!look.lines); document.body.classList.toggle('mk-roomy', !!look.room);
+    document.body.classList.toggle('mk-t2', look.size === '2'); document.body.classList.toggle('mk-t3', look.size === '3'); document.body.classList.toggle('mk-lines', !!look.grid); document.body.classList.toggle('mk-roomy', !!look.room);
     panel.querySelectorAll('.mk-opt').forEach(o => o.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === look[o.dataset.key]))));
   }
   applyLook();
   function closePanel(back){ if (panel.hidden) return; panel.hidden = true; disp.setAttribute('aria-expanded', 'false'); if (back) disp.focus({preventScroll:true}); }
   disp.onclick = () => {
     if (!panel.hidden) return closePanel(true);
-    panel.querySelector('[data-key=lines]').hidden = !(side === 'schedule' && sched === 'cast'); panel.querySelector('[data-key=room]').hidden = side !== 'schedule';
+    panel.querySelector('[data-key=grid]').hidden = !(side === 'schedule' && sched === 'cast'); panel.querySelector('[data-key=room]').hidden = side !== 'schedule';
     panel.hidden = false; disp.setAttribute('aria-expanded', 'true');
     const r = disp.getBoundingClientRect(), bar = $('.hud.top').getBoundingClientRect();
     panel.style.right = Math.max(12, innerWidth - r.right) + 'px'; panel.style.top = bar.bottom + 6 + 'px';
@@ -215,7 +215,7 @@
         (adding === c ? '<div class="mk-item"><i class="mk-tick"></i><input maxlength="80" spellcheck="true" aria-label="New ' + CAT[c].label + ' item"></div>' : '') + '</section>';
     }).join('');
     const l = col(LEFT), r = col(RIGHT);
-    return '<div class="mk-two"><div>' + l + '</div><div>' + r + '</div></div>' + (spare.length ? '<div class="mk-more">' + spare.map(c => '<button type="button" data-more="' + c + '">+ ' + CAT[c].label + '</button>').join('') + '</div>' : '');
+    return '<div class="mk-two"><div>' + l + '</div><div>' + r + '</div></div>' + (spare.length ? '<div class="mk-more">' + spare.map(c => '<button type="button" data-more="' + c + '">Add ' + CAT[c].label.replace(/\b[A-Z](?=[a-z])/g, l => l.toLowerCase()) + '</button>').join('') + '</div>' : '');
   }
   const SHEETS = {
     sets(k){ const s = D.sets.find(x => x.key === k); ctx = {set:s, scenes:s.scenes, one:false};
@@ -285,10 +285,11 @@
   const head = () => { const h = MW.state.extra?.makerHead; return h && typeof h === 'object' ? h : {}; };
   const words = (h, k) => typeof h[k] === 'string' ? h[k].trim() : '';
   const picOk = h => h.pic && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(h.pic.src) && h.pic.w > 0 && h.pic.h > 0 ? h.pic : null;
+  const film = () => MW.state.name || 'Untitled';
   function headHtml(ask){
     const h = head(), pic = picOk(h), l = LEFTY.filter(([k]) => words(h, k)), r = RIGHTY.filter(([k]) => words(h, k));
-    if (!pic && !l.length && !r.length) return ask ? '<button type="button" class="mk-letter none" data-head>+ Picture, company and crew</button>' : '';
-    return '<button type="button" class="mk-letter" data-head title="Edit header" aria-label="Edit header">' + (pic ? '<img src="' + pic.src + '" alt="">' : '') + '<span class="co">' + l.map(([k]) => '<span class="' + k + '">' + esc(words(h, k)) + '</span>').join('') + '</span><span class="cr">' + r.map(([k, n]) => '<span>' + n + '</span><span>' + esc(words(h, k)) + '</span>').join('') + '</span></button>';
+    if (!pic && !l.length && !r.length) return ask ? '<div class="mk-film">' + esc(film()) + '</div><button type="button" class="mk-letter none" data-head>Add picture, company and crew</button>' : '';
+    return '<button type="button" class="mk-letter" data-head title="Edit header" aria-label="Edit header">' + (pic ? '<img src="' + pic.src + '" alt="">' : '') + '<span class="co"><span class="film">' + esc(film()) + '</span>' + l.map(([k]) => '<span class="' + k + '">' + esc(words(h, k)) + '</span>').join('') + '</span><span class="cr">' + r.map(([k, n]) => '<span>' + n + '</span><span>' + esc(words(h, k)) + '</span>').join('') + '</span></button>';
   }
   const form = document.createElement('dialog'); form.id = 'mk-head'; form.setAttribute('aria-labelledby', 'mk-head-t');
   const field = ([k, n]) => '<label>' + n + '<input name="' + k + '" maxlength="' + (k === 'address' ? 140 : 90) + '" autocomplete="off" spellcheck="false"></label>';
@@ -405,8 +406,8 @@
       const on = days.map(d => d.scenes.filter(s => s.people.includes(c.key))), a = on.findIndex(L => L.length), z = on.findLastIndex(L => L.length);
       const cells = on.map((L, i) => {
         const out = isAway(c.key, days[i].date), run = a >= 0 && i >= a && i <= z;
-        if (!run) return out ? {t:'', away:true, l:true, r:true} : null;
-        return {t:L.length ? (i === a ? 'S' : '') + 'W' + (i === z ? 'F' : '') : 'H', scenes:L.length ? L : null, date:days[i].date, away:out, l:i === a || days[i].wk, r:i === z || days[i + 1].wk};
+        if (!run) return out ? {t:'', away:true} : null;
+        return {t:L.length ? (i === a ? 'S' : '') + 'W' + (i === z ? 'F' : '') : 'H', scenes:L.length ? L : null, date:days[i].date, away:out};
       });
       const work = on.filter(L => L.length).length, hold = cells.filter(x => x?.t === 'H').length;
       return {...c, cells, work, hold, total:work + hold, first:a < 0 ? 1e9 : a};
@@ -417,11 +418,11 @@
   const dayDate = d => { if (!d.date) return ['', '']; const at = new Date(d.date + 'T12:00'); return [at.toLocaleDateString('en-US', {weekday:'short'}), (at.getMonth() + 1) + '/' + at.getDate()]; };
   function doodHtml(){
     const O = dood(D, B); if (!O.days.length) return '<h1>No scenes scheduled yet</h1>';
-    const w = O.days.length > 12 ? 39 : O.days.length > 7 ? 42 : 66, gap = d => d.wk ? 10 : 0;
+    const w = O.days.length > 12 ? 39 : O.days.length > 7 ? 42 : 66;
     const cell = (c, d) => { const k = d.wk ? ' class="wk"' : ''; if (!c) return '<td' + k + '></td>';
       const say = [c.scenes && (c.scenes.length === 1 ? 'Scene ' : 'Scenes ') + c.scenes.map(s => s.label).join(', '), c.away && 'Away'].filter(Boolean).join(' · ');
-      return '<td' + k + '><div class="' + (c.scenes ? (c.away ? 'w x' : 'w') : c.away ? 'a' : 'h') + (c.l ? ' lf' : '') + (c.r ? ' rt' : '') + '"' + (say ? ' title="' + esc(say) + '"' : '') + (c.away && !c.t ? ' aria-label="Away"' : '') + '>' + c.t + '</div></td>'; };
-    return '<div class="mk-top"><h1>Day Out of Days</h1>' + facts(O.facts) + '</div><div class="mk-dood" tabindex="0" role="region" aria-label="Day out of days"><table style="min-width:' + (345 + O.days.reduce((n, d) => n + w + gap(d), 0)) + 'px"><colgroup><col>' + O.days.map(d => '<col style="width:' + (w + gap(d)) + 'px">').join('') + '<col class="n first"><col class="n"><col class="n"></colgroup><thead><tr><th scope="col">Cast</th>' +
+      return '<td' + k + '><div class="' + (c.scenes ? (c.away ? 'w x' : 'w') + (c.t.length > 1 ? ' sf' : '') : c.away ? 'a' : 'h') + '"' + (say ? ' title="' + esc(say) + '"' : '') + (c.away && !c.t ? ' aria-label="Away"' : '') + '>' + c.t + '</div></td>'; };
+    return '<div class="mk-top"><h1>Day Out of Days</h1>' + facts(O.facts) + '</div><div class="mk-dood" tabindex="0" role="region" aria-label="Day out of days"><table style="min-width:' + (345 + O.days.reduce((n, d) => n + w, 0)) + 'px"><colgroup><col>' + O.days.map(d => '<col style="width:' + w + 'px">').join('') + '<col class="n first"><col class="n"><col class="n"></colgroup><thead><tr><th scope="col">Cast</th>' +
       O.days.map(d => { const [a, b] = dayDate(d); return '<th scope="col"' + (d.wk ? ' class="wk"' : '') + '><button type="button" data-goday="' + d.id + '" aria-label="Day ' + d.n + (d.date ? ', ' + esc(say(d.date)) : '') + '"><b>' + d.n + '</b>' + (a ? a + '<br>' + b : '') + '</button></th>'; }).join('') + '<th scope="col">Work</th><th scope="col">Hold</th><th scope="col">Total</th></tr></thead><tbody>' +
       O.rows.map(r => '<tr data-who="' + esc(r.key) + '"' + (r.key === who ? ' class="on"' : '') + '><th scope="row"><i>' + esc(r.id) + '</i><span>' + esc(r.name) + '</span></th>' + r.cells.map((c, i) => cell(c, O.days[i])).join('') + [r.work, r.hold, r.total].map(n => '<td class="n' + (n ? '' : ' z') + '">' + n + '</td>').join('') + '</tr>').join('') +
       '</tbody><tfoot><tr><th scope="row"><i></i><span>On set</span></th>' + O.set.map((n, i) => '<td' + (O.days[i].wk ? ' class="wk"' : '') + '>' + n + '</td>').join('') + '<td></td><td></td><td></td></tr></tfoot></table></div>';
@@ -436,14 +437,14 @@
   };
   function boardHtml(){
     const out = drag ? new Set(drag.scenes) : null, gap = drag ? '<div class="mk-gap" style="height:' + drag.height + 'px"></div>' : '';
-    return B.days.map((d, i) => {
+    return '<div class="mk-cols" aria-hidden="true"><span>Scene</span><span>I/E</span><span>Set</span><span>D/N</span><span>Cast</span><span class="r">Pages</span><span class="r">Time</span></div>' + B.days.map((d, i) => {
       const L = out ? d.items.filter(s => !out.has(s)) : d.items, here = drag?.to && drag.to.day === d.id, cells = L.map(s => strip(s, d)), all = here ? [...L, ...drag.scenes] : L, sc = all.filter(x => !x.ban), t = time(all), off = clash({scenes:sc, date:d.date}).length;
       if (here) cells.splice(Math.min(drag.to.at, cells.length), 0, gap);
       return '<section class="mk-day" data-day="' + d.id + '"><header><h2>Day ' + (i + 1) + '</h2><label class="mk-date' + (d.date ? '' : ' none') + '"><span>' + (d.date ? esc(say(d.date)) : 'Set date') + '</span><input type="date" value="' + d.date + '" aria-label="Date of day ' + (i + 1) + '"></label>' +
-        '<button type="button" class="mk-addban" data-addban aria-haspopup="menu" aria-label="Add a banner to day ' + (i + 1) + '">+ Banner</button>' +
+        '<button type="button" class="mk-addban" data-addban aria-haspopup="menu" aria-label="Add a banner to day ' + (i + 1) + '">Add banner</button>' +
         (B.days.length > 1 || d.items.length ? '<button type="button" class="mk-x" data-drop aria-label="Remove day ' + (i + 1) + '" title="Remove day">×</button>' : '') +
         '<i></i>' + (off ? '<span class="mk-warn">' + (off === 1 ? '1 person' : off + ' people') + ' away</span>' : '') + '<span>' + plural(sc.length, 'scene') + '</span><b>' + f8(sum(sc)) + '</b><b class="pt mk-tot">' + (t ? hm(t) : '') + '</b></header><div class="mk-stack">' + (cells.join('') || '<div class="mk-gap empty"></div>') + '</div></section>';
-    }).join('') + '<button type="button" class="mk-newday' + (drag?.to?.day === 'new' ? ' over' : '') + '" data-newday>+ Day ' + (B.days.length + 1) + '</button>';
+    }).join('') + '<button type="button" class="mk-newday' + (drag?.to?.day === 'new' ? ' over' : '') + '" data-newday>Add day ' + (B.days.length + 1) + '</button>';
   }
   function dayRows(out = new Set()){
     return B.days.map((d, i) => {
@@ -488,7 +489,7 @@
       if (next){ e.preventDefault(); done(true); type(next); edit?.f.scrollIntoView({block:'nearest'}); }
     }
   }, true);
-  /* + Banner */
+  /* Add banner */
   const kinds = document.createElement('div'); let banDay = null, banBtn = null;
   kinds.id = 'mk-kinds'; kinds.hidden = true; kinds.setAttribute('role', 'menu'); kinds.setAttribute('aria-label', 'Add a banner');
   kinds.innerHTML = ['Lunch', 'Company move', 'Note'].map(t => '<button type="button" role="menuitem">' + t + '</button>').join(''); document.body.append(kinds);
@@ -652,7 +653,7 @@
     ghost.innerHTML = strip(s, null, ' lift') + (L.length > 1 ? '<em>' + L.length + '</em>' : ''); document.body.append(ghost);
     ghost.querySelector('[data-strip]').removeAttribute('data-strip');
     const share = Math.min(.5, (press.x - box.left) / box.width);
-    drag = {scenes:L, to:null, ghost, dx:share * sample.width, dy:15, height:Math.min(L.length, 4) * (look.room ? 37 : 29) - (look.room ? 3 : 1), x:e.clientX, y:e.clientY};
+    drag = {scenes:L, to:null, ghost, dx:share * sample.width, dy:15, height:Math.min(L.length, 4) * (look.room ? 37 : 30), x:e.clientX, y:e.clientY};
     document.body.classList.add('mk-dragging'); try { root.setPointerCapture(press.id); } catch {}
     paint(); aim(); drag.raf = requestAnimationFrame(creep);
   }
@@ -737,21 +738,28 @@
 
   /* ================= printable breakdown ================= */
   let fonts = null;
-  const FACES = [['F20', 'PaperMono-Regular', 'Regular', 80], ['F21', 'PaperMono-Bold', 'Bold', 140], ['F22', 'PaperMono-ExtraBold', 'ExtraBold', 160]];
+  // how wide each letter is, from character 32 to 255, in thousandths of the type size
+  const FACES = [
+    ['F20', 'Regular', 80, '243 251 426 603 658 904 708 248 302 309 394 554 242 378 225 350 612 407 596 630 628 640 622 600 648 624 226 240 546 554 546 521 831 710 670 688 694 620 594 733 766 283 388 682 578 886 754 734 636 748 676 670 594 700 672 954 688 607 637 303 350 303 473 518 218 553 596 544 596 566 396 622 576 248 262 562 303 865 577 566 596 596 391 506 389 580 504 780 564 535 480 328 263 332 568 521 600 521 242 456 425 768 458 458 324 1304 670 278 1118 521 637 521 521 240 232 419 410 316 555 1117 344 912 506 278 948 521 480 607 243 252 542 613 540 612 263 490 296 817 409 454 554 378 539 328 463 554 367 402 218 586 559 230 231 240 406 478 792 866 918 518 710 710 710 710 710 710 974 688 620 620 620 620 283 283 283 283 707 754 734 734 734 734 734 540 750 700 700 700 700 607 650 590 553 553 553 553 553 553 914 544 566 566 566 566 242 242 242 302 566 577 566 566 566 566 566 554 586 580 580 580 580 535 590 535'],
+    ['F21', 'Bold', 140, '226 282 480 616 680 939 784 261 333 336 473 588 277 393 270 381 644 428 635 665 656 675 660 626 671 659 270 278 578 588 578 534 828 726 684 718 720 634 614 759 770 308 402 717 578 918 782 760 652 773 696 692 616 724 704 968 717 668 670 337 381 337 484 553 264 566 608 547 608 576 396 628 592 267 288 580 329 896 593 576 607 607 412 527 416 595 520 788 588 563 496 384 268 384 612 534 652 534 277 519 498 894 520 520 378 1352 692 309 1127 534 670 534 534 263 262 480 478 353 592 1148 416 953 527 308 934 534 496 668 226 282 561 648 578 659 268 512 381 830 406 500 588 393 552 393 474 588 392 425 264 604 599 259 273 256 403 511 831 902 960 544 726 726 726 726 726 726 1040 718 634 634 634 634 308 308 308 308 749 782 760 760 760 760 760 576 776 724 724 724 724 668 680 627 566 566 566 566 566 566 914 547 576 576 576 576 264 264 264 384 576 593 576 576 576 576 576 588 612 595 595 595 595 563 604 563'],
+    ['F22', 'SemiBold', 115, '234 268 455 610 670 923 750 255 320 324 437 573 260 386 250 368 630 418 618 649 644 659 643 614 660 643 250 261 563 573 563 528 829 719 678 704 708 628 604 747 768 296 396 701 578 903 770 748 645 762 687 682 606 714 690 962 704 640 654 322 368 322 479 536 243 560 603 546 603 572 396 626 585 258 276 572 317 882 586 571 602 602 402 518 404 588 513 784 577 550 489 358 266 360 592 528 628 528 260 490 465 837 492 492 354 1330 682 295 1123 528 654 528 528 252 248 452 447 336 576 1134 383 934 518 294 940 528 489 640 234 268 552 632 560 638 266 502 342 824 408 479 573 386 546 364 469 573 380 414 243 596 581 246 254 249 404 496 813 886 940 532 719 719 719 719 719 719 1010 704 628 628 628 628 296 296 296 296 730 770 748 748 748 748 748 560 764 714 714 714 714 640 667 610 560 560 560 560 560 560 914 546 572 572 572 572 254 254 254 346 571 586 571 571 571 571 571 573 600 588 588 588 588 550 598 550']
+  ].map(([id, file, stem, w]) => ({id, file, stem, widths:w.split(' ').map(Number)}));
+  const LETTERS = Object.fromEntries(FACES.map(f => [f.id, f.widths]));
   async function loadFonts(){
-    return fonts || (fonts = await Promise.all(FACES.map(async ([id, name, file, stem]) => {
-      const r = await fetch('fonts/PaperMono-Print-' + file + '.ttf'); if (!r.ok) throw Error('font ' + r.status);
+    return fonts || (fonts = await Promise.all(FACES.map(async ({id, file, stem, widths}) => {
+      const r = await fetch('fonts/PublicSans-Print-' + file + '.ttf'); if (!r.ok) throw Error('font ' + r.status);
       const u = new Uint8Array(await r.arrayBuffer()); let data = ''; for (let i = 0; i < u.length; i += 8192) data += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
-      return {id, name, data, stem, width:606};
+      return {id, name:'PublicSans-' + file, data, stem, widths};
     })));
   }
-  const EM = 0.606, PX = 0.75, L0 = 64, R0 = 752, END = 990;
-  const fit = (w, size) => Math.max(4, Math.floor(w / (size * EM)));
-  function wrap(text, n){
-    const out = []; let line = '';
-    String(text).split(' ').forEach(w => {
-      while (w.length > n){ if (line){ out.push(line); line = ''; } out.push(w.slice(0, n)); w = w.slice(n); }
-      if (line && (line + ' ' + w).length > n){ out.push(line); line = w; } else line = line ? line + ' ' + w : w;
+  const PX = 0.75, L0 = 64, R0 = 752, END = 990;
+  const span = (s, size, face = 'F20') => { let n = 0; for (const ch of String(s)) n += LETTERS[face][MW.pdfExport.winByte(ch) - 32]; return n * size / 1000; };
+  const cut = (s, w, size, face) => { if (span(s, size, face) <= w) return s; while (s && span(s + '…', size, face) > w) s = s.slice(0, -1); return s.trimEnd() + '…'; };
+  function wrap(text, w, size = 11, face = 'F20'){
+    const out = [], over = s => span(s, size, face) > w; let line = '';
+    String(text).split(' ').forEach(t => {
+      while (t.length > 1 && over(t)){ if (line){ out.push(line); line = ''; } let n = t.length - 1; while (n > 1 && over(t.slice(0, n))) n--; out.push(t.slice(0, n)); t = t.slice(n); }
+      if (line && over(line + ' ' + t)){ out.push(line); line = t; } else line = line ? line + ' ' + t : t;
     });
     out.push(line); return out;
   }
@@ -761,33 +769,45 @@
     const pages = [], dept = wide ? 'Day Out of Days' : kind === 'schedule' ? 'Shooting Schedule' : 'Art Department'; let raw = '', y = 0, pics = [];
     const n2 = v => (v * PX).toFixed(2), ny = v => (tallPt - v * PX).toFixed(2);
     const text = (x, yy, s, size = 11, face = 'F20', o = {}) => {
-      s = String(s); const tr = o.track || 0, w = s.length * (size * EM + tr);
-      raw += (o.grey ? o.grey + ' g\n' : '') + 'BT /' + face + ' ' + n2(size) + ' Tf ' + n2(tr) + ' Tc 1 0 0 1 ' + n2(o.right ? x - w : x) + ' ' + ny(yy) + ' Tm ' + MW.pdfExport.pdfString(s) + ' Tj ET\n' + (o.grey ? '0.07 g\n' : ''); return w;
+      s = String(s); const P = MW.pdfExport.pdfString, wd = LETTERS[face], num = o.right && /\d/.test(s) && !/[a-z]/i.test(s); // figures in a column line up
+      const w = num ? [...s].reduce((n, c) => n + (/\d/.test(c) ? wd[16] : span(c, 1000, face)), 0) * size / 1000 : span(s, size, face);
+      const show = num ? '[' + [...s].map(c => { const k = /\d/.test(c) ? (wd[c.charCodeAt(0) - 32] - wd[16]) / 2 : 0; return k + ' ' + P(c) + ' ' + k; }).join(' ') + '] TJ' : P(s) + ' Tj';
+      raw += (o.grey ? o.grey + ' g\n' : '') + 'BT /' + face + ' ' + n2(size) + ' Tf 1 0 0 1 ' + n2(o.right ? x - w : x) + ' ' + ny(yy) + ' Tm ' + show + ' ET\n' + (o.grey ? '0.07 g\n' : ''); return w;
     };
-    const rule = (x1, x2, yy, dark) => { raw += (dark ? '0.07' : '0.85') + ' G 0.75 w ' + n2(x1) + ' ' + ny(yy) + ' m ' + n2(x2) + ' ' + ny(yy) + ' l S\n'; };
+    const rule = (x1, x2, yy, dark) => { raw += (dark ? '0.07 G 1.1 w ' : '0.8 G 0.75 w ') + n2(x1) + ' ' + ny(yy) + ' m ' + n2(x2) + ' ' + ny(yy) + ' l S\n'; };
     const box = (x, yy, done) => { const a = x + .5, b = yy + .5; raw += '0.07 G 0.75 w ' + n2(a) + ' ' + ny(b + 9) + ' ' + n2(9) + ' ' + n2(9) + ' re S\n'; if (done) raw += n2(a + 2) + ' ' + ny(b + 2) + ' m ' + n2(a + 7) + ' ' + ny(b + 7) + ' l ' + n2(a + 7) + ' ' + ny(b + 2) + ' m ' + n2(a + 2) + ' ' + ny(b + 7) + ' l S\n'; };
-    // the production header, on the first page
+    // a box with rounded corners, the same as on screen
+    const round = (x, yy, w, h, r = 5) => {
+      const c = r * .4477, p = (a, b) => n2(a) + ' ' + ny(b) + ' ', x2 = x + w, y2 = yy + h;
+      return p(x + r, yy) + 'm ' + p(x2 - r, yy) + 'l ' + p(x2 - c, yy) + p(x2, yy + c) + p(x2, yy + r) + 'c ' + p(x2, y2 - r) + 'l ' + p(x2, y2 - c) + p(x2 - c, y2) + p(x2 - r, y2) + 'c ' + p(x + r, y2) + 'l ' + p(x + c, y2) + p(x, y2 - c) + p(x, y2 - r) + 'c ' + p(x, yy + r) + 'l ' + p(x, yy + c) + p(x + c, yy) + p(x + r, yy) + 'c h ';
+    };
+    const framed = (x, yy, w, h, before, line) => { raw = before + 'q ' + round(x, yy, w, h) + 'W n\n' + raw + 'Q\n' + line + ' ' + round(x, yy, w, h) + 'S\n'; };
+    // the top of the first page: picture, the film, company and crew
     const letter = () => {
-      const h = head(), pic = picOk(h), l = LEFTY.filter(([k]) => words(h, k)), r = RIGHTY.filter(([k]) => words(h, k)); if (!pic && !l.length && !r.length) return 0;
-      let x = L0, low = 98; if (pic){ const k = Math.min(150 / pic.w, 78 / pic.h), w = pic.w * k, t = pic.h * k; pics.push({x:x * PX, y:98 * PX, w:w * PX, h:t * PX, pw:pic.w, ph:pic.h, data:atob(pic.src.split(',')[1])}); x += w + 18; low += t; }
-      const mid = r.length ? R0 - (wide ? 300 : 250) : R0, put = (x, w, L) => { let at = 107; L.forEach(([a, b, face]) => { if (a) text(x, at, a, 10, 'F20', {grey:'0.4'}); wrap(b, fit(w - (a ? 66 : 0), 10)).forEach(q => { text(x + (a ? 66 : 0), at, q, 10, face); at += 14; }); }); low = Math.max(low, at - 10); };
-      put(x, mid - x - 16, l.map(([k]) => ['', words(h, k), k === 'company' ? 'F21' : 'F20'])); put(mid, R0 - mid, r.map(([k, n]) => [n, words(h, k), 'F20'])); rule(L0, R0, low + 14); return low - 81 + 6;
+      const h = head(), pic = picOk(h), l = LEFTY.filter(([k]) => words(h, k)), r = RIGHTY.filter(([k]) => words(h, k));
+      let x = L0, low = 64; if (pic){ const k = Math.min(150 / pic.w, 78 / pic.h), w = pic.w * k, t = pic.h * k; pics.push({x:x * PX, y:64 * PX, w:w * PX, h:t * PX, pw:pic.w, ph:pic.h, data:atob(pic.src.split(',')[1]), clip:round(x, 64, w, t, 3) + 'W n '}); x += w + 18; low += t; }
+      const mid = r.length ? R0 - 62 - Math.min(wide ? 250 : 190, Math.max(...r.map(([k]) => span(words(h, k), 11, 'F22'))) + 1) : R0; let at = 80;
+      wrap(name, mid - x - 16, 20, 'F21').forEach(q => { text(x, at, q, 20, 'F21'); at += 24; }); at -= 5;
+      l.forEach(([k]) => { const f = k === 'company' ? 'F22' : 'F20'; wrap(words(h, k), mid - x - 16, 11, f).forEach(q => { text(x, at, q, 11, f); at += 15; }); }); low = Math.max(low, at - 11); at = 75;
+      r.forEach(([k, n]) => { text(mid, at, n, 11, 'F20', {grey:'0.4'}); wrap(words(h, k), R0 - mid - 62, 11, 'F22').forEach(q => { text(mid + 62, at, q, 11, 'F22'); at += 15; }); });
+      return Math.max(low, at - 11);
     };
     const start = (h, sumup) => {
-      raw = '0.07 g\n';
-      text(L0, 69, name.length > 70 ? name.slice(0, 69) + '…' : name, 10, 'F21'); text(R0, 69, dept, 10, 'F20', {right:1}); rule(L0, R0, 81, 1);
-      y = 101 + (pages.length ? 0 : letter()); wrap(h, 36).forEach(l => { y += 36; text(L0, y, l, 34, 'F22', {track:-1.53}); });
-      y += 28; let x = L0;
-      sumup.forEach(([b, t]) => { x += text(x, y, b, 12, 'F21'); if (t) x += text(x, y, ' ' + t, 12); x += 22; });
-      y += 38;
+      raw = '0.07 g\n'; const first = !pages.length;
+      if (first) y = letter();
+      else { text(L0, 69, cut(name, 460, 11, 'F22'), 11, 'F22'); text(R0, 69, dept, 11, 'F20', {right:1}); rule(L0, R0, 81, 1); y = 81; }
+      const put = x => sumup.forEach(([b, t]) => { x += text(x, y, b, 12, 'F21'); if (t) x += text(x, y, ' ' + t, 12); x += 20; });
+      if (kind === 'breakdown'){ y += 16; wrap(h, R0 - L0, 26, 'F21').forEach(l => { y += 30; text(L0, y, l, 26, 'F21'); }); y += 24; put(L0); y += 36; }
+      else if (first){ y += 42; text(L0, y, h, 24, 'F21'); put(R0 + 20 - sumup.reduce((n, [b, t]) => n + span(b, 12, 'F21') + (t ? span(' ' + t, 12) : 0) + 20, 0)); y += 16; }
+      else y += 20;
     };
     const finish = () => { text(R0, wide ? 773 : 1013, pages.length + 1, 10, 'F20', {right:1}); pages.push({items:[], raw, images:pics, size:wide ? [792, 612] : undefined}); raw = ''; pics = []; };
-    const heads = (h, cols) => { cols.forEach(c => c[1] && text(c[0], y, c[1], 9.5, 'F20', {right:c[2], grey:'0.4'})); y += 9; rule(L0, R0, y, 1); };
+    const heads = (h, cols) => { cols.forEach(c => c[1] && text(c[0], y, c[1], 10.5, 'F22', {right:c[2]})); y += 9; rule(L0, R0, y, 1); };
     // rows of cells: [x, text, {width,right,face,size,grey}]; carries on to a new page when full
     function grid(h, sumup, cols, body, pitch, tickAt){
       heads(h, cols);
       body.forEach(r => {
-        const cells = r.cells.map(c => ({...c, lines:c.w ? wrap(c.t, fit(c.w, c.size || 11)) : [String(c.t)]}));
+        const cells = r.cells.map(c => ({...c, lines:c.w ? wrap(c.t, c.w, c.size || 11, c.face || 'F20') : [String(c.t)]}));
         const tall = pitch + (Math.max(...cells.map(c => c.lines.length)) - 1) * 14;
         if (y + tall > END){ finish(); start(h, sumup); heads(h, cols); }
         const base = y + pitch / 2 + 4;
@@ -797,29 +817,30 @@
       });
     }
     if (wide){
-      const O = dood(D, plan(D)), mid = (x, yy, s, size, face, o) => text(x - String(s).length * size * EM / 2, yy, s, size, face, o);
-      const NAME = 200, area = R0 - L0 - NAME - 168, per = Math.ceil(O.days.length / Math.ceil(O.days.length / 14)), w = Math.min(50, (area - 8 * Math.ceil(per / 5)) / per), short = s => s.length > 25 ? s.slice(0, 24) + '…' : s;
+      const O = dood(D, plan(D)), mid = (x, yy, s, size, face, o) => text(x - span(s, size, face) / 2, yy, s, size, face, o);
+      const ROW = 24, area = R0 - L0 - 200 - 168, per = Math.ceil(O.days.length / Math.ceil(O.days.length / 14)), w = Math.min(56, area / per), nx = [R0 - 140, R0 - 84, R0 - 28];
+      const down = (x, a, b, ink) => { raw += ink + ' w ' + n2(x) + ' ' + ny(a) + ' m ' + n2(x) + ' ' + ny(b) + ' l S\n'; };
       for (let r = 0; r < O.rows.length;){
         let next = r;
         for (let c = 0; c < O.days.length; c += per){
-          start('Day Out of Days', O.facts); const cols = O.days.slice(c, c + per), nx = [R0 - 140, R0 - 84, R0 - 28], X = []; let off = 0;
-          cols.forEach((d, i) => { if (i && d.wk) off += 8; X.push(off); off += w; }); const x0 = R0 - 168 - Math.max(off, 0);
-          text(L0, y + 13, 'Cast', 10);
-          cols.forEach((d, i) => { const x = x0 + X[i] + w / 2, [a, b] = dayDate(d); mid(x, y, d.n, 12, 'F22'); if (a){ mid(x, y + 14, a, 9); mid(x, y + 26, b, 9); } });
-          ['Work', 'Hold', 'Total'].forEach((t, i) => mid(nx[i], y + 13, t, 10)); y += 37; rule(L0, R0, y, 1); y += 4;
-          next = Math.min(O.rows.length, r + Math.max(1, Math.floor((716 - y) / 25))); const top = y;
-          O.rows.slice(r, next).forEach(q => {
-            const at = y + 15.5; text(L0, at, q.id, 10, 'F20', {grey:'0.4'}); text(L0 + 27, at, short(q.name), 10.5, 'F21');
-            if (look.lines) rule(L0, R0, y + 24);
-            q.cells.slice(c, c + per).forEach((k, i) => {
-              if (!k || !k.t) return; const x = x0 + X[i], box = n2(x) + ' ' + ny(y + 23) + ' ' + n2(w - 1) + ' ' + n2(22) + ' re ';
-              raw += (k.scenes ? '0.07' : '0.88') + ' g ' + box + 'f\n0.07 g\n'; mid(x + w / 2 - .5, at, k.t, 10, k.scenes ? 'F21' : 'F20', {grey:k.scenes ? '1' : '0.35'});
-            });
-            [q.work, q.hold, q.total].forEach((n, i) => mid(nx[i], at, n, 10.5, n ? 'F21' : 'F20', n ? {} : {grey:'0.55'})); y += 25;
+          start('Day Out of Days', O.facts); const cols = O.days.slice(c, c + per), x0 = R0 - 168 - w * cols.length, X = i => x0 + w * i, top = y, body = top + 50;
+          next = Math.min(O.rows.length, r + Math.max(1, Math.floor((740 - body) / ROW))); const last = next === O.rows.length, low = body + (next - r) * ROW, end = low + (last ? 26 : 0), before = raw; raw = '';
+          O.rows.slice(r, next).forEach((q, j) => q.cells.slice(c, c + per).forEach((k, i) => { if (k?.scenes) raw += (k.t.length > 1 ? '0.765 0.839 0.925' : '0.875 0.91 0.953') + ' rg ' + n2(X(i)) + ' ' + ny(body + (j + 1) * ROW) + ' ' + n2(w) + ' ' + n2(ROW) + ' re f\n'; }));
+          raw += '0.07 g\n';
+          if (look.grid){ for (let j = 1; j < next - r; j++) rule(L0, R0, body + j * ROW); [...cols.map((d, i) => i), cols.length].forEach(i => down(X(i), top, end, '0.7 G 0.75')); [112, 56].forEach(v => down(R0 - v, top, end, '0.7 G 0.75')); }
+          cols.forEach((d, i) => { if (i && d.wk) down(X(i), top, end, '0.07 G 1.1'); });
+          rule(L0, R0, body, 1); if (last) rule(L0, R0, low, 1);
+          framed(L0, top, R0 - L0, end - top, before, '0.07 G 1.1 w');
+          text(L0 + 9, top + 29, 'Cast', 10.5, 'F22');
+          cols.forEach((d, i) => { const x = X(i) + w / 2, [a, b] = dayDate(d); mid(x, top + (a ? 18 : 30), d.n, 13, 'F21'); if (a){ mid(x, top + 31, a, 9.5, 'F22'); mid(x, top + 42, b, 9.5, 'F22'); } });
+          ['Work', 'Hold', 'Total'].forEach((t, i) => mid(nx[i], top + 29, t, 10.5, 'F22'));
+          O.rows.slice(r, next).forEach((q, j) => {
+            const at = body + j * ROW + 16; text(L0 + 9, at, q.id, 11, 'F20', {grey:'0.4'}); text(L0 + 34, at, cut(q.name, x0 - L0 - 42, 11, 'F22'), 11, 'F22');
+            q.cells.slice(c, c + per).forEach((k, i) => { if (k?.t) mid(X(i) + w / 2, at, k.t, 11, k.t.length > 1 ? 'F21' : 'F20', k.scenes ? {} : {grey:'0.35'}); });
+            [q.work, q.hold, q.total].forEach((n, i) => n && mid(nx[i], at, n, 11, i === 2 ? 'F21' : 'F20'));
           });
-          if (look.lines) [...X.map(v => x0 + v - .5), ...[0, 1, 2].map(i => R0 - 168 + 56 * i)].forEach(x => { raw += '0.85 G 0.75 w ' + n2(x) + ' ' + ny(top - 4) + ' m ' + n2(x) + ' ' + ny(y - 1) + ' l S\n'; });
-          if (next === O.rows.length){ if (!look.lines) rule(L0, R0, y + 4); text(L0 + 27, y + 21, 'On set', 10.5, 'F21'); cols.forEach((d, i) => mid(x0 + X[i] + w / 2 - .5, y + 21, O.set[c + i], 10.5, 'F21')); }
-          text(L0, 773, 'S start   W work   H hold   F finish', 10); finish();
+          if (last){ text(L0 + 34, low + 17, 'On set', 11, 'F22'); cols.forEach((d, i) => mid(X(i) + w / 2, low + 17, O.set[c + i], 11, 'F21')); }
+          text(L0, 773, 'S start   W work   H hold   F finish', 10.5); finish();
         }
         r = next;
       }
@@ -828,20 +849,23 @@
     if (kind === 'schedule'){
       const timed = P => P.days.some(d => time(d.items));
       const P = plan(D), set = P.days.flatMap(d => d.scenes), used = P.days.filter(d => d.items.length), clock = timed(P), facts = [word1(used.length, 'day'), word1(set.length, 'scene'), [f8(sum(set)), 'pages']];
-      const begin = () => { start('Schedule', facts); y -= 22; };
-      const head = (big, small, L) => { const w = text(L0, y + 14, big, 14, 'F22', {track:-.42}); if (small) text(L0 + w + 14, y + 14, small, 10); const sc = L.filter(x => !x.ban), t = time(L); let x = R0; [t && big !== 'Boneyard' ? hm(t) : '', f8(sum(sc))].forEach(n => { if (n) x -= text(x, y + 14, n, 10, 'F21', {right:1}) + 12; }); text(x, y + 14, plural(sc.length, 'scene'), 10, 'F20', {right:1}); y += 22; rule(L0, R0, y, 1); y += 2.5; };
+      const begin = () => { start('Schedule', facts); rule(L0, R0, y, 1); y += 16; [[L0 + 8, 'Scene'], [L0 + 48, 'I/E'], [L0 + 82, 'Set'], [L0 + 326, 'D/N'], [L0 + 368, 'Cast'], [R0 - (clock ? 56 : 8), 'Pages', 1], clock && [R0 - 8, 'Time', 1]].forEach(c => c && text(c[0], y, c[1], 10.5, 'F22', {right:c[2]})); y += 8; rule(L0, R0, y, 1); y += 16; };
+      const head = (big, small, L) => { const w = text(L0 + 1, y + 15, big, 16, 'F21'); if (small) text(L0 + w + 14, y + 15, small, 11); const sc = L.filter(x => !x.ban), t = time(L); let x = R0 - 1; [t && big !== 'Boneyard' ? hm(t) : '', f8(sum(sc))].forEach(n => { if (n) x -= text(x, y + 15, n, 11, 'F21', {right:1}) + 14; }); text(x, y + 15, plural(sc.length, 'scene'), 11, 'F20', {right:1}); y += 22; rule(L0, R0, y, 1); y += 4; };
       const block = (big, small, L) => {
-        const tall = s => { if (s.ban) return {s, h:16}; const a = wrap(s.home.name, 38), b = wrap(s.people.map(title).join(', '), clock ? 38 : 45); return {s, a, b, h:18 + (Math.max(a.length, b.length) - 1) * 12}; }, R = L.map(tall);
-        if (y + 25 + R[0].h > END){ finish(); begin(); }
-        head(big, small, L);
+        const tall = s => { if (s.ban) return {s, h:19}; const a = wrap(s.home.name, 236, 11, 'F21'), b = wrap(s.people.map(title).join(', '), clock ? 226 : 274); return {s, a, b, h:21 + (Math.max(a.length, b.length) - 1) * 13}; }, R = L.map(tall);
+        if (y + 27 + R[0].h > END){ finish(); begin(); }
+        // each day is one block with rounded ends; a day that runs over a page gets rounded ends on both
+        let top, before; const open = () => { top = y; before = raw; raw = ''; }, close = () => { if (y > top) framed(L0, top, R0 - L0, y - top, before, '0.62 G 0.75 w'); else raw = before; };
+        head(big, small, L); open();
         R.forEach(({s, a, b, h}) => {
-          if (y + h > END){ finish(); begin(); head(big, 'continued', L); }
-          if (s.ban){ raw += '0.07 g ' + n2(L0) + ' ' + ny(y + h) + ' ' + n2(R0 - L0) + ' ' + n2(h) + ' re f\n'; text(L0 + 7, y + 11.5, s.t || 'Note', 10, 'F21', {grey:'1'}); if (s.m) text(R0 - 7, y + 11.5, hm(s.m), 10, 'F21', {right:1, grey:'1'}); y += h + 1; return; }
-          raw += INK[tone(s)] + ' rg 0.8 G 0.5 w ' + n2(L0) + ' ' + ny(y + h) + ' ' + n2(R0 - L0) + ' ' + n2(h) + ' re B\n0.07 g\n';
-          const at = y + 12.5; text(L0 + 7, at, s.label, 10, 'F21'); text(L0 + 36, at, s.ie, 10); a.forEach((l, i) => text(L0 + 66, at + i * 12, l, 10, 'F21')); text(L0 + 310, at, TIME[s.dn] || '', 10); b.forEach((l, i) => l && text(L0 + 354, at + i * 12, l, 10)); text(R0 - (clock ? 53 : 7), at, f8(s.e8), 10, 'F20', {right:1}); if (mins(s)) text(R0 - 7, at, hm(mins(s)), 10, 'F21', {right:1});
-          y += h + 1;
+          if (y + h > END){ close(); finish(); begin(); head(big, 'continued', L); open(); }
+          raw += (s.ban ? '0.925 0.925 0.914' : INK[tone(s)]) + ' rg ' + n2(L0) + ' ' + ny(y + h) + ' ' + n2(R0 - L0) + ' ' + n2(h) + ' re f\n0.07 g\n';
+          if (y > top) raw += '0.62 G 0.75 w ' + n2(L0) + ' ' + ny(y) + ' m ' + n2(R0) + ' ' + ny(y) + ' l S\n';
+          if (s.ban){ text(L0 + 8, y + 13.5, s.t || 'Note', 11, 'F22'); if (s.m) text(R0 - 8, y + 13.5, hm(s.m), 11, 'F22', {right:1}); y += h; return; }
+          const at = y + 14.5; text(L0 + 8, at, s.label, 11, 'F21'); text(L0 + 48, at, s.ie); a.forEach((l, i) => text(L0 + 82, at + i * 13, l, 11, 'F21')); text(L0 + 326, at, TIME[s.dn] || ''); b.forEach((l, i) => l && text(L0 + 368, at + i * 13, l)); text(R0 - (clock ? 56 : 8), at, f8(s.e8), 11, 'F20', {right:1}); if (mins(s)) text(R0 - 8, at, hm(mins(s)), 11, 'F21', {right:1});
+          y += h;
         });
-        y += 9;
+        close(); y += 14;
       };
       begin();
       used.forEach(d => block('Day ' + (P.days.indexOf(d) + 1), d.date ? say(d.date) : '', d.items));
@@ -877,7 +901,7 @@
               const gap = at === top ? 0 : 38; if (at + gap + 48 > END) break;
               at += gap; text(c.x, at, e.head, 12, 'F21'); text(c.r, at, e.n, 12, 'F20', {right:1, grey:'0.4'}); rule(c.x, c.r, at + 11, 1); at += 14; last = e;
             } else {
-              const side = wrap(e.where, 16), lines = wrap(e.name, fit(c.r - c.x - 28 - Math.max(...side.map(l => l.length)) * 11 * EM, 11)), h = 27 + (Math.max(lines.length, side.length) - 1) * 14;
+              const side = wrap(e.where, 120), lines = wrap(e.name, c.r - c.x - 32 - Math.max(...side.map(l => span(l, 11)))), h = 27 + (Math.max(lines.length, side.length) - 1) * 14;
               if (at + h > END) break;
               box(c.x, at + 8, e.done);
               lines.forEach((l, k) => text(c.x + 19, at + 17 + k * 14, l)); side.forEach((l, k) => l && text(c.r, at + 17 + k * 14, l, 11, 'F20', {right:1, grey:'0.27'}));

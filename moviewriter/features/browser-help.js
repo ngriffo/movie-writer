@@ -135,7 +135,7 @@
         <li>PDF, or ${k('⌘P')}, saves a printable breakdown: all sets, a page for each set, and the props list.</li>
         <li>Schedule is the stripboard. Drag scenes from the Boneyard onto a day, and between days. Click a date to change it; later days follow, skipping weekends.</li>
         <li>Click Time on a strip to type how long it takes to shoot, like 1:30. Tab goes to the next one. Each day adds up.</li>
-        <li>+ Banner adds lunch, a company move or a note. Drag it where you want it, and click it to change it.</li>
+        <li>Add banner puts in lunch, a company move or a note. Drag it where you want it, and click it to change it.</li>
         <li>Shift-click or ${k('⌘')}-click strips to move several at once. ${k('⌘Z')} undoes. Double-click a strip to open its scene.</li>
         <li>Cast is the day out of days. It fills in from the board: S start, W work, H hold, F finish. Click a name to mark the days they are away. If they are scheduled on one of those days, it shows in red.</li>
         <li>Click the top of the page to add a picture, your company and the crew. It prints on the first page of every PDF.</li>
