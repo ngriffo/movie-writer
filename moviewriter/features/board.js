@@ -550,7 +550,7 @@ function insertScene(t, heading, syn, color){
   const first = rectsOf(scroller);
   MW.commit();
   if(t.takeAct && t.before){ const a = meta(t.before).act; if(a){ m.act = a; MW.setMeta(t.before, {act: null}); } }
-  const sb = MW.mk('scene', heading || '', m), ab = MW.mk('action', '');
+  const sb = MW.mk('scene', heading || 'UNTITLED SCENE', m), ab = MW.mk('action', '');
   if(t.before){ MW.ed.insertBefore(sb, t.before); MW.ed.insertBefore(ab, t.before); } else MW.ed.append(sb, ab);
   flashBlock = sb; pendingFlip = first;
   MW.refreshNow(); MW.commit(); MW.scheduleSave();
@@ -729,7 +729,7 @@ function buildCanvas(){
   ctl.append(add, center);
   canvas.appendChild(ctl);
   const hint = el('div', 'board-canvas-hint');
-  hint.append(el('b', '', 'Beat canvas'), el('span', '', 'Double-click anywhere to pin a beat. Drag across empty space to pan. Drop a beat on the script rail to turn it into a scene.'));
+  hint.append(el('b', '', 'Beat canvas'), el('span', '', document.body.classList.contains('phone') ? 'Tap + Beat to pin one. Drag it onto the script below to turn it into a scene.' : 'Double-click anywhere to pin a beat. Drag across empty space to pan. Drop a beat on the script rail to turn it into a scene.'));
   canvas.appendChild(hint);
   canvas.addEventListener('dblclick', e => {
     if(e.target !== canvas && e.target !== world) return;

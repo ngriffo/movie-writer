@@ -783,11 +783,14 @@ function moveScene(src, before){
   if(before) ed.insertBefore(frag, before); else ed.appendChild(frag);
   refreshNow(); commit(); scheduleSave();
 }
+// On a phone, opening a script or going to a scene is for reading: mark the line, but leave the keyboard down until a tap.
+const reading = () => document.body.classList.contains('phone') && !document.body.classList.contains('ph-edit');
+function rest(b){ ed.blur(); getSelection().removeAllRanges(); updateActive(b); }
 function jumpTo(b){
-  ed.focus(); setCaret(b, 0);
+  if(reading()) rest(b); else { ed.focus(); setCaret(b, 0); }
   const m = $('#main'); const r = b.getBoundingClientRect(), mr = m.getBoundingClientRect();
   m.scrollTop += r.top - mr.top - mr.height * 0.3;
-  updateActive();
+  if(!reading()) updateActive();
 }
 function keepInView(b){
   const m = $('#main'); const r = b.getBoundingClientRect(), mr = m.getBoundingClientRect();
@@ -802,8 +805,8 @@ function keepInView(b){
   else if(r.top < mr.top + 20) m.scrollTop += r.top - mr.top - 60;
 }
 let lastActive = null, lastType = null, activePageMap = null;
-function updateActive(){
-  const b = curBlock();
+function updateActive(at){
+  const b = at || curBlock();
   if(lastActive && lastActive !== b) lastActive.classList.remove('active');
   if(!b) return;
   if(b === lastActive && lastType === b.dataset.t && activePageMap === refreshNow.pageOf && b.classList.contains('active'))return;
@@ -1422,9 +1425,10 @@ function openScript(id){
   load(d.blocks); undo = []; redo = []; commit();
   localStorage.setItem(CUR_KEY, id);
   const position = d.position || {};
-  ed.focus({preventScroll:true});
   const target = ed.children[position.block] || ed.firstElementChild;
-  if(target) setCaret(target, Math.min(position.offset || 0, target.textContent.length));
+  const quiet = reading() && ed.textContent.trim(); // an empty page still opens ready to type
+  if(quiet) rest(target); else ed.focus({preventScroll:true});
+  if(target && !quiet) setCaret(target, Math.min(position.offset || 0, target.textContent.length));
   requestAnimationFrame(() => {
     if(state.id !== id) return;
     const main = $('#main');
@@ -1952,7 +1956,7 @@ function showSample(fresh=false){
   // "see sample" always starts at the title page, with the title itself in view (not the blank top of the page)
   requestAnimationFrame(() => requestAnimationFrame(() => {
     if(state.id !== id) return;
-    const main = $('#main'); const first = ed.firstElementChild; if(first) setCaret(first, 0);
+    const main = $('#main'); const first = ed.firstElementChild; if(first) reading() ? rest(first) : setCaret(first, 0);
     main.scrollTop = 0;
     const title = [...document.querySelectorAll('#titlePage *')].find(el => !el.children.length && el.textContent.trim() && el.getBoundingClientRect().height);
     if(title){ const m = main.getBoundingClientRect(), r = title.getBoundingClientRect(); main.scrollTop = Math.max(0, r.top - m.top - m.height * 0.38); }

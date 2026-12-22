@@ -234,6 +234,7 @@ function closeFind(toEditor = true){
   if(HL){ CSS.highlights.delete('room-find'); CSS.highlights.delete('room-cur'); }
   if(!toEditor) return;
   const m = F.matches[F.idx];
+  if(document.body.classList.contains('phone')){ document.activeElement?.blur(); if(m && m.b.isConnected) MW.jumpTo(m.b); return; } // stay at the match, keyboard down
   ed().focus();
   if(m && m.b.isConnected){ const r = rangeFor(m.b, m.s, m.e); if(r){ const s = getSelection(); s.removeAllRanges(); s.addRange(r); } }
 }
@@ -407,7 +408,7 @@ function renderNotesPanel(){
   const filled = groups.filter(g => g.items.length);
   if(!filled.length){
     const em = h('div', 'room-np-empty');
-    em.innerHTML = open + done && notesFilter === 'open' ? 'Every note is resolved. Clean slate.' : 'No notes yet.<br>Put the caret on any line and press <kbd>⌘⇧M</kbd>.';
+    em.innerHTML = open + done && notesFilter === 'open' ? 'Every note is resolved. Clean slate.' : 'No notes yet.<span class="keys-only"><br>Put the caret on any line and press <kbd>⌘⇧M</kbd>.</span>';
     notesPanel.appendChild(em); return;
   }
   filled.forEach(g => {

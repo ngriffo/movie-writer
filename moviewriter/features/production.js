@@ -389,7 +389,7 @@
     let html = '<div class="prod-bd-head"><div><label>Elements</label><b>' + total + '</b></div><div><label>Tagged</label><b>' +
       [...A.elems.entries()].filter(([c]) => c !== 'cast').reduce((s, [, m]) => s + m.size, 0) + '</b></div>' +
       '<button class="prod-bd-tag" data-p="tag" title="Tag selected text"><i></i>Tag selection<kbd>⌥T</kbd></button></div>';
-    if(!total) html += '<div class="empty-note">Select a word in the script and press <kbd>⌥T</kbd> to tag a prop, vehicle, stunt… Speaking characters are counted as Cast automatically.</div>';
+    if(!total) html += '<div class="empty-note keys-only">Select a word in the script and press <kbd>⌥T</kbd> to tag a prop, vehicle, stunt… Speaking characters are counted as Cast automatically.</div>';
     CATS.forEach(c => {
       const m = A.elems.get(c.id); if(!m || !m.size) return;
       const list = [...m.values()].sort((a, b) => b.scenes.size - a.scenes.size || a.label.localeCompare(b.label));

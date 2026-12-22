@@ -455,6 +455,7 @@
   }
   async function startRead(){
     if(TR.on){ stop(); return; }
+    if(document.body.classList.contains('phone') && MW.actor){ MW.actor.show('read'); return; } // the phone has one table read, in Movie Actor
     const b = startBlock();
     if(!b || !textOf(b).trim() && !nextReadable(b, 1)){ MW.toast('Nothing to read yet'); return; }
     buildBar();
@@ -1013,10 +1014,10 @@
       const groups=locationGroups(D);title=value&&type==='location'?value:'Locations';
       body=reportButton('export','locations',type==='location'?'Export this location':'Export location list');
       if(type==='location'){const list=groups.get(value)||[];body+='<p>'+list.length+' scenes · '+pageText(list.reduce((n,s)=>n+s.len,0))+'</p><p>'+escH(splitText(list))+'</p>'+sceneRows(list);}
-      else body+='<ul>'+[...groups.keys()].sort().map(k=>'<li>'+reportButton('location',k,k)+' · '+groups.get(k).length+' scenes</li>').join('')+'</ul>';
+      else body+='<ul>'+[...groups.keys()].sort().map(k=>'<li>'+reportButton('location',k,k)+' · '+groups.get(k).length+(groups.get(k).length===1?' scene</li>':' scenes</li>')).join('')+'</ul>';
     }else{
       const list=type==='time'?D.realScenes.filter(s=>s.tod===value):D.realScenes;
-      title=type==='time'?todLabel(value)+' · '+list.length+' scenes':type==='timing'?'Scene timing':'Scenes';
+      title=type==='time'?todLabel(value)+' · '+list.length+(list.length===1?' scene':' scenes'):type==='timing'?'Scene timing':'Scenes';
       body=type==='timing'?list.map(s=>'<p>'+sceneButton(s)+' · '+fmtT(s.seconds)+'</p>').join(''):sceneRows(list);
     }
     root.innerHTML=head(name,pages)+'<section class="ins-wide ins-card ins-report">'+reportButton('back','','‹ Insights')+'<h2>'+escH(title)+'</h2>'+body+'</section>';

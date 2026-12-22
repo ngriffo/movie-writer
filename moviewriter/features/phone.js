@@ -85,6 +85,17 @@ const titleDone = el('button', 'ph-title-done', 'Done');
 titleDone.onclick = () => { document.activeElement?.blur(); MW.coverDesigner.hide(); };
 $('#title-inspector header').append(titleDone);
 
+// the film title shrinks to fit the bar, down to 16px (smaller and iPhones zoom the page when it is tapped)
+const name = $('#docName'); let bar = 0;
+function fitName(){
+  if(!small.matches || !name.clientWidth) return;
+  pen.font = "italic 400 24px 'Cormorant Infant'"; pen.letterSpacing = '-.36px';
+  const size = Math.max(16, Math.min(24, Math.floor(24 * (name.clientWidth - 4) / pen.measureText(name.value).width * 4) / 4));
+  body.style.setProperty('--ph-name', size + 'px');
+}
+name.addEventListener('input', fitName); MW.on('load', fitName); document.fonts?.load("italic 400 24px 'Cormorant Infant'").then(fitName);
+new ResizeObserver(() => { if(bar !== name.clientWidth){ bar = name.clientWidth; fitName(); } }).observe(name);
+
 /* reading in Focus: the page itself scrolls, because that is what makes a phone's browser shrink its address bar.
    Typing goes back to #main scrolling. The words keep their place either way, and the rest of the app goes on
    asking #main where it is, so #main answers for the page while the page is the one that moves. */

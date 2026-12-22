@@ -661,7 +661,7 @@ function closeView(){
   if(!view || !view.classList.contains('open')) return;
   view.classList.remove('open'); document.body.classList.remove('pagination-viewing');
   setTimeout(() => { if(view && !view.classList.contains('open')){ view.querySelector('.pagination-grid').innerHTML = ''; viewPages = null; } }, 400);
-  MW.ed.focus({preventScroll: true});
+  if(!document.body.classList.contains('phone')) MW.ed.focus({preventScroll: true});
 }
 const viewOpen = () => !!(view && view.classList.contains('open'));
 
