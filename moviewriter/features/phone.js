@@ -19,6 +19,10 @@ const more = el('button', 'ph-more'); more.setAttribute('aria-label', 'Menu'); m
 more.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>';
 const done = el('button', 'ph-done', 'Done'); done.onclick = () => { MW.ed.blur(); typing(false); };
 
+const addNote = el('button', 'ph-note', 'Note');
+for(const t of ['pointerdown', 'mousedown']) addNote.addEventListener(t, e => e.preventDefault()); // the line keeps its caret until the note opens
+addNote.onclick = () => MW.room.noteForCurrent();
+
 /* bottom tabs */
 const nav = el('nav', 'ph-nav'); nav.setAttribute('aria-label', 'Views');
 const tab = {};
@@ -45,9 +49,53 @@ function mark(){
   const now = body.classList.contains('ph-scenes') ? 'scenes' : ['board', 'insights'].find(k => $('#' + k + '-tab').getAttribute('aria-selected') === 'true') || 'script';
   for(const k in tab) k === now ? tab[k].setAttribute('aria-current', 'page') : tab[k].removeAttribute('aria-current');
 }
-new MutationObserver(mark).observe($('.document-tabs'), {subtree:true, attributes:true, attributeFilter:['aria-selected']});
+new MutationObserver(() => { if(['board', 'insights'].some(k => $('#' + k + '-tab').getAttribute('aria-selected') === 'true')) body.classList.remove('ph-scenes'); mark(); }).observe($('.document-tabs'), {subtree:true, attributes:true, attributeFilter:['aria-selected']});
 // picking a scene goes to the script
 $('#scenesPanel').addEventListener('click', e => { if(small.matches && e.target.closest('.scene-item')){ body.classList.remove('ph-scenes'); mark(); } });
+
+// anything that goes to a line shows the script
+MW.on('jump', () => { if(body.classList.contains('ph-scenes')){ body.classList.remove('ph-scenes'); mark(); } });
+
+/* notes: one sheet, for writing a note on a line and for reading the ones that are there */
+const sheet = el('div', 'ph-sheet'); sheet.hidden = true; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Note'); body.append(sheet);
+let noteLine = null, noteId = null, noteText = '';
+const put = (tag, cls, text) => { const e = document.createElement(tag); if(tag === 'button') e.type = 'button'; e.className = cls; if(text) e.textContent = text; return e; };
+const press = (text, run, cls = '') => { const b = put('button', cls, text); b.onclick = run; return b; };
+function shutNote(){ document.activeElement?.blur(); sheet.hidden = true; noteLine = noteId = null; }
+function quote(){ return put('div', 'ph-quote', MW.textOf(noteLine).trim() || 'Empty line'); }
+function writeNote(b, note){
+  noteLine = b; noteId = note?.id || null; noteText = MW.textOf(b);
+  const head = put('header', ''), box = put('textarea', ''); box.value = note?.text || ''; box.setAttribute('aria-label', 'Note'); box.rows = 3;
+  head.append(press('Cancel', shutNote), put('b', '', 'Note'), press('Save', () => saveNote(box.value.trim()), 'main'));
+  sheet.replaceChildren(head, quote(), box); sheet.hidden = false;
+  box.focus({preventScroll: true}); box.setSelectionRange(box.value.length, box.value.length);
+}
+function saveNote(text){
+  // in Write Together the line can be replaced while the note is being written
+  const b = noteLine?.isConnected ? noteLine : MW.blocks().find(x => MW.textOf(x) === noteText);
+  if(!text) return shutNote();
+  if(!b){ MW.toast('That line is no longer in the script'); return; }
+  const all = MW.room.notesOf(b), old = all.find(n => n.id === noteId);
+  MW.room.setNotes(b, old ? all.map(n => n === old ? {...n, text} : n) : [...all, {id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), text, ts: Date.now(), done: false}]);
+  shutNote();
+}
+function readNotes(b){
+  const all = MW.room.notesOf(b); if(!all.length) return shutNote();
+  noteLine = b; noteId = null;
+  const head = put('header', ''), change = to => { MW.room.setNotes(b, to); readNotes(b); };
+  head.append(put('b', '', all.length > 1 ? 'Notes' : 'Note'), press('Close', shutNote, 'main'));
+  sheet.replaceChildren(head, quote(), ...all.map(n => {
+    const one = put('section', n.done ? 'done' : ''), row = put('footer', '');
+    row.append(press('Delete', () => change(all.filter(x => x !== n))), press('Edit', () => writeNote(b, n)), press(n.done ? 'Reopen' : 'Resolve', () => change(all.map(x => x === n ? {...n, done: !n.done} : x)), 'main'));
+    one.append(put('p', '', n.text), put('small', '', MW.room.ago(n.ts)), row); return one;
+  }));
+  sheet.hidden = false;
+}
+MW.phoneNote = (b, fresh) => fresh ? writeNote(b) : readNotes(b);
+MW.on('load', shutNoteOnLoad);
+function shutNoteOnLoad(){ sheet.hidden = true; noteLine = noteId = null; }
+// reading: a tap outside puts it away. Writing: only Cancel does, so a stray tap never loses a note.
+const veil = el('div', 'ph-veil'); veil.onclick = () => { if(!sheet.querySelector('textarea')) shutNote(); }; sheet.before(veil);
 
 /* title page: a tap opens the form; scrolling past it does nothing */
 for(const type of ['pointerdown', 'mousedown']) addEventListener(type, e => {
@@ -146,10 +194,10 @@ function layout(){
   const on = small.matches;
   body.classList.toggle('phone', on);
   if(on){
-    $('.hud.top').append(done, more);
+    $('.hud.top').append(addNote, done, more);
     body.style.setProperty('--ph-zoom', (document.documentElement.clientWidth / 816).toFixed(4));
     if(body.classList.contains('writing-pages')) $('.writing-view [data-pages=false]').click();
-  } else body.classList.remove('ph-edit', 'ph-scenes');
+  } else { body.classList.remove('ph-edit', 'ph-scenes'); sheet.hidden = true; }
   mark(); fitTitles();
 }
 small.addEventListener('change', layout); addEventListener('resize', layout); layout();

@@ -784,13 +784,15 @@ function moveScene(src, before){
   refreshNow(); commit(); scheduleSave();
 }
 // On a phone, opening a script or going to a scene is for reading: mark the line, but leave the keyboard down until a tap.
-const reading = () => document.body.classList.contains('phone') && !document.body.classList.contains('ph-edit');
+// Asks the screen, not the phone class: the first script opens before that class is set.
+const reading = () => !NATIVE && matchMedia('(max-width:600px)').matches && !document.body.classList.contains('ph-edit');
 function rest(b){ ed.blur(); getSelection().removeAllRanges(); updateActive(b); }
 function jumpTo(b){
   if(reading()) rest(b); else { ed.focus(); setCaret(b, 0); }
   const m = $('#main'); const r = b.getBoundingClientRect(), mr = m.getBoundingClientRect();
   m.scrollTop += r.top - mr.top - mr.height * 0.3;
   if(!reading()) updateActive();
+  emit('jump', b);
 }
 function keepInView(b){
   const m = $('#main'); const r = b.getBoundingClientRect(), mr = m.getBoundingClientRect();

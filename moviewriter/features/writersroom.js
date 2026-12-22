@@ -322,6 +322,7 @@ function blockLabel(b){
 }
 function openNotePop(b, focusNew = true){
   if(!b) return;
+  if(document.body.classList.contains('phone') && MW.phoneNote){ MW.phoneNote(b, focusNew); return; }
   popBlock = b; const c = MW.caret(); popCaret = c && c.b === b ? c.off : null;
   const ns = notesOf(b);
   const snippet = MW.textOf(b).trim() || '(empty ' + MW.LABEL[b.dataset.t].toLowerCase() + ')';
@@ -413,7 +414,7 @@ function renderNotesPanel(){
   }
   filled.forEach(g => {
     const gh = h('div', 'room-np-scene');
-    gh.innerHTML = g.scene ? `<span class="n">${escH(g.scene.dataset.n || '')}</span><span class="h">${escH(MW.textOf(g.scene) || '(untitled scene)')}</span>` : '<span class="h">Before first scene</span>';
+    gh.innerHTML = g.scene ? `<span class="n">${escH(g.scene.dataset.n || '')}</span><span class="h">${escH(document.body.classList.contains('phone') && [...document.querySelectorAll('#scenesPanel .scene-item')].find(x => x._block === g.scene)?.querySelector('.h')?.textContent || MW.textOf(g.scene) || '(untitled scene)')}</span>` : '<span class="h">Before first scene</span>';
     notesPanel.appendChild(gh);
     g.items.forEach(({b, n}) => {
       const it = h('div', 'room-np-item' + (n.done ? ' done' : ''));
@@ -815,5 +816,5 @@ cmd('Writers’ room', 'Show notes', () => { const t = document.querySelector('.
 cmd('Writers’ room', 'Save draft snapshot', openSnap, '⌘⇧S');
 cmd('Writers’ room', 'Drafts: compare & restore', openDrafts);
 
-MW.room = {openFind, closeFind, openDrafts, openSnap, takeSnapshot, restoreSnapshot, diffScripts, noteForCurrent, openNotePop, renderMarks, goals:() => G};
+MW.room = {openFind, closeFind, openDrafts, openSnap, takeSnapshot, restoreSnapshot, diffScripts, noteForCurrent, openNotePop, notesOf, setNotes, pulseMark, ago, renderMarks, goals:() => G};
 })();

@@ -49,7 +49,7 @@
       <ul>
         <li>${k('⌘F')} finds text. ${k('⌥⌘F')} finds and replaces.</li>
         <li>${k('⌘K')} opens Search. Type to find any command or scene by name. Try “title page” or a location.</li>
-        <li>${k('⌘⇧M')} adds a note to the current line. Choose ${menu('Show notes')} to see them all.</li>
+        <li>${k('⌘⇧M')} adds a note to the current line. On a phone, tap a line, then tap Note at the top. Tap the page beside a line to read its note. Choose ${menu('Show notes')} to see them all.</li>
         <li>${k('⌘⇧S')} saves a draft snapshot. ${menu('Drafts: compare & restore')} shows what changed and lets you go back.</li>
         <li>${menu('Scene takes…')} keeps other versions of a scene. Try a take, then choose Use in script for the one you want.</li>
       </ul>
