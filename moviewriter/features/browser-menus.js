@@ -49,9 +49,9 @@
   };
   // Movie Maker shows only the menus that apply there
   const maker = {
-    File: () => [act('Open…  ⌘O','import'),act('Scripts…','library'),['Save  ⌘S',()=>mw.saveWithSnapshot()],['Breakdown PDF…  ⌘P',()=>mw.maker.makePdf()],['Save Movie Writer Project…',()=>mw.saveProject(true)],act('Back Up All Scripts…','backupAll')],
+    File: () => [act('Open…  ⌘O','import'),act('Scripts…','library'),['Save  ⌘S',()=>mw.saveWithSnapshot()],[(mw.maker.side==='schedule'?'Schedule':'Breakdown')+' PDF…  ⌘P',()=>mw.maker.makePdf()],['Save Movie Writer Project…',()=>mw.saveProject(true)],act('Back Up All Scripts…','backupAll')],
     Edit: () => [['Undo',()=>mw.doUndo()],['Redo',()=>mw.doRedo()]],
-    View: () => [['Movie Writer',()=>mw.maker.leave()],['Workspace Settings…',()=>mw.workspaceSettings.open()],act('Search Commands…','palette')],
+    View: () => [['Movie Writer',()=>mw.maker.leave()],['Breakdown',()=>mw.maker.show('breakdown'),mw.maker.side==='breakdown'],['Schedule',()=>mw.maker.show('schedule'),mw.maker.side==='schedule'],['Workspace Settings…',()=>mw.workspaceSettings.open()],act('Search Commands…','palette')],
     Help: menus.Help
   };
   const writerView = menus.View;

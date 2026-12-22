@@ -133,6 +133,8 @@
         <li>Words you tag in the script with ${k('⌥T')} appear on their set. Click ${k('+')} to add something the script doesn't mention.</li>
         <li>Click an item to check it off. Click a scene to open it in the script.</li>
         <li>PDF, or ${k('⌘P')}, saves a printable breakdown: all sets, a page for each set, and the props list.</li>
+        <li>Schedule is the stripboard. Drag scenes from the Boneyard onto a day, and between days. Click a date to change it; later days follow, skipping weekends.</li>
+        <li>Shift-click or ${k('⌘')}-click strips to move several at once. ${k('⌘Z')} undoes. Double-click a strip to open its scene.</li>
       </ul>`,
       actions: [['Open Movie Maker', () => mw.maker?.enter()]]},
 

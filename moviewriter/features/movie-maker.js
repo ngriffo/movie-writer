@@ -1,7 +1,9 @@
 /* Movie Maker — the production side of the same script.
    The logo switches sides. Breakdown lists every set, scene, prop and cast member from the
    script's headings, cues and ⌥T tags. Items added here with + and the check marks are kept
-   on the scene heading itself, so they follow a renamed set, undo, and save with the script. */
+   on the scene heading itself, so they follow a renamed set, undo, and save with the script.
+   Schedule is the stripboard: each heading carries shoot {d: day, o: order, date}, date on a
+   day's first strip only, so strips travel with their scenes, undo and Write Together. */
 (() => {
   const MW = window.MW;
   if (!MW || MW.NATIVE || !MW.production) return;
@@ -130,7 +132,7 @@
   /* ================= the Movie Maker screen ================= */
   const tabs = document.createElement('div');
   tabs.className = 'document-tabs mk-tabs'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Movie Maker'); tabs.hidden = true;
-  tabs.innerHTML = '<button type="button" role="tab" aria-selected="true" aria-controls="movie-maker">Breakdown</button>';
+  tabs.innerHTML = '<button type="button" role="tab" data-side="breakdown" aria-selected="true" aria-controls="movie-maker">Breakdown</button><button type="button" role="tab" data-side="schedule" aria-selected="false" aria-controls="movie-maker" tabindex="-1">Schedule</button>';
   $('.document-tabs').after(tabs);
   const pdf = document.createElement('button');
   pdf.type = 'button'; pdf.id = 'mk-pdf'; pdf.textContent = 'PDF'; pdf.title = 'Breakdown PDF  ⌘P'; pdf.hidden = true;
@@ -139,11 +141,11 @@
   root.id = 'movie-maker'; root.hidden = true; root.setAttribute('aria-label', 'Breakdown');
   root.innerHTML = '<div class="mk-side"><div class="mk-lists" role="tablist" aria-label="Breakdown lists">' +
     [['sets','Sets'],['scenes','Scenes'],['props','Props'],['cast','Cast']].map(([k, n]) => '<button type="button" role="tab" data-list="' + k + '">' + n + '</button>').join('') +
-    '</div><div class="mk-rows"></div><div class="mk-count"></div></div><div class="mk-view"><article class="mk-sheet"></article></div>';
+    '</div><div class="mk-lists mk-sched" role="tablist" aria-label="Schedule lists" hidden><button type="button" role="tab" data-sched="days">Days</button><button type="button" role="tab" data-sched="bone">Boneyard</button></div><div class="mk-rows"></div><div class="mk-count"></div></div><div class="mk-view"><article class="mk-sheet"></article></div>';
   document.body.append(root);
   const rows = root.querySelector('.mk-rows'), view = root.querySelector('.mk-view'), sheet = root.querySelector('.mk-sheet'), count = root.querySelector('.mk-count');
   const listTabs = [...root.querySelectorAll('[data-list]')];
-  let on = false, list = 'sets', chosen = {}, D = null, ctx = null, adding = null, late = false;
+  let on = false, side = 'breakdown', list = 'sets', chosen = {}, D = null, ctx = null, adding = null, late = false;
 
   const row = (key, n, name, sub, len) => '<button type="button" class="mk-row" data-key="' + esc(key) + '"><u>' + esc(n) + '</u><b title="' + esc(name) + '">' + esc(name) + '</b><i>' + esc(sub) + '</i><em>' + esc(len) + '</em></button>';
   const two = n => /^\d$/.test(n) ? '0' + n : String(n);
@@ -182,6 +184,7 @@
   const EMPTY = {sets:'No sets yet', scenes:'No scenes yet', props:'No props yet', cast:'No cast yet'};
   function render(){
     if (!on) return;
+    if (side === 'schedule') return renderBoard();
     const field = sheet.querySelector('input');
     if (field && adding && document.activeElement === field && field.value){ late = true; return; } // finish typing first
     late = false; D = read(); ctx = null;
@@ -197,20 +200,22 @@
     const input = sheet.querySelector('input'); if (input) input.focus({preventScroll:true});
     pdf.disabled = !D.sets.length;
   }
-  function choose(key){ chosen[list] = key; adding = null; render(); view.scrollTop = 0; rows.querySelector('.on')?.scrollIntoView({block:'nearest'}); }
+  function choose(key){ if (side === 'schedule') return; chosen[list] = key; adding = null; render(); view.scrollTop = 0; rows.querySelector('.on')?.scrollIntoView({block:'nearest'}); }
   function toScript(idx){ const s = D.scenes.find(x => x.idx === idx); if (!s) return; leave(); MW.jumpTo(s.b); }
   listTabs.forEach((b, i) => {
     b.onclick = () => { list = b.dataset.list; adding = null; rows.scrollTop = 0; render(); view.scrollTop = 0; rows.querySelector('.on')?.scrollIntoView({block:'nearest'}); };
     b.onkeydown = e => { const d = {ArrowRight:1, ArrowLeft:-1}[e.key]; if (!d) return; e.preventDefault(); const n = listTabs[(i + d + listTabs.length) % listTabs.length]; n.click(); n.focus(); };
   });
-  rows.onclick = e => { const b = e.target.closest('.mk-row'); if (b){ choose(b.dataset.key); rows.querySelector('.on')?.focus({preventScroll:true}); } };
+  rows.onclick = e => { if (side === 'schedule') return pickRow(e); const b = e.target.closest('.mk-row'); if (b){ choose(b.dataset.key); rows.querySelector('.on')?.focus({preventScroll:true}); } };
   rows.onkeydown = e => {
+    if (side === 'schedule') return;
     const d = {ArrowDown:1, ArrowUp:-1}[e.key]; if (!d) return; e.preventDefault();
     const cur = rows.querySelector('.on'), n = cur && (d > 0 ? cur.nextElementSibling : cur.previousElementSibling); if (!n) return;
     choose(n.dataset.key); rows.querySelector('.on').focus({preventScroll:true});
   };
   sheet.addEventListener('mousedown', e => { if (sheet.querySelector('input') && e.target.closest('button')) e.preventDefault(); });
   sheet.onclick = e => {
+    if (side === 'schedule') return clickBoard(e);
     const t = e.target, cat = t.closest('[data-cat]')?.dataset.cat, key = t.closest('[data-key]')?.dataset.key;
     const tr = t.closest('tr[data-scene]'); if (tr) return toScript(+tr.dataset.scene);
     if (t.closest('[data-add],[data-more]')){ keep(); adding = t.dataset.more || cat; render(); return; }
@@ -228,6 +233,208 @@
   });
   sheet.addEventListener('focusout', e => { if (e.target.tagName === 'INPUT' && adding) setTimeout(() => { const f = sheet.querySelector('input'); if (!f || !adding || document.activeElement === f || !document.hasFocus()) return; keep(); render(); }); });
 
+  /* ================= schedule: the stripboard ================= */
+  const schedTabs = [...root.querySelectorAll('[data-sched]')], sideTabs = [...tabs.children];
+  const picked = new Set(); // scene numbers (idx) selected on the board
+  let sched = null, anchor = null, drag = null, B = null;
+  const TIME = {D:'Day', N:'Night', DAWN:'Dawn', DUSK:'Dusk'};
+  const tone = s => s.dn === 'DAWN' || s.dn === 'DUSK' ? 'dusk' : s.dn === 'N' ? (s.ie === 'INT' ? 'intn' : 'extn') : s.ie === 'INT' || !s.ie ? 'intd' : 'extd';
+  const local = () => { const ex = MW.state.extra || (MW.state.extra = {}), p = ex.production || (ex.production = {}); return p.shootDays && typeof p.shootDays === 'object' ? p.shootDays : (p.shootDays = {}); };
+  const spot = s => { const v = MW.getMeta(s.b).shoot; return v && Number.isFinite(v.d) ? v : null; };
+  const isDate = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && !isNaN(new Date(v + 'T12:00'));
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const nextWorkday = v => { const d = new Date(v + 'T12:00'); do d.setDate(d.getDate() + 1); while (d.getDay() % 6 === 0); return iso(d); };
+  const say = v => new Date(v + 'T12:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'}) + (Math.abs(new Date(v + 'T12:00') - Date.now()) < 300 * 864e5 ? '' : ', ' + v.slice(0, 4));
+  function plan(D){
+    const days = new Map(), bone = [];
+    Object.keys(local()).forEach(k => { const id = +k; if (Number.isFinite(id)) days.set(id, {id, scenes:[], own:''}); });
+    D.scenes.forEach(s => { const v = spot(s); if (!v){ bone.push(s); return; } (days.get(v.d) || days.set(v.d, {id:v.d, scenes:[], own:''}).get(v.d)).scenes.push(s); });
+    const list = [...days.values()].sort((a, b) => a.id - b.id); if (!list.length) list.push({id:1, scenes:[], own:''});
+    let prev = '';
+    list.forEach(d => {
+      d.scenes.sort((a, b) => (spot(a).o || 0) - (spot(b).o || 0) || a.idx - b.idx);
+      const own = d.scenes.length ? d.scenes.map(s => spot(s).date).find(isDate) : local()[d.id];
+      d.own = isDate(own) ? own : ''; d.date = d.own || (prev ? nextWorkday(prev) : ''); prev = d.date;
+    });
+    return {days:list, bone};
+  }
+  // write a day's order (and its own date, on the first strip) back to the headings
+  function store(day){
+    if (day.scenes.length) delete local()[day.id]; else local()[day.id] = day.own || ''; // only empty days need remembering
+    day.scenes.forEach((s, i) => {
+      const v = {d:day.id, o:i}; if (!i && day.own) v.date = day.own;
+      if (JSON.stringify(MW.getMeta(s.b).shoot) !== JSON.stringify(v)) MW.setMeta(s.b, {shoot:v});
+    });
+  }
+  const fresh = days => Math.floor(Math.max(0, ...days.map(d => d.id))) + 1;
+  // to: {day:id | 'new' | 'bone', at: place among that day's other strips}
+  function moveStrips(moving, to){
+    const set = new Set(moving), P = plan(D);
+    if (to.day === 'bone' && moving.every(s => !spot(s))) return;
+    change(() => {
+      P.days.forEach(d => { d.scenes = d.scenes.filter(s => !set.has(s)); });
+      let target = null;
+      if (to.day === 'bone') moving.forEach(s => MW.setMeta(s.b, {shoot:null}));
+      else {
+        target = to.day === 'new' ? {id:fresh(P.days), scenes:[], own:''} : P.days.find(d => d.id === to.day);
+        if (to.day === 'new') P.days.push(target);
+        target.scenes.splice(Math.min(to.at ?? 1e9, target.scenes.length), 0, ...moving);
+      }
+      P.days.forEach(store);
+    });
+  }
+  function dropDay(id){
+    const d = B.days.find(x => x.id === id); if (!d) return;
+    change(() => { delete local()[id]; d.scenes.forEach(s => MW.setMeta(s.b, {shoot:null})); B.days.filter(x => x !== d).forEach(store); });
+    MW.scheduleSave();
+  }
+  function setDate(id, v){ const d = B.days.find(x => x.id === id); if (!d) return; change(() => { d.own = isDate(v) ? v : ''; B.days.forEach(store); }); MW.scheduleSave(); }
+  const strip = (s, cls = '') => '<div class="mk-strip ' + tone(s) + (picked.has(s.idx) ? ' picked' : '') + cls + '" data-strip="' + s.idx + '" tabindex="0" role="button" aria-pressed="' + picked.has(s.idx) + '" aria-label="Scene ' + esc(s.label) + ', ' + esc(s.home.name) + '"><b>' + esc(s.label) + '</b><span>' + s.ie + '</span><b>' + esc(s.home.name) + '</b><span>' + (TIME[s.dn] || '') + '</span><span>' + esc(s.people.map(title).join(', ')) + '</span><span class="r">' + f8(s.e8) + '</span></div>';
+  function boardHtml(){
+    const out = drag ? new Set(drag.scenes) : null, gap = drag ? '<div class="mk-gap" style="height:' + drag.height + 'px"></div>' : '';
+    return B.days.map((d, i) => {
+      const L = out ? d.scenes.filter(s => !out.has(s)) : d.scenes, here = drag?.to && drag.to.day === d.id, cells = L.map(s => strip(s)), all = here ? [...L, ...drag.scenes] : L;
+      if (here) cells.splice(Math.min(drag.to.at, cells.length), 0, gap);
+      return '<section class="mk-day" data-day="' + d.id + '"><header><h2>Day ' + (i + 1) + '</h2><label class="mk-date' + (d.date ? '' : ' none') + '"><span>' + (d.date ? esc(say(d.date)) : 'Set date') + '</span><input type="date" value="' + d.date + '" aria-label="Date of day ' + (i + 1) + '"></label>' +
+        (B.days.length > 1 || d.scenes.length ? '<button type="button" class="mk-x" data-drop aria-label="Remove day ' + (i + 1) + '" title="Remove day">×</button>' : '') +
+        '<i></i><span>' + plural(all.length, 'scene') + '</span><b>' + f8(sum(all)) + '</b></header>' + (cells.join('') || '<div class="mk-gap empty"></div>') + '</section>';
+    }).join('') + '<button type="button" class="mk-newday' + (drag?.to?.day === 'new' ? ' over' : '') + '" data-newday>+ Day ' + (B.days.length + 1) + '</button>';
+  }
+  function renderBoard(){
+    if (drag) return;
+    D = read(); B = plan(D); ctx = null; pdf.disabled = !D.scenes.length;
+    [...picked].forEach(i => { if (!D.scenes.some(s => s.idx === i)) picked.delete(i); });
+    if (!sched) sched = B.days.some(d => d.scenes.length) ? 'days' : 'bone';
+    const held = document.activeElement?.closest?.('[data-strip]')?.dataset.strip, top = view.scrollTop, rtop = rows.scrollTop;
+    paint();
+    view.scrollTop = top; rows.scrollTop = rtop;
+    if (held !== undefined) root.querySelector('[data-strip="' + held + '"]')?.focus({preventScroll:true});
+  }
+  function paint(){
+    const out = drag ? new Set(drag.scenes) : new Set();
+    schedTabs.forEach(b => { const s = b.dataset.sched === sched; b.setAttribute('aria-selected', String(s)); b.tabIndex = s ? 0 : -1; b.classList.toggle('over', drag?.to?.day === 'bone'  && b.dataset.sched === 'bone'); });
+    const bone = B.bone.filter(s => !out.has(s)), nBone = bone.length + (drag?.to?.day === 'bone' ? drag.scenes.length : 0);
+    schedTabs[1].textContent = 'Boneyard' + (nBone ? ' ' + nBone : '');
+    if (sched === 'days') rows.innerHTML = B.days.map((d, i) => {
+      const here = drag?.to?.day === d.id, L = [...d.scenes.filter(s => !out.has(s)), ...(here ? drag.scenes : [])];
+      return '<button type="button" class="mk-row' + (here ? ' on' : '') + '" data-go="' + d.id + '"><u>' + two(i + 1) + '</u><b>' + (d.date ? esc(say(d.date)) : 'Day ' + (i + 1)) + '</b><i>' + plural(L.length, 'scene') + '</i><em>' + f8(sum(L)) + '</em></button>';
+    }).join('');
+    else rows.innerHTML = bone.map(s => '<div class="mk-row mk-bone ' + tone(s) + (picked.has(s.idx) ? ' picked' : '') + '" data-strip="' + s.idx + '" tabindex="0" role="button" aria-pressed="' + picked.has(s.idx) + '"><u>' + esc(two(s.label)) + '</u><b title="' + esc(s.home.name) + '">' + esc(s.home.name) + '</b><i>' + [s.ie, TIME[s.dn]].filter(Boolean).join('  ·  ') + '</i><em>' + f8(s.e8) + '</em></div>').join('');
+    const total = D.scenes.length, done = D.scenes.filter(s => !B.bone.includes(s));
+    count.textContent = plural(B.days.length, 'day') + '   ·   ' + (done.length === total ? total + ' sc   ·   ' + (MW.pages || 1) + ' pp' : done.length + ' of ' + total + ' sc   ·   ' + f8(sum(done)) + ' pp');
+    sheet.innerHTML = total ? boardHtml() : '<h1>No scenes yet</h1>';
+  }
+  function show(which){
+    if (!on || side === which) return;
+    keep(); side = which; picked.clear(); anchor = null; sched = null;
+    sideTabs.forEach(b => { const s = b.dataset.side === which; b.setAttribute('aria-selected', String(s)); b.tabIndex = s ? 0 : -1; });
+    const board = which === 'schedule';
+    root.querySelector('.mk-lists:not(.mk-sched)').hidden = board; root.querySelector('.mk-sched').hidden = !board;
+    root.classList.toggle('board', board); root.setAttribute('aria-label', board ? 'Schedule' : 'Breakdown');
+    pdf.title = (board ? 'Schedule' : 'Breakdown') + ' PDF  ⌘P';
+    rows.scrollTop = 0; render(); view.scrollTop = 0;
+  }
+  const arrows = (L, i, e) => { const d = {ArrowRight:1, ArrowLeft:-1}[e.key]; if (!d) return; e.preventDefault(); const n = L[(i + d + L.length) % L.length]; n.click(); n.focus(); };
+  sideTabs.forEach((b, i) => { b.onclick = () => show(b.dataset.side); b.onkeydown = e => arrows(sideTabs, i, e); });
+  schedTabs.forEach((b, i) => { b.onclick = () => { sched = b.dataset.sched; rows.scrollTop = 0; paint(); }; b.onkeydown = e => arrows(schedTabs, i, e); });
+  const visible = () => [...(sched === 'bone' ? B.bone : []), ...B.days.flatMap(d => d.scenes)];
+  function select(idx, e){
+    if (e.shiftKey && anchor !== null){
+      const V = visible(), a = V.findIndex(s => s.idx === anchor), b = V.findIndex(s => s.idx === idx);
+      if (a >= 0 && b >= 0){ if (!e.metaKey && !e.ctrlKey) picked.clear(); V.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(s => picked.add(s.idx)); }
+    } else if (e.metaKey || e.ctrlKey){ picked.has(idx) ? picked.delete(idx) : picked.add(idx); anchor = idx; }
+    else { const only = picked.size === 1 && picked.has(idx); picked.clear(); if (!only) picked.add(idx); anchor = idx; }
+    const top = view.scrollTop, rtop = rows.scrollTop; paint(); view.scrollTop = top; rows.scrollTop = rtop;
+    root.querySelector('[data-strip="' + idx + '"]')?.focus({preventScroll:true});
+  }
+  let ate = false; // the click that ends a drag is not a click
+  function pickRow(e){
+    if (ate) return; const st = e.target.closest('[data-strip]'); if (st) return select(+st.dataset.strip, e);
+    const go = e.target.closest('[data-go]'); if (go) sheet.querySelector('[data-day="' + go.dataset.go + '"]')?.scrollIntoView({block:'start', behavior:matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
+  }
+  function clickBoard(e){
+    if (ate) return; const t = e.target, st = t.closest('[data-strip]'), day = +t.closest('[data-day]')?.dataset.day;
+    if (st) return select(+st.dataset.strip, e);
+    if (t.closest('[data-drop]')) return dropDay(day);
+    if (t.closest('[data-newday]')){
+      change(() => { B.days.forEach(store); local()[fresh(B.days)] = ''; }); MW.scheduleSave(); view.scrollTop = view.scrollHeight; return;
+    }
+    if (t.closest('.mk-date')){ try { t.closest('.mk-date').querySelector('input').showPicker(); } catch {} return; }
+    if (picked.size){ picked.clear(); const top = view.scrollTop; paint(); view.scrollTop = top; }
+  }
+  sheet.addEventListener('change', e => { if (e.target.type === 'date') setDate(+e.target.closest('[data-day]').dataset.day, e.target.value); });
+  root.addEventListener('dblclick', e => { const st = side === 'schedule' && e.target.closest('[data-strip]'); if (st) toScript(+st.dataset.strip); });
+  root.addEventListener('keydown', e => {
+    const st = side === 'schedule' && e.target.closest?.('[data-strip]'); if (!st || drag) return;
+    const idx = +st.dataset.strip, s = D.scenes.find(x => x.idx === idx), v = spot(s);
+    if (e.key === 'Enter'){ e.preventDefault(); toScript(idx); }
+    else if (e.key === ' '){ e.preventDefault(); select(idx, {metaKey:true}); }
+    else if (e.key === 'Delete' || e.key === 'Backspace'){ e.preventDefault(); if (v){ const L = picked.has(idx) ? visible().filter(x => picked.has(x.idx)) : [s]; picked.clear(); moveStrips(L, {day:'bone'}); } }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+      e.preventDefault(); const up = e.key === 'ArrowUp';
+      if (!e.altKey){ const all = [...st.parentElement.closest('.mk-rows,.mk-sheet').querySelectorAll('[data-strip]')]; all[all.indexOf(st) + (up ? -1 : 1)]?.focus(); return; }
+      if (!v) return moveStrips([s], {day:B.days[0].id});
+      const i = B.days.findIndex(d => d.id === v.d), at = B.days[i].scenes.indexOf(s), to = up ? (at ? {day:v.d, at:at - 1} : B.days[i - 1] && {day:B.days[i - 1].id}) : at < B.days[i].scenes.length - 1 ? {day:v.d, at:at + 1} : B.days[i + 1] && {day:B.days[i + 1].id, at:0};
+      if (to) moveStrips([s], to);
+    }
+  });
+  /* ---------- dragging ---------- */
+  let press = null;
+  root.addEventListener('pointerdown', e => {
+    ate = false; if (side !== 'schedule' || e.button || !e.isPrimary) return;
+    const st = e.target.closest('[data-strip]'); if (!st) return;
+    press = {x:e.clientX, y:e.clientY, el:st, idx:+st.dataset.strip, id:e.pointerId};
+  });
+  function lift(e){
+    const s = D.scenes.find(x => x.idx === press.idx), many = picked.has(press.idx) && picked.size > 1;
+    const L = many ? visible().filter(x => picked.has(x.idx)) : [s]; // boneyard strips stay picked even when the Days list is showing
+    if (!L.includes(s)) L.push(s);
+    const box = press.el.getBoundingClientRect(), sample = sheet.querySelector('.mk-day').getBoundingClientRect();
+    const ghost = document.createElement('div'); ghost.className = 'mk-ghost'; ghost.style.width = sample.width + 'px';
+    ghost.innerHTML = strip(s, ' lift') + (L.length > 1 ? '<em>' + L.length + '</em>' : ''); document.body.append(ghost);
+    ghost.querySelector('[data-strip]').removeAttribute('data-strip');
+    const share = Math.min(.5, (press.x - box.left) / box.width);
+    drag = {scenes:L, to:null, ghost, dx:share * sample.width, dy:17, height:Math.min(L.length, 4) * 37 - 3, x:e.clientX, y:e.clientY};
+    document.body.classList.add('mk-dragging'); try { root.setPointerCapture(press.id); } catch {}
+    paint(); aim(); drag.raf = requestAnimationFrame(creep);
+  }
+  function aim(){
+    const {x, y, ghost, dx, dy} = drag; ghost.style.transform = 'translate(' + (x - dx) + 'px,' + (y - dy) + 'px) rotate(-.6deg)';
+    let to = null; const inside = (el, pad = 0) => { const r = el.getBoundingClientRect(); return x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad; };
+    if (inside(root.querySelector('.mk-side'))){
+      const go = [...rows.querySelectorAll('[data-go]')].find(b => inside(b));
+      if (go) to = {day:+go.dataset.go, at:1e9}; else if (sched === 'bone' || inside(schedTabs[1], 6)) to = {day:'bone'};
+    } else if (inside(view)){
+      const nd = sheet.querySelector('[data-newday]').getBoundingClientRect();
+      if (y >= nd.top) to = {day:'new', at:0};
+      else {
+        const days = [...sheet.querySelectorAll('.mk-day')], el = days.filter(d => d.getBoundingClientRect().top <= y).pop() || days[0];
+        to = {day:+el.dataset.day, at:[...el.querySelectorAll('.mk-strip')].filter(q => { const r = q.getBoundingClientRect(); return r.top + r.height / 2 < y; }).length};
+      }
+    }
+    if (JSON.stringify(to) === JSON.stringify(drag.to)) return;
+    drag.to = to; const top = view.scrollTop, rtop = rows.scrollTop; paint(); view.scrollTop = top; rows.scrollTop = rtop;
+  }
+  function creep(){ // scroll while holding a strip near the top or bottom
+    if (!drag) return; const r = view.getBoundingClientRect(), edge = 60, {x, y} = drag;
+    if (x > r.left){ const by = y < r.top + edge ? y - r.top - edge : y > r.bottom - edge ? y - r.bottom + edge : 0; if (by){ const was = view.scrollTop; view.scrollTop += Math.max(-14, Math.min(14, by / 4)); if (view.scrollTop !== was) aim(); } }
+    drag.raf = requestAnimationFrame(creep);
+  }
+  function drop(commit){
+    press = null; if (!drag) return; const g = drag; drag = null; cancelAnimationFrame(g.raf); g.ghost.remove(); document.body.classList.remove('mk-dragging');
+    if (commit && g.to){ picked.clear(); moveStrips(g.scenes, g.to); }
+    if (on) render();
+  }
+  addEventListener('pointermove', e => {
+    if (!press || e.pointerId !== press.id) return;
+    if (!drag){ if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < 5) return; lift(e); }
+    drag.x = e.clientX; drag.y = e.clientY; aim();
+  });
+  addEventListener('pointerup', e => { if (press && e.pointerId === press.id){ ate = !!drag; drop(true); if (ate) setTimeout(() => { ate = false; }); } });
+  addEventListener('pointercancel', () => drop(false));
+  addEventListener('blur', () => drop(false));
+  addEventListener('keydown', e => { if (drag && e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); drop(false); } }, true);
+
   /* ================= changing sides ================= */
   function enter(){
     if (on) return;
@@ -243,15 +450,15 @@
   }
   function leave(){
     if (!on) return;
-    keep(); on = false; adding = null;
+    drop(false); keep(); on = false; adding = null;
     document.body.classList.remove('maker'); logo.setAttribute('aria-label', 'Movie Writer, switch side');
     root.hidden = tabs.hidden = pdf.hidden = true;
     main.inert = document.body.matches('.board-open,.ins-dash-on');
   }
   MW.on('document-view', v => { if (v !== 'script') leave(); });
   MW.on('palette', it => { if (on && (it.kind === 'scene' || !/^(file|movie maker)$/i.test(it.c.group) || /title page/i.test(it.c.label))) leave(); });
-  MW.on('load', () => { chosen = {}; adding = null; const f = sheet.querySelector('input'); if (f) f.value = ''; if (on) setTimeout(render); });
-  MW.on('refresh', () => { if (on && !busy) queueMicrotask(render); });
+  MW.on('load', () => { chosen = {}; adding = null; picked.clear(); sched = null; drop(false); const f = sheet.querySelector('input'); if (f) f.value = ''; if (on) setTimeout(render); });
+  MW.on('refresh', () => { if (on && !busy && !drag) queueMicrotask(render); });
   small.addEventListener('change', () => { if (small.matches) leave(); });
   addEventListener('keydown', e => {
     if (!on) return;
@@ -262,7 +469,9 @@
   }, true);
   MW.addCommand('Movie Maker', enter, '', 'Movie Maker');
   MW.addCommand('Movie Writer', leave, '', 'Movie Maker');
-  MW.addCommand('Breakdown PDF', () => makePdf(), '', 'Movie Maker');
+  MW.addCommand('Breakdown PDF', () => makePdf('breakdown'), '', 'Movie Maker');
+  MW.addCommand('Schedule PDF', () => makePdf('schedule'), '', 'Movie Maker');
+  MW.addCommand('Schedule', () => { enter(); show('schedule'); }, '', 'Movie Maker');
 
   /* ================= printable breakdown ================= */
   let fonts = null;
@@ -284,8 +493,9 @@
     });
     out.push(line); return out;
   }
-  function layout(D, name){
-    const pages = []; let raw = '', y = 0;
+  const INK = {intd:'1 1 1', extd:'0.957 0.804 0.333', intn:'0.663 0.776 0.902', extn:'0.612 0.78 0.604', dusk:'0.945 0.671 0.545'};
+  function layout(D, name, kind){
+    const pages = [], dept = kind === 'schedule' ? 'Shooting Schedule' : 'Art Department'; let raw = '', y = 0;
     const n2 = v => (v * PX).toFixed(2), ny = v => (792 - v * PX).toFixed(2);
     const text = (x, yy, s, size = 11, face = 'F20', o = {}) => {
       s = String(s); const tr = o.track || 0, w = s.length * (size * EM + tr);
@@ -295,7 +505,7 @@
     const box = (x, yy, done) => { const a = x + .5, b = yy + .5; raw += '0.07 G 0.75 w ' + n2(a) + ' ' + ny(b + 9) + ' ' + n2(9) + ' ' + n2(9) + ' re S\n'; if (done) raw += n2(a + 2) + ' ' + ny(b + 2) + ' m ' + n2(a + 7) + ' ' + ny(b + 7) + ' l ' + n2(a + 7) + ' ' + ny(b + 2) + ' m ' + n2(a + 2) + ' ' + ny(b + 7) + ' l S\n'; };
     const start = (h, sumup) => {
       raw = '0.07 g\n';
-      text(L0, 69, name.length > 70 ? name.slice(0, 69) + '…' : name, 10, 'F21'); text(R0, 69, 'Art Department', 10, 'F20', {right:1}); rule(L0, R0, 81, 1);
+      text(L0, 69, name.length > 70 ? name.slice(0, 69) + '…' : name, 10, 'F21'); text(R0, 69, dept, 10, 'F20', {right:1}); rule(L0, R0, 81, 1);
       y = 101; wrap(h, 36).forEach(l => { y += 36; text(L0, y, l, 34, 'F22', {track:-1.53}); });
       y += 28; let x = L0;
       sumup.forEach(([b, t]) => { x += text(x, y, b, 12, 'F21'); if (t) x += text(x, y, ' ' + t, 12); x += 22; });
@@ -315,6 +525,27 @@
         cells.forEach(c => c.lines.forEach((l, i) => l && text(c.x, base + i * 14, l, c.size || 11, c.face || 'F20', {right:c.right, grey:c.grey})));
         y += tall; rule(L0, R0, y);
       });
+    }
+    if (kind === 'schedule'){
+      const P = plan(D), set = P.days.flatMap(d => d.scenes), used = P.days.filter(d => d.scenes.length), facts = [word1(used.length, 'day'), word1(set.length, 'scene'), [f8(sum(set)), 'pages']];
+      const begin = () => { start('Schedule', facts); y -= 22; };
+      const head = (big, small, L) => { const w = text(L0, y + 14, big, 14, 'F22', {track:-.42}); if (small) text(L0 + w + 14, y + 14, small, 10); const n = f8(sum(L)); text(R0, y + 14, n, 10, 'F21', {right:1}); text(R0 - n.length * 6.06 - 12, y + 14, plural(L.length, 'scene'), 10, 'F20', {right:1}); y += 22; rule(L0, R0, y, 1); y += 2.5; };
+      const block = (big, small, L) => {
+        const tall = s => { const a = wrap(s.home.name, 38), b = wrap(s.people.map(title).join(', '), 40); return {s, a, b, h:18 + (Math.max(a.length, b.length) - 1) * 12}; }, R = L.map(tall);
+        if (y + 25 + R[0].h > END){ finish(); begin(); }
+        head(big, small, L);
+        R.forEach(({s, a, b, h}) => {
+          if (y + h > END){ finish(); begin(); head(big, 'continued', L); }
+          raw += INK[tone(s)] + ' rg 0.8 G 0.5 w ' + n2(L0) + ' ' + ny(y + h) + ' ' + n2(R0 - L0) + ' ' + n2(h) + ' re B\n0.07 g\n';
+          const at = y + 12.5; text(L0 + 7, at, s.label, 10, 'F21'); text(L0 + 36, at, s.ie, 10); a.forEach((l, i) => text(L0 + 66, at + i * 12, l, 10, 'F21')); text(L0 + 310, at, TIME[s.dn] || '', 10); b.forEach((l, i) => l && text(L0 + 354, at + i * 12, l, 10)); text(R0 - 7, at, f8(s.e8), 10, 'F20', {right:1});
+          y += h + 2;
+        });
+        y += 9;
+      };
+      begin();
+      used.forEach(d => block('Day ' + (P.days.indexOf(d) + 1), d.date ? say(d.date) : '', d.scenes));
+      if (P.bone.length) block('Boneyard', '', P.bone);
+      finish(); return pages;
     }
     const nums = L => L.map(s => s.label).join(', ');
     // 1. every set
@@ -371,20 +602,21 @@
     }
     return pages;
   }
-  async function makePdf(){
-    keep(); const data = read();
-    if (!data.sets.length){ MW.toast('No sets yet'); return; }
+  async function makePdf(kind = side){
+    keep(); const data = read(), what = kind === 'schedule' ? 'Schedule' : 'Breakdown';
+    if (!data.scenes.length){ MW.toast('No scenes yet'); return; }
+    if (kind === 'schedule' && plan(data).bone.length === data.scenes.length){ MW.toast('No scenes scheduled yet'); return; }
     try {
       MW.toast('Making PDF…', 4000);
-      const faces = await loadFonts(), name = MW.state.name || 'Untitled', pages = layout(data, name);
-      const bytes = MW.pdfExport.writePdf(pages, name + ' Breakdown', faces);
+      const faces = await loadFonts(), name = MW.state.name || 'Untitled', pages = layout(data, name, kind);
+      const bytes = MW.pdfExport.writePdf(pages, name + ' ' + what, faces);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([bytes], {type:'application/pdf'}));
-      a.download = (MW.safeName ? MW.safeName() : name) + ' Breakdown.pdf'; document.body.append(a); a.click(); a.remove();
+      a.download = (MW.safeName ? MW.safeName() : name) + ' ' + what + '.pdf'; document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       MW.toast('PDF saved to your Downloads · ' + plural(pages.length, 'page'), 3500);
     } catch (err){ console.error(err); MW.toast('Could not make the PDF. Try again.', 4000); }
   }
-  pdf.onclick = makePdf;
-  MW.maker = {enter, leave, makePdf, get on(){ return on; }};
+  pdf.onclick = () => makePdf();
+  MW.maker = {enter, leave, makePdf, get on(){ return on; }, get side(){ return side; }, show};
 })();
