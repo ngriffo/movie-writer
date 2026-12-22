@@ -127,6 +127,15 @@
       <p>To practice your lines, open ${menu('Table read: cast voices')} and press ${menu('Me')} next to your character. The table read voices everyone else and waits for you on your lines. Press Space to go on.</p>`,
       actions: [['Table read', () => mw.insights.read()], ['Cast voices', () => mw.runCommand('Table read: cast voices')]]},
 
+    {id: 'maker', title: 'Movie Maker', body: `
+      <p>Click the logo and choose Movie Maker. It opens the breakdown of the same script: every set, scene, prop and cast member.</p>
+      <ul>
+        <li>Words you tag in the script with ${k('⌥T')} appear on their set. Click ${k('+')} to add something the script doesn't mention.</li>
+        <li>Click an item to check it off. Click a scene to open it in the script.</li>
+        <li>PDF, or ${k('⌘P')}, saves a printable breakdown: all sets, a page for each set, and the props list.</li>
+      </ul>`,
+      actions: [['Open Movie Maker', () => mw.maker?.enter()]]},
+
     {id: 'production', title: 'Breakdown and reports', body: `
       <p>Select a word such as a prop or a costume and press ${k('⌥T')} to tag it for the breakdown.</p>
       <p>${menu('Reports')} lists scenes, characters and locations, with breakdown sheets for each scene. ${menu('Export stripboard CSV')} saves a file you can open in a scheduling program or spreadsheet.</p>`,

@@ -17,7 +17,7 @@ function scheduleTitleFit(){
   cancelAnimationFrame(fitFrame);
   fitFrame=requestAnimationFrame(()=>{
     if(!film.offsetWidth)return;
-    const tabs=document.querySelector('.document-tabs');
+    const tabs=[...document.querySelectorAll('.document-tabs')].find(el=>el.offsetWidth)||document.querySelector('.document-tabs');
     const end=tabs.offsetWidth?tabs.getBoundingClientRect().left:search.getBoundingClientRect().left;
     const room=Math.floor(end-film.getBoundingClientRect().left-(innerWidth<=800?26:40));
     film.style.maxWidth=Math.max(64,room)+'px';

@@ -1804,7 +1804,7 @@ function renderPalette(){
 }
 function markPal(){ const els = [...document.querySelectorAll('.pal-item')]; els.forEach((e, i) => e.classList.toggle('on', i === palIdx)); els[palIdx] && els[palIdx].scrollIntoView({block:'nearest'}); }
 function runPal(i){
-  const it = palItems[i]; if(!it) return; closeModals();
+  const it = palItems[i]; if(!it) return; closeModals(); emit('palette', it);
   if(it.kind === 'scene') jumpTo(it.b); else { ed.focus(); it.c.run(); }
 }
 $('#palIn').addEventListener('input', renderPalette);

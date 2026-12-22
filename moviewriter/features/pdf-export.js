@@ -131,12 +131,18 @@
     }
     return s;
   }
-  function writePdf(pages, title){
+  function writePdf(pages, title, faces = []){
     const objs = []; // objs[i] = body of object i+1
     const add = body => { objs.push(body); return objs.length; };
     const catalog = add(''), pagesObj = add('');
+    // a real font file carried inside the PDF (fixed width, WinAnsi letters)
+    const embed = f => {
+      const file = add('<< /Length ' + f.data.length + ' /Length1 ' + f.data.length + ' >>\nstream\n' + f.data + '\nendstream');
+      const desc = add('<< /Type /FontDescriptor /FontName /' + f.name + ' /Flags 33 /FontBBox [0 -245 606 955] /ItalicAngle 0 /Ascent 955 /Descent -245 /CapHeight 710 /StemV ' + f.stem + ' /FontFile2 ' + file + ' 0 R >>');
+      return add('<< /Type /Font /Subtype /TrueType /BaseFont /' + f.name + ' /FirstChar 32 /LastChar 255 /Widths [' + Array(224).fill(f.width).join(' ') + '] /FontDescriptor ' + desc + ' 0 R /Encoding /WinAnsiEncoding >>');
+    };
     const fontIds = FONT_LIST.map(name => add('<< /Type /Font /Subtype /Type1 /BaseFont /' + name + ' /Encoding /WinAnsiEncoding >>'));
-    const fontRes = '<< ' + fontIds.map((id, i) => '/F' + (i + 1) + ' ' + id + ' 0 R').join(' ') + ' >>';
+    const fontRes = '<< ' + fontIds.map((id, i) => '/F' + (i + 1) + ' ' + id + ' 0 R').join(' ') + faces.map(f => ' /' + f.id + ' ' + embed(f) + ' 0 R').join('') + ' >>';
     const kids = [];
     for (const pg of pages){
       let stream = '', xo = '';
@@ -145,7 +151,7 @@
         xo += '/Im' + k + ' ' + id + ' 0 R ';
         stream += 'q ' + im.w.toFixed(2) + ' 0 0 ' + im.h.toFixed(2) + ' ' + im.x.toFixed(2) + ' ' + (792 - im.y - im.h).toFixed(2) + ' cm /Im' + k + ' Do Q\n';
       });
-      stream += pageStream(pg.items);
+      stream += pageStream(pg.items) + (pg.raw || '');
       for (const [x1, y1, x2, y2] of pg.lines || []) stream += '0.62 0.62 0.62 RG 0.8 w ' + x1.toFixed(2) + ' ' + (792 - y1).toFixed(2) + ' m ' + x2.toFixed(2) + ' ' + (792 - y2).toFixed(2) + ' l S 0 0 0 RG\n';
       const content = add('<< /Length ' + stream.length + ' >>\nstream\n' + stream + 'endstream');
       kids.push(add('<< /Type /Page /Parent ' + pagesObj + ' 0 R /MediaBox [0 0 612 792] /Resources << /Font ' + fontRes + (xo ? ' /XObject << ' + xo + '>>' : '') + ' >> /Contents ' + content + ' 0 R >>'));
@@ -192,7 +198,7 @@
     }
   }
   mw.ACTIONS.exportPdf = exportPdf;
-  mw.pdfExport = {exportPdf, readSheet, readImages, writePdf};
+  mw.pdfExport = {exportPdf, readSheet, readImages, writePdf, pdfString};
 
   /* ---------- backups ---------- */
   const SAMPLE = d => !!d && typeof movieWriterDemo !== 'undefined' && d.source === movieWriterDemo.source;

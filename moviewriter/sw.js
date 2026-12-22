@@ -1,5 +1,5 @@
 // Generated with work/showcase/refresh-offline.py
-const revision = "audit-20261222l";
+const revision = "audit-20261222m";
 const assets = [
   "/fonts/CormorantInfant-Italic.ttf",
   "/features/phone.css",
@@ -11,6 +11,12 @@ const assets = [
   "/app-icons/apple-touch-icon.png",
   "/app-icons/movie-writer.svg",
   "/app-icons/toolbar-wordmark.png",
+  "/app-icons/movie-maker.svg",
+  "/features/movie-maker.css",
+  "/features/movie-maker.js",
+  "/fonts/PaperMono-Print-Regular.ttf",
+  "/fonts/PaperMono-Print-Bold.ttf",
+  "/fonts/PaperMono-Print-ExtraBold.ttf",
   "/core.css",
   "/core.js",
   "/features/board.css",

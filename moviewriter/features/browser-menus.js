@@ -47,6 +47,17 @@
     Tools: () => mw.commandList().filter(c=>TOOL_GROUPS.has(c.group.toLowerCase())&&!TOOLS_ELSEWHERE.has(c.label)).map(c=>command(c.label)),
     Help: () => [['Movie Writer Help',()=>document.getElementById('browser-help').click()],['Keyboard Shortcuts',()=>mw.help.open('keys')],['Send Feedback…',()=>{const ua=navigator.userAgent,br=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'Browser',os=/Mac/.test(ua)?'Mac':/Win/.test(ua)?'Windows':/iPhone|iPad/.test(ua)?'iOS':/Android/.test(ua)?'Android':'Other';const body='What happened, or what would make Movie Writer better?\n\n\n\n---\n'+br+' on '+os+' · '+(mw.pages||'?')+' pages · Movie Writer web';location.href='mailto:nicholasgriffo@icloud.com?subject='+encodeURIComponent('Movie Writer feedback')+'&body='+encodeURIComponent(body);}],act('Keyboard Shortcuts','keys')]
   };
+  // Movie Maker shows only the menus that apply there
+  const maker = {
+    File: () => [act('Open…  ⌘O','import'),act('Scripts…','library'),['Save  ⌘S',()=>mw.saveWithSnapshot()],['Breakdown PDF…  ⌘P',()=>mw.maker.makePdf()],['Save Movie Writer Project…',()=>mw.saveProject(true)],act('Back Up All Scripts…','backupAll')],
+    Edit: () => [['Undo',()=>mw.doUndo()],['Redo',()=>mw.doRedo()]],
+    View: () => [['Movie Writer',()=>mw.maker.leave()],['Workspace Settings…',()=>mw.workspaceSettings.open()],act('Search Commands…','palette')],
+    Help: menus.Help
+  };
+  const writerView = menus.View;
+  menus.View = () => [...writerView().filter(([l])=>l!=='Movie Maker'),...(mw.maker?[['Movie Maker',()=>mw.maker.enter()]]:[])];
+  const listFor = name => (mw.maker?.on && maker[name] || menus[name])();
+  const step = (button, dir) => { const all=[...bar.children].filter(b=>b.offsetWidth); return all[(all.indexOf(button)+dir+all.length)%all.length]; };
   // rows whose name differs from the command they run
   const keys={'Undo':'⌘Z','Redo':'⌘⇧Z','Insights':'⌘⇧I','Scene Board':'⌘⇧B','Search Commands…':'⌘K','Keyboard Shortcuts':'⌘/'};
   function close(restore=false){
@@ -62,7 +73,7 @@
     menu.setAttribute('aria-label',button.textContent);
     menu.replaceChildren();
     const commandKeys=new Map(mw.commandList().filter(c=>c.kbd).map(c=>[c.label,c.kbd]));
-    for(const [label,run,checked] of menus[button.textContent]()){
+    for(const [label,run,checked] of listFor(button.textContent)){
       const row=document.createElement('button');
       row.type='button';
       const typed=label.match(/\s+(⌘\S+)$/), known=keys[label] || commandKeys.get(label) || commandKeys.get('Element: '+label);
@@ -93,7 +104,7 @@
   }
   for(const name of Object.keys(menus)){
     const button=document.createElement('button');
-    button.type='button';button.textContent=name;button.setAttribute('aria-haspopup','menu');
+    button.type='button';button.textContent=name;if(!maker[name])button.dataset.writing='';button.setAttribute('aria-haspopup','menu');
     button.setAttribute('aria-expanded','false');
     button.onpointerdown=()=>{
       titleContext=Boolean(document.activeElement.closest('.title-flow,#title-inspector'));
@@ -111,7 +122,7 @@
     else if(e.key==='ArrowDown'||e.key==='ArrowUp'){
       e.preventDefault();(e.key==='ArrowDown' ? row.nextElementSibling || menu.firstChild : row.previousElementSibling || menu.lastChild)?.focus();
     }else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
-      e.preventDefault();open(e.key==='ArrowRight' ? active.nextElementSibling || bar.firstChild : active.previousElementSibling || bar.lastChild);
+      e.preventDefault();open(step(active, e.key==='ArrowRight' ? 1 : -1));
     }
   };
   window.addEventListener('resize',()=>close());
