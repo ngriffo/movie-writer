@@ -394,7 +394,7 @@ const VIEWS = {
   old: () => ['wait', big('one of you has', 'an older Movie Writer.'), dim('Reload the page on both computers, then open the link again.'), row(btn('close', () => S?.doc ? shut() : cancel()), btn('reload', () => location.reload(), true))],
   bad: () => ['wait', big('this link is incomplete.'), dim('Ask your partner to copy it again.'), row(btn('close', shut))],
   failed: () => ['wait', big('couldn’t connect.'), el('p', '', S.failed === 'relay-failed' ? 'Movie Writer can’t get online. Check your connection.' : 'One of your networks blocks direct connections. Try home Wi-Fi or a phone hotspot.'), row(btn('close', () => S?.doc ? shut() : cancel()), btn('try again', again, true)), dim('Your script is safe on this computer.')],
-  here: () => live() ? ['here', big('two movie writers', 'are connected.'), row(btn('leave', leave), btn('keep writing', shut, true)), dim([S.record.role === 'host' ? myName() : who(), S.record.role === 'host' ? who() : myName()].filter(Boolean).join(' and ') + '. You each keep a full copy.')]
+  here: () => live() ? ['here', big('two movie writers', 'are connected.'), row(btn('leave', leave), btn('keep writing', shut, true)), dim([S.record.role === 'host' ? myName() : who(), S.record.role === 'host' ? who() : myName()].filter(Boolean).join(' and ') + '.')]
     : ['wait', big(who(), 'isn’t here right now.'), el('p', '', 'Keep writing. You’ll catch up when you both have the script open.'), row(btn('leave', leave), S.record.role === 'host' ? btn('copy link', e => copyLink(e.target)) : '', btn('keep writing', shut, true))]
 };
 function cancel(){ const s = S; S = null; if(s) finish(s); shut(); }
