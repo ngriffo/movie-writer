@@ -24,19 +24,20 @@ function rising(list){
 }
 
 export function openDoc({notes, host, update, drawn}){
-  const doc = new Y.Doc(), list = doc.getArray('blocks'), info = doc.getMap('info');
-  const LOCAL = {}, REMOTE = {};
+  const doc = new Y.Doc(), list = doc.getArray('order'), lines = doc.getMap('lines'), info = doc.getMap('info');
+  const LOCAL = {}, REMOTE = {}, REPAIR = {};
   let order = [], cells = new Map(), names = new WeakMap(), seen = new Map(), seenInfo = new Map();
   let elOf = new Map(), idOf = new WeakMap(), composing = false, late = [], dead = false;
   const hidden = k => k === 'vision' || (!notes && PRIVATE_META.has(k));
 
   /* ---- reading the shared copy ---- */
+  // a line keeps its cell for good; moving it only moves its id, so words typed in it meanwhile stay
   function index(){
     order = []; cells = new Map();
-    list.toArray().forEach(c => {
-      if(!(c instanceof Y.Map) || !(c.get('x') instanceof Y.Text)) return;
-      const base = String(c.get('i')); let id = base, n = 1; while(cells.has(id)) id = base + '~' + n++;
-      order.push(id); cells.set(id, c); names.set(c, id);
+    lines.forEach((c, id) => { if(c instanceof Y.Map) names.set(c, id); });
+    list.toArray().forEach(id => {
+      const c = typeof id === 'string' && lines.get(id);
+      if(c instanceof Y.Map && c.get('x') instanceof Y.Text && !cells.has(id)){ order.push(id); cells.set(id, c); }
     });
   }
   function read(c){
@@ -66,6 +67,12 @@ export function openDoc({notes, host, update, drawn}){
     let a = 0, z = 0; const most = Math.min(was.length, now.length);
     while(a < most && was[a] === now[a]) a++;
     while(z < most - a && was[was.length - 1 - z] === now[now.length - 1 - z]) z++;
+    // a word typed next to a similar one: say it went in as a whole word, not from its second letter
+    const long = now.length > was.length ? now : was, size = Math.abs(now.length - was.length);
+    if(size > 1 && a + z === most && a < was.length) for(let k = 0; k <= a && k < 60; k++){
+      if(k && long[a - k] !== long[a - k + size]) break;
+      if(a === k || (/\s/.test(long[a - k - 1]) !== /\s/.test(long[a - k])) && /\s/.test(long[a - k + size - 1]) !== /\s/.test(long[a - k + size] ?? ' ')){ a -= k; z += k; break; }
+    }
     // never cut an emoji in half
     if(a && /[\uD800-\uDBFF]/.test(now[a - 1] || '')) a--;
     if(z && /[\uDC00-\uDFFF]/.test(now[now.length - z] || '')) z--;
@@ -91,9 +98,9 @@ export function openDoc({notes, host, update, drawn}){
     const m = c.get('m');
     for(const k of new Set([...Object.keys(was.m), ...Object.keys(now.m)])) if(J(was.m[k]) !== J(now.m[k])) now.m[k] === undefined ? m.delete(k) : m.set(k, J(now.m[k]));
   }
-  function cell(id, o){
+  function cell(o){
     const c = new Y.Map(), x = new Y.Text(), m = new Y.Map();
-    c.set('i', id.split('~')[0]); c.set('t', o.t);
+    c.set('t', o.t);
     if(o.x) x.insert(0, o.x, {});
     o.r.forEach(([s, e, f]) => x.format(s, e - s, Object.fromEntries([...f].map(k => [k, true]))));
     for(const k in o.m) m.set(k, J(o.m[k]));
@@ -134,6 +141,35 @@ export function openDoc({notes, host, update, drawn}){
     order.forEach((id, n) => { idOf.set(els[n], id); elOf.set(id, els[n]); });
     if(step.length) remember(step);
   }
+  /* Text that jumps from one line to another (Enter, Backspace, deleting) notes exactly which letters it took.
+     If both writers did it to the same line at the same moment, the notes tell what was doubled and what got left behind. */
+  function letters(y, a = 0, z = Infinity){ // visible letters a to z, as [writer, first, count]
+    const out = []; let at = 0;
+    for(let it = y._start; it && at < z; it = it.right){
+      if(it.deleted || !it.countable) continue;
+      const f = Math.max(a, at), t = Math.min(z, at + it.length); if(t > f) out.push([it.id.client, it.id.clock + f - at, t - f]); at += it.length;
+    }
+    return out;
+  }
+  const spell = runs => (Array.isArray(runs) ? runs : []).flatMap(([c, k, n]) => Array.from({length: Math.min(n, 1e5) || 0}, (_, i) => c + ':' + (k + i)));
+  const pack = ids => { const out = []; ids.forEach(k => { const [c, n] = k.split(':').map(Number), l = out[out.length - 1]; l && l[0] === c && l[1] + l[2] === n ? l[2]++ : out.push([c, n, 1]); }); return out; };
+  const visible = y => spell(letters(y));
+  const takes = c => [...c.keys()].filter(k => k.startsWith('took')).map(k => parse(c.get(k))).filter(t => t && Array.isArray(t.runs) && typeof t.x === 'string');
+  let taken = 0;
+  const took = (c, o) => c.set('took' + doc.clientID + '.' + ++taken, J(o));
+  const up = x => x.toUpperCase();
+  // Backspace at the start of a line joins it to the one above: which one
+  function joined(c, step){
+    if(!c.was.x.trim()) return '';
+    const x = up(c.was.x.trim()), to = step.find(s => s.id !== c.id && s.now && s.was && up(s.now.x).trimEnd().endsWith(x) && s.now.x.length > s.was.x.length && !up(s.was.x).trimEnd().endsWith(x));
+    return to ? to.id : '';
+  }
+  // Enter inside a line: which new line got the rest of it
+  function parted(c, step){
+    if(!c.was || !c.now || c.now.x.length >= c.was.x.length || !up(c.was.x).startsWith(up(c.now.x).trimEnd())) return null;
+    const a = c.now.x.trimEnd().length, rest = c.was.x.slice(a), lead = rest.length - rest.trimStart().length, x = rest.trim(); if(!x) return null;
+    const to = step.find(s => !s.was && s.now && up(s.now.x).trim() === up(x)); return to && {to: to.id, a: a + lead, x};
+  }
   /* make the shared copy hold these blocks in this order. Gives back what changed, for undo. */
   function write(want, data, facts = []){
     const old = new Map(order.map((id, i) => [id, i]));
@@ -145,13 +181,29 @@ export function openDoc({notes, host, update, drawn}){
     edits.forEach(([id, o]) => step.push({id, was: old.has(id) ? seen.get(id) : null, now: o, ...(old.has(id) && !fixed.has(id) && {moved: true, after: order[old.get(id) - 1], before: order[old.get(id) + 1]})}));
     doc.transact(() => {
       if(edits.length || fixed.size !== order.length){
-        for(let i = order.length - 1; i >= 0; i--) if(!fixed.has(order[i])){ let j = i; while(j > 0 && !fixed.has(order[j - 1])) j--; list.delete(j, i - j + 1); i = j; }
-        for(let n = 0; n < want.length; n++){
-          if(fixed.has(want[n])) continue;
+        const raw = list.toArray(), was = new Map(order.map((id, i) => [id, i]));
+        const moves = [];
+        step.forEach(c => {
+          const p = c.now ? parted(c, step) : null; if(c.now && !p) return;
+          const src = cells.get(c.id), y = src.get('x'), x = p ? p.x : c.was.x, a = p ? p.a : 0;
+          moves.push({src, x, a, to: p ? p.to : joined(c, step), runs: letters(y, a, a + x.length), ...(!p && {gone: true, after: order[was.get(c.id) - 1] || ''})});
+        });
+        moves.forEach(m => { const y = m.src.get('x'); if(m.gone && y.length) y.delete(0, y.length); });
+        for(let i = raw.length - 1; i >= 0; i--) if(was.has(raw[i]) && !fixed.has(raw[i])){ let j = i; while(j > 0 && was.has(raw[j - 1]) && !fixed.has(raw[j - 1])) j--; list.delete(j, i - j + 1); raw.splice(j, i - j + 1); i = j; }
+        for(let n = 0, at = 0; n < want.length; n++){
+          if(fixed.has(want[n])){ at = raw.indexOf(want[n], at) + 1; continue; }
           let j = n; while(j < want.length && !fixed.has(want[j])) j++;
-          list.insert(n, want.slice(n, j).map((id, d) => cell(id, data[n + d]))); n = j - 1;
+          const add = want.slice(n, j); list.insert(at, add); raw.splice(at, 0, ...add); at += add.length; n = j - 1;
         }
-        edits.forEach(([id, o]) => { if(fixed.has(id)) writeCell(cells.get(id), seen.get(id), o); });
+        edits.forEach(([id, o]) => {
+          const c = lines.get(id); if(!(c instanceof Y.Map)){ lines.set(id, cell(o)); return; }
+          writeCell(c, cells.has(id) ? seen.get(id) : read(c), o);
+        });
+        moves.forEach(({src, x, to, runs, gone, after}) => { // where each letter ended up
+          let got = [], from = runs; const y = to && lines.get(to)?.get('x'), t = x.trim(), n = y && t ? up(y.toString()).lastIndexOf(up(t)) : -1;
+          if(n >= 0){ const lead = x.length - x.trimStart().length, all = spell(runs), ids = spell(letters(y, n, n + t.length)); if(ids.length === t.length){ from = pack(all.slice(lead, lead + t.length)); got = pack(ids); } }
+          took(src, {x: gone ? x : '', runs: from, got, ...(gone && {gone, after, whole: runs})});
+        });
       }
       facts.forEach(([k, v]) => { v === undefined ? (info.delete(k), seenInfo.delete(k)) : (info.set(k, v), seenInfo.set(k, v)); });
     }, LOCAL);
@@ -276,11 +328,15 @@ export function openDoc({notes, host, update, drawn}){
 
   /* ---- wiring ---- */
   let selectionBefore = null;
-  const note = (events, tr) => {
+  list.observe((e, tr) => { if(tr.origin !== LOCAL) look = true; });
+  lines.observeDeep((events, tr) => {
     if(tr.origin === LOCAL) return;
-    events.forEach(e => { let t = e.target; while(t && t !== list && t.parent !== list) t = t.parent; if(t && t !== list) dirty.add(t); });
-  };
-  list.observeDeep(note);
+    events.forEach(e => {
+      if(e.keysChanged && [...e.keysChanged].some(k => String(k).startsWith('took'))) look = true;
+      if(e.target === lines){ look = true; e.keysChanged?.forEach(k => dirty.add(lines.get(k))); return; }
+      let t = e.target; while(t && t.parent !== lines) t = t.parent; if(t){ dirty.add(t); if(!cells.has(names.get(t))) look = true; }
+    });
+  });
   doc.on('update', (u, origin) => update(u, origin !== REMOTE));
   const onStart = () => { composing = true; }, onEnd = () => { composing = false; setTimeout(() => { local(); const l = late; late = []; l.forEach(receive); }); };
   MW.ed.addEventListener('compositionstart', onStart); MW.ed.addEventListener('compositionend', onEnd);
@@ -290,11 +346,77 @@ export function openDoc({notes, host, update, drawn}){
     local(); selectionBefore = selection();
     Y.applyUpdate(doc, u, REMOTE); if(host) tidy(); draw();
   }
-  // both writers moved the same block at the same moment: keep one of them
+  /* the host settles what two people did at the same moment, or while they were apart */
+  let look = true;
   function tidy(){
-    const found = new Map(), extra = [];
-    list.toArray().forEach((c, i) => { const id = c.get?.('i'); if(!found.has(id)) found.set(id, c); else if(same(read(found.get(id)), read(c))) extra.push(i); });
-    if(extra.length) doc.transact(() => extra.reverse().forEach(i => list.delete(i)), found);
+    if(!look) return; look = false;
+    const found = new Set(), extra = [], left = []; let raw = list.toArray();
+    raw.forEach((id, i) => { if(found.has(id) || !(lines.get(id) instanceof Y.Map)) extra.push(i); else found.add(id); });
+    const from = new Map(); let twice = false;
+    lines.forEach((c, id) => {
+      if(!(c instanceof Y.Map) || !(c.get('x') instanceof Y.Text)) return;
+      const all = takes(c), had = all.length > 1 ? new Set() : null;
+      all.forEach(t => {
+        const ids = spell(t.runs); spell(t.got).forEach((k, i) => { if(k !== ids[i]) from.set(k, ids[i]); });
+        if(had) ids.forEach(k => { if(had.has(k)) twice = true; had.add(k); });
+      });
+      if(!found.has(id) && c.get('x').toString().trim()) left.push([id, c, all]);
+    });
+    if(!extra.length && !twice && !left.length) return;
+    const root = k => { for(let n = 0; from.has(k) && n < 5000; n++) k = from.get(k); return k; };
+    const place = id => { for(let n = 0; id && !found.has(id) && n < 5000; n++) id = lines.get(id) instanceof Y.Map ? takes(lines.get(id)).filter(t => t.gone).pop()?.after : ''; return list.toArray().indexOf(id) + 1; };
+    doc.transact(() => {
+      extra.reverse().forEach(i => list.delete(i)); raw = list.toArray();
+      if(twice){ // the same letter shows in two places: keep one, first of all where someone kept writing in it
+        const count = new Map(), rows = raw.map(id => { const ids = visible(lines.get(id).get('x')).map(root); ids.forEach(k => count.set(k, (count.get(k) || 0) + 1)); return {id, ids}; });
+        rows.forEach(w => { const d = w.ids.map(k => count.get(k) > 1), a = d.indexOf(true), z = d.lastIndexOf(true); w.hit = a >= 0; w.lived = a >= 0 && d.slice(a, z).includes(false); });
+        const kept = new Set();
+        rows.filter(w => w.hit).sort((a, b) => b.lived - a.lived).forEach(w => {
+          const y = lines.get(w.id).get('x'), out = []; w.ids.forEach((k, i) => { if(count.get(k) > 1){ if(kept.has(k)) out.push(i); else kept.add(k); } });
+          for(let i = out.length - 1; i >= 0; i--){ let j = i; while(j > 0 && out[j - 1] === out[j] - 1) j--; y.delete(out[j], i - j + 1); i = j; }
+          if(out.length && !y.toString().trim() && list.length > 1){
+            const i = list.toArray().indexOf(w.id); took(lines.get(w.id), {x: '', runs: [], got: [], gone: true, after: list.get(i - 1) || ''}); list.delete(i); found.delete(w.id);
+          }
+        });
+      }
+      // words typed in a line that went away. If its text went on to another such line, that one is settled after it.
+      const open = new Set(left.map(l => l[0])), late = new Map(left.map(l => [l[0], l])), sorted = [], met = new Set();
+      const map = () => { const w = new Map(); [...open, ...found].forEach(f => { const t = lines.get(f).get('x'); visible(t).forEach(k => w.set(root(k), [t, k, f])); }); return w; };
+      const parts = c => {
+        const near = [], words = [];
+        for(let it = c.get('x')._start; it; it = it.right){
+          if(!it.deleted){ if(it.content.str) words.push([near.length, it.content.str, spell([[it.id.client, it.id.clock, it.length]])]); continue; }
+          for(let i = 0; i < it.length; i++) near.push(it.id.client + ':' + (it.id.clock + i));
+        }
+        return {near, words};
+      };
+      const spot = ({near, words}, where, id) => words.map(([n]) => {
+        const ok = k => { const w = where.get(root(k)); return w && w[2] !== id ? w : null; };
+        for(let i = n - 1; i >= 0; i--){ const w = ok(near[i]); if(w) return [...w, 1]; } for(let i = n; i < near.length; i++){ const w = ok(near[i]); if(w) return [...w, 0]; } return null;
+      });
+      if(left.length > 1){
+        const where = map(), visit = id => { if(met.has(id)) return; met.add(id); spot(parts(late.get(id)[1]), where, id).forEach(w => { if(w && open.has(w[2])) visit(w[2]); }); sorted.unshift(late.get(id)); };
+        left.forEach(l => visit(l[0]));
+      } else sorted.push(...left);
+      sorted.forEach(([id, c, all]) => {
+        const y = c.get('x'), {near, words} = parts(c), where = map(), spots = spot({near, words}, where, id); open.delete(id);
+        const trace = (runs, got) => { spell(got).forEach((k, i) => { const f = spell(runs)[i]; if(f && f !== k) from.set(k, f); }); return {x: '', runs, got}; };
+        if(words.length && spots.every(Boolean)){
+          for(let i = words.length - 1; i >= 0; i--){
+            const [t, k, , d] = spots[i], n = visible(t).indexOf(k) + d; t.insert(n, words[i][1]); took(c, trace(pack(words[i][2]), letters(t, n, n + words[i][1].length)));
+          }
+          y.delete(0, y.length); return;
+        }
+        // nothing around it is left: the line comes back as it was, with the new words in it
+        const g = all.filter(t => t.gone).pop(), whole = g ? spell(g.whole) : [], order = new Map(whole.map((k, i) => [k, i]));
+        if(g?.x && whole.length === g.x.length){
+          const back = words.map(([n, x, ids]) => { let i = n - 1; while(i >= 0 && !order.has(near[i])) i--; return [i < 0 ? 0 : order.get(near[i]) + 1, x, ids]; }); let out = ''; const ids = [];
+          for(let i = 0; i <= g.x.length; i++){ back.forEach(([n, x, k]) => { if(n === i){ out += x; ids.push(...k); } }); if(i < g.x.length && !where.has(root(whole[i]))){ out += g.x[i]; ids.push(whole[i]); } }
+          y.delete(0, y.length); y.insert(0, out); took(c, trace(pack(ids), letters(y)));
+        }
+        list.insert(place(g?.after), [id]); found.add(id);
+      });
+    }, REPAIR);
   }
   /* Undo and redo take back only what was typed here, as ordinary edits, so the partner's words stay. */
   let past = [], future = [], lastEdit = 0;
@@ -366,6 +488,14 @@ export function openDoc({notes, host, update, drawn}){
       index(); const title = {}, extra = {};
       info.forEach((v, k) => { const o = parse(v), n = k.slice(6); if(o === undefined || n === '__proto__') return; if(k.startsWith('title:')) title[n] = o; else if(k.startsWith('extra:') && SHARED_EXTRA.includes(n)) extra[n] = o; });
       return {name: String(parse(info.get('name')) || 'Untitled').slice(0, 200), title, extra, blocks: order.map(id => { const {t, x, r, m} = read(cells.get(id)); return {t, x, ...(Object.keys(m).length && {m}), ...(r.length && {r})}; })};
+    },
+    /* before a new partner gets the script: lines deleted earlier go for good */
+    purge(){ local(); const keep = new Set(order); doc.transact(() => [...lines.keys()].forEach(id => { if(!keep.has(id)) lines.delete(id); }), REPAIR); },
+    /* a short fingerprint, to check that both copies are the same */
+    sum(){
+      local(); const text = J([order.map(id => { const {t, x, r, m} = read(cells.get(id)); return [id, t, x, r, m]; }), [...info.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1)]);
+      let a = 0xdeadbeef, b = 0x41c6ce57; for(let i = 0; i < text.length; i++){ const k = text.charCodeAt(i); a = Math.imul(a ^ k, 2654435761); b = Math.imul(b ^ k, 1597334677); }
+      return (a >>> 0).toString(36) + (b >>> 0).toString(36);
     },
     drafts: () => notes ? Object.fromEntries(DRAFTS_EXTRA.filter(k => MW.state.extra?.[k]).map(k => [k, MW.state.extra[k]])) : {},
     draftKeys: DRAFTS_EXTRA,

@@ -16,7 +16,7 @@ export async function openLink(key, saved, on){
   const identity = await importUserIdentity(saved);
   const room = joinRoom({
     appId: 'movie-writer.vercel.app/write', password: key.slice(16), identity,
-    rtcConfig: {iceServers: ADDRESS_BOOK}, relayConfig: {warnOnRelayFailure: false}, maxReceiveBytes: 64 * 1024 * 1024
+    rtcConfig: {iceServers: ADDRESS_BOOK}, relayConfig: {warnOnRelayFailure: false, redundancy: 8}, maxReceiveBytes: 64 * 1024 * 1024
   }, key.slice(0, 16));
   let open = true;
   const pipe = room.makeAction('mw');

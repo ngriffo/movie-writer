@@ -7,6 +7,7 @@ const MW = window.MW, $ = s => document.querySelector(s), body = document.body;
 const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('write-together.css', import.meta.url).href; document.head.append(css);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text) e.textContent = text; return e; };
 const cleanName = n => String(n ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, 40);
+const VERSION = 2; // both sides must speak the same one
 const NAME = 'moviewriter.writerName', FLAG = 'moviewriter.together';
 const myName = () => cleanName(localStorage.getItem(NAME));
 const linkOf = r => location.origin + '/#write=' + r.key + '.' + r.host.slice(0, 16);
@@ -68,7 +69,7 @@ const tell = (kind, data, to = S?.peer) => { if(S?.link && to) S.link.send(to, k
 
 function onPeer(s, p){
   s.peers.set(p.id, p.user);
-  if(s.record.role === 'host'){ s.link.send(p.id, 'host', {name: myName()}); return; }
+  if(s.record.role === 'host'){ s.link.send(p.id, 'host', {name: myName(), v: VERSION}); return; }
   // the link carries the start of the host's id, so nobody else holding the link can pose as the host
 }
 function onGone(s, id){
@@ -85,6 +86,7 @@ function onMessage(s, p, kind, d){
   const host = s.record.role === 'host', known = s.record.partner?.user === p.user;
   if(host){
     if(kind === 'ask'){
+      if(d?.v !== VERSION){ s.link.send(p.id, 'old'); card('old'); return; }
       const name = cleanName(d?.name) || 'A writer';
       if(known){ s.record.partner.name = name; admit(s, p); return; }
       if(s.peer){ s.link.send(p.id, 'full'); return; }
@@ -94,10 +96,11 @@ function onMessage(s, p, kind, d){
     if(p.id !== s.peer) return; // nothing else is heard from anyone who was not let in
   } else {
     if(!p.user.startsWith(s.hostMark)) return;
+    if(kind === 'old' || (kind === 'host' && d?.v !== VERSION)){ s.asked = false; card('old'); return; }
     if(kind === 'host'){
       s.hostName = cleanName(d?.name); s.hostPeer = p.id; clearTimeout(s.slow);
       if(s.record.partner) s.record.partner.name = s.hostName || s.record.partner.name;
-      if(s.asked) s.link.send(p.id, 'ask', {name: myName()});
+      if(s.asked) s.link.send(p.id, 'ask', {name: myName(), v: VERSION});
       if(['join', 'away', 'failed'].includes(open)) card(s.asked ? 'asked' : 'join');
       return;
     }
@@ -114,16 +117,23 @@ function onMessage(s, p, kind, d){
     if(kind === 'drafts' && s.doc && s.fresh){ s.fresh = false; takeDrafts(s, d); return; }
     if(p.id !== s.peer) return;
   }
-  if(kind === 'new' && host && s.doc){ s.doc.local(); s.link.send(p.id, 'all', s.doc.since()); if(s.record.notes) s.link.send(p.id, 'drafts', s.doc.drafts()); joined(s); }
+  s.heard = Date.now();
+  if(kind === 'new' && host && s.doc){ s.doc.purge(); s.link.send(p.id, 'all', s.doc.since()); if(s.record.notes) s.link.send(p.id, 'drafts', s.doc.drafts()); joined(s); }
   else if(kind === 'have' && s.doc){ s.doc.local(); s.link.send(p.id, 'change', s.doc.since(d)); if(host){ s.link.send(p.id, 'have', s.doc.vector()); joined(s); } }
-  else if(kind === 'change' && s.doc){ const u = new Uint8Array(d); keepChange(s.record.id, u); s.doc.receive(u); }
+  else if(kind === 'change' && s.doc){ s.changed = Date.now(); const u = new Uint8Array(d); keepChange(s.record.id, u); s.doc.receive(u); }
   else if(kind === 'cursor'){ s.cursor = d?.at || null; drawCursor(); }
+  else if(kind === 'ping') tell('pong');
+  else if(kind === 'check' && s.doc && !host && !soon && Date.now() - (s.changed || 0) > 1200){
+    if(s.doc.sum() === d?.sum) s.off = 0;
+    else if((s.off = (s.off || 0) + 1) <= 4){ console.warn('Write Together: the copies differ, repairing'); tell('have', s.doc.vector()); }
+  }
   else if(kind === 'bye') ended(s);
 }
 function admit(s, p){
   s.peer = p.id; s.link.send(p.id, 'in', {notes: !!s.record.notes});
 }
 function joined(s){
+  s.heard = s.changed = Date.now();
   const first = !s.met; s.met = true; s.failed = ''; s.lastCursor = ''; status(); sendCursor();
   if(first || open) card('here');
 }
@@ -155,7 +165,7 @@ let soon;
 function mount(s, updates, trust){
   s.doc = openDoc({
     notes: s.record.notes, host: s.record.role === 'host',
-    update(u, mine){ if(mine){ keepChange(s.record.id, u); tell('change', u); } },
+    update(u, mine){ if(mine){ keepChange(s.record.id, u); s.changed = Date.now(); tell('change', u); } },
     drawn: drawCursor
   });
   updates ? s.doc.resume(updates, trust) : s.doc.fill();
@@ -193,7 +203,7 @@ async function host(notes){
     MW.saveNow(); const [id] = MW.addToLibrary([{...structuredClone(MW.lib()[st.id]), source: ''}]); MW.openScript(id);
   }
   const {saved: me, user} = await newIdentity(), key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(33)))).replace(/\+/g, '-').replace(/\//g, '_');
-  const record = {id: MW.state.id, role: 'host', key, host: user, me, notes, partner: null};
+  const record = {id: MW.state.id, v: VERSION, role: 'host', key, host: user, me, notes, partner: null};
   await hold(record.id); await dropChanges(record.id, record); flag(record.id, true);
   S = session(record); mount(S); status(); connect(); return record;
 }
@@ -203,6 +213,7 @@ async function resume(){
   const record = (await allRecords()).find(r => r.id === id); if(!record){ flag(id, false); return; }
   const changes = await changesOf(id);
   if(S || MW.state.id !== id) return;
+  if(record.v !== VERSION){ await dropChanges(id); flag(id, false); return; }
   if(!await hold(id)){ MW.toast('You are writing together on this script in another window.', 5000); return; }
   if(S || MW.state.id !== id) return;
   S = session(record, {asked: record.role === 'guest', hostMark: record.host, met: !!record.partner});
@@ -237,6 +248,15 @@ function finish(s){
 }
 function ended(s){ const name = who(); S = null; MW.saveNow(); finish(s); shut(); MW.toast(name + ' left. The full script is in your scripts.', 6000); }
 
+/* While connected: the host sends a fingerprint after every pause, so a lost message gets noticed and repaired.
+   And a partner who went silent (frozen, asleep) is noticed instead of shown as here. */
+setInterval(() => {
+  const s = S; if(!live()) return; const now = Date.now();
+  if(s.record.role === 'host' && !soon && now - s.changed > 2500 && s.checked !== s.changed){ s.checked = s.changed; tell('check', {sum: s.doc.sum()}); }
+  if(now - (s.pinged || 0) > 9000){ s.pinged = now; tell('ping'); }
+  if(document.visibilityState === 'visible' && now - s.heard > 32000 && now - tick < 8000) reconnect();
+}, 1000);
+
 // after a sleep, a dropped network, or the back button, meet again
 let tick = Date.now(); setInterval(() => { const slept = Date.now() - tick > 45000; tick = Date.now(); if(slept && S?.link && document.visibilityState === 'visible') reconnect(); }, 5000);
 addEventListener('online', () => { if(S && !live()) reconnect(); });
@@ -254,12 +274,12 @@ export async function join(hash){
   }
   if(S) pause();
   const {saved: me} = await newIdentity();
-  S = session({id: '', role: 'guest', key: m[1], host: m[2], me, notes: true, partner: null}, {hostMark: m[2], asked: false});
+  S = session({id: '', v: VERSION, role: 'guest', key: m[1], host: m[2], me, notes: true, partner: null}, {hostMark: m[2], asked: false});
   card('join'); connect();
 }
 async function ask(name){
   const s = S; if(!s) return; localStorage.setItem(NAME, name); s.asked = true;
-  if(s.hostPeer && s.peers.has(s.hostPeer)) s.link.send(s.hostPeer, 'ask', {name});
+  if(s.hostPeer && s.peers.has(s.hostPeer)) s.link.send(s.hostPeer, 'ask', {name, v: VERSION});
   else { clearTimeout(s.slow); s.slow = setTimeout(() => { if(S === s && !s.peer) card(s.failed ? 'failed' : 'away'); }, 12000); }
   card('asked');
 }
@@ -348,6 +368,7 @@ const VIEWS = {
   away: () => ['wait', big('your partner', 'isn’t here yet.'), el('p', '', 'Ask them to open the script in Movie Writer. You’ll connect by yourself when they do.'), row(btn('close', cancel), btn('try again', again, true))],
   no: () => ['wait', big('not right now.'), dim('Your partner didn’t let you in. You can ask again.'), row(btn('close', cancel), btn('ask again', () => ask(myName()), true))],
   full: () => ['here', big('two movie writers', 'are already on this script.'), row(btn('close', cancel))],
+  old: () => ['wait', big('one of you has', 'an older Movie Writer.'), dim('Reload the page on both computers, then open the link again.'), row(btn('close', () => S?.doc ? shut() : cancel()), btn('reload', () => location.reload(), true))],
   bad: () => ['wait', big('this link is incomplete.'), dim('Ask your partner to copy it again.'), row(btn('close', shut))],
   failed: () => ['wait', big('couldn’t connect.'), el('p', '', S.failed === 'relay-failed' ? 'Movie Writer can’t get online. Check your connection.' : 'One of your networks blocks direct connections. Try home Wi-Fi or a phone hotspot.'), row(btn('close', () => S?.doc ? shut() : cancel()), btn('try again', again, true)), dim('Your script is safe on this computer.')],
   here: () => live() ? ['here', big('two movie writers', 'are connected.'), row(btn('leave', leave), btn('keep writing', shut, true)), dim([S.record.role === 'host' ? myName() : who(), S.record.role === 'host' ? who() : myName()].filter(Boolean).join(' and ') + '. You each keep a full copy.')]
@@ -357,6 +378,8 @@ function cancel(){ const s = S; S = null; if(s) finish(s); shut(); }
 function again(){ S.failed = ''; card(S.record.role === 'host' ? (S.record.partner ? 'here' : 'link') : 'asked'); const s = S; reconnect(); if(s.record.role === 'guest' && !s.doc){ clearTimeout(s.slow); s.slow = setTimeout(() => { if(S === s && !s.peer) card(s.failed ? 'failed' : 'away'); }, 15000); } }
 function card(name){
   const quiet = name === 'ask' || (name === 'here' && !open), had = box; // never takes the keyboard from someone typing
+  // the invitation is redrawn when the host's name arrives: only its title changes, so a name being typed stays
+  if(name === 'join' && open === 'join' && box){ box.querySelector('.big').replaceWith(VIEWS.join()[1]); return; }
   const [state, ...parts] = VIEWS[name]();
   if(name === 'ask' && document.hidden && !titleWas){ titleWas = document.title; document.title = S.asking.name + ' wants to write'; }
   const inner = el('div', 'tw-in'); inner.append(el('div', 'tw-title'), heads(state), ...parts);

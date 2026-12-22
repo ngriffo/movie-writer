@@ -8,7 +8,7 @@ const el = (tag, id, text) => { const e = document.createElement(tag); e.id = id
 /* menu */
 const menu = el('div', 'ph-menu'); menu.popover = 'auto';
 const act = a => () => $('.tools [data-act=' + a + ']').click();
-[['New script', () => MW.runCommand('New script')], ['My scripts…', act('library')], ['Open a file…', act('import')], ...(MW.together ? [['Write Together…', () => MW.together.open()]] : []), null,
+[['New script', () => MW.runCommand('New script')], ['My scripts…', act('library')], ['Open a file…', act('import')], ['Write Together…', () => MW.runCommand('Write Together…')], null,
  ['Save as Final Draft', () => MW.runCommand('Export Final Draft (.fdx)')], ['Print or PDF…', act('print')], null,
  ['Title page…', () => { tab.script.click(); MW.coverDesigner.open(0, 0, false); }], ['Find…', () => MW.runCommand('Find')], ['Focus', () => { tab.script.click(); MW.setOpt('focus', true); full(true); }], ['Light or dark', () => MW.chooseAppearance(body.classList.contains('paper') ? 'dark' : 'light')], ['Help', () => $('#browser-help').click()]
 ].forEach(x => {
