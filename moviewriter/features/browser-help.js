@@ -147,7 +147,8 @@
         <li>Move times changes the crew call. Move everyone takes every time on the sheet with it. If an actor is ready after their scene starts, it shows in red.</li>
         <li>On a call sheet, Display chooses which parts show. The PDF is the front and the crew page, without anything you left empty. Addresses in it open in Maps.</li>
         <li>Click the top of the page to add a picture, your company and the crew. It prints on the first page of every PDF.</li>
-        <li>Display changes the text size, the spacing and the grid lines. Details hides or shows the second line on each strip.</li>
+        <li>Display changes the text size, the spacing and the grid lines. Details hides or shows the second line on each strip. Cast shows names or cast numbers, with a list of who is who at the top.</li>
+        <li>In Schedule, PDF gives you a choice: the full schedule, the one-line schedule with one line per scene, or the day out of days.</li>
       </ul>`,
       actions: [['Open Movie Maker', () => mw.maker?.enter()]]},
 

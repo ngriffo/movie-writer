@@ -177,10 +177,10 @@
   disp.type = 'button'; disp.id = 'mk-display'; disp.textContent = 'Display'; disp.hidden = true; disp.setAttribute('aria-expanded', 'false'); disp.setAttribute('aria-controls', 'mk-panel');
   panel.id = 'mk-panel'; panel.hidden = true; panel.setAttribute('role', 'group'); panel.setAttribute('aria-label', 'Display');
   const radios = (key, label, list) => '<div class="mk-opt" data-key="' + key + '"><b id="mk-o-' + key + '">' + label + '</b><div role="group" aria-labelledby="mk-o-' + key + '">' + list.map(([v, t]) => '<button type="button" data-v="' + v + '">' + t + '</button>').join('') + '</div></div>';
-  panel.innerHTML = radios('size', 'Text size', [['1', 'Standard'], ['2', 'Large'], ['3', 'Largest']]) + radios('room', 'Spacing', [['', 'Tight'], ['1', 'Roomy']]) + radios('more', 'Details', [['1', 'On'], ['', 'Off']]) + radios('grid', 'Grid lines', [['', 'Off'], ['1', 'On']]) + '<div class="mk-secs" hidden></div>';
+  panel.innerHTML = radios('size', 'Text size', [['1', 'Standard'], ['2', 'Large'], ['3', 'Largest']]) + radios('room', 'Spacing', [['', 'Tight'], ['1', 'Roomy']]) + radios('more', 'Details', [['1', 'On'], ['', 'Off']]) + radios('nums', 'Cast', [['', 'Names'], ['1', 'Numbers']]) + radios('grid', 'Grid lines', [['', 'Off'], ['1', 'On']]) + '<div class="mk-secs" hidden></div>';
   $('.hud.top .tools').before(disp, pdf); document.body.append(panel);
-  let look = {size:'1', room:'', more:'1', grid:'1'};
-  try { const v = JSON.parse(localStorage.getItem('mw.maker.display')); if (v && typeof v === 'object') look = {size:['1', '2', '3'].includes(v.size) ? v.size : '1', room:v.room ? '1' : '', more:v.more === '' ? '' : '1', grid:v.grid === '' ? '' : '1'}; } catch {}
+  let look = {size:'1', room:'', more:'1', nums:'', grid:'1'};
+  try { const v = JSON.parse(localStorage.getItem('mw.maker.display')); if (v && typeof v === 'object') look = {size:['1', '2', '3'].includes(v.size) ? v.size : '1', room:v.room ? '1' : '', more:v.more === '' ? '' : '1', nums:v.nums ? '1' : '', grid:v.grid === '' ? '' : '1'}; } catch {}
   function applyLook(){
     document.body.classList.toggle('mk-t2', look.size === '2'); document.body.classList.toggle('mk-t3', look.size === '3'); document.body.classList.toggle('mk-lines', !!look.grid); document.body.classList.toggle('mk-roomy', !!look.room); document.body.classList.toggle('mk-lean', !look.more);
     panel.querySelectorAll('.mk-opt').forEach(o => o.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === look[o.dataset.key]))));
@@ -189,13 +189,13 @@
   function closePanel(back){ if (panel.hidden) return; panel.hidden = true; disp.setAttribute('aria-expanded', 'false'); if (back) disp.focus({preventScroll:true}); }
   disp.onclick = () => {
     if (!panel.hidden) return closePanel(true);
-    panel.querySelector('[data-key=grid]').hidden = !(side === 'schedule' && sched === 'cast'); panel.querySelector('[data-key=room]').hidden = side !== 'schedule'; panel.querySelector('[data-key=more]').hidden = side !== 'schedule' || sched === 'cast'; const secs = panel.querySelector('.mk-secs'); secs.hidden = side !== 'sheets'; secs.innerHTML = secs.hidden ? '' : calls.sections();
+    panel.querySelector('[data-key=grid]').hidden = !(side === 'schedule' && sched === 'cast'); panel.querySelector('[data-key=room]').hidden = side !== 'schedule'; panel.querySelector('[data-key=more]').hidden = panel.querySelector('[data-key=nums]').hidden = side !== 'schedule' || sched === 'cast'; const secs = panel.querySelector('.mk-secs'); secs.hidden = side !== 'sheets'; secs.innerHTML = secs.hidden ? '' : calls.sections();
     panel.hidden = false; disp.setAttribute('aria-expanded', 'true');
     const r = disp.getBoundingClientRect(), bar = $('.hud.top').getBoundingClientRect();
     panel.style.right = Math.max(12, innerWidth - r.right) + 'px'; panel.style.top = bar.bottom + 6 + 'px';
   };
   panel.onclick = e => {
-    const b = e.target.closest('button'); if (!b) return; if (b.dataset.sec){ b.setAttribute('aria-pressed', String(calls.toggle(b.dataset.sec))); return; } look[b.closest('.mk-opt').dataset.key] = b.dataset.v; applyLook();
+    const b = e.target.closest('button'); if (!b) return; if (b.dataset.sec){ b.setAttribute('aria-pressed', String(calls.toggle(b.dataset.sec))); return; } const k = b.closest('.mk-opt').dataset.key; if (k === 'nums'){ keep(); done(true); } look[k] = b.dataset.v; applyLook(); if (k === 'nums') render();
     try { localStorage.setItem('mw.maker.display', JSON.stringify(look)); } catch {}
   };
   addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden){ e.preventDefault(); e.stopPropagation(); closePanel(true); } }, true);
@@ -481,15 +481,19 @@
   const keyOf = x => x.ban ? 'b' + B.days.findIndex(d => d.items.includes(x)) + '.' + B.days.find(d => d.items.includes(x))?.items.indexOf(x) : String(x.idx);
   const itemAt = k => { if (k[0] !== 'b') return D.scenes.find(s => s.idx === +k); const [d, i] = k.slice(1).split('.'); return B.days[+d]?.items[+i]; };
   const banner = x => '<div class="mk-ban" data-strip="' + keyOf(x) + '" tabindex="0" role="button" aria-label="Banner, ' + esc(x.t || 'Note') + '"><button type="button" class="pt' + (x.t ? '' : ' no') + '" data-text tabindex="-1">' + esc(x.t || 'Note') + '</button><i></i><button type="button" class="mk-x" data-unban aria-label="Remove ' + esc(x.t || 'banner') + '" title="Remove" tabindex="-1">×</button><button type="button" class="pt r' + (x.m ? '' : ' no') + '" data-mins aria-label="Length" title="Length" tabindex="-1">' + (x.m ? hm(x.m) : 'Time') + '</button></div>';
+  /* Cast as numbers: the same number a person has on the day out of days and the call sheets */
+  const castNo = (D, k) => D.cast.find(c => c.key === k)?.id ?? '';
+  const onBoard = (D, B) => { const L = new Set(B.days.flatMap(d => d.scenes.flatMap(s => s.people))); return D.cast.filter(c => L.has(c.key)).sort((a, b) => a.id - b.id); };
+  const castKey = () => { const L = look.nums ? onBoard(D, B) : []; return L.length ? '<div class="mk-key">' + L.map(c => '<span><b>' + c.id + '</b>' + esc(c.name) + '</span>').join('') + '</div>' : ''; };
   const strip = (s, d, cls = '', at = null) => {
     if (s.ban) return banner(s);
     const out = d ? s.people.filter(k => isAway(k, d.date)) : [], m = mins(s);
-    return '<div class="mk-strip ' + tone(s) + (picked.has(s.idx) ? ' picked' : '') + (out.length ? ' bad' : '') + cls + '" data-strip="' + s.idx + '" tabindex="0" role="button" aria-pressed="' + picked.has(s.idx) + '" aria-label="Scene ' + esc(s.label) + ', ' + esc(s.home.name) + (out.length ? ', ' + esc(out.map(title).join(', ')) + ' away' : '') + '"><b>' + esc(s.label) + '</b><span>' + s.ie + '</span><b>' + esc(s.home.name) + '</b><span>' + (TIME[s.dn] || '') + '</span><span>' + s.people.map(k => out.includes(k) ? '<em>' + esc(title(k)) + ' away</em>' : esc(title(k))).join(', ') + '</span><span class="r">' + f8(s.e8) + '</span><button type="button" class="pt r' + (m ? '' : ' no') + '" data-mins aria-label="Shoot time" title="Shoot time" tabindex="-1">' + (m ? hm(m) : 'Time') + '</button>' + more(s, at) + '</div>';
+    return '<div class="mk-strip ' + tone(s) + (picked.has(s.idx) ? ' picked' : '') + (out.length ? ' bad' : '') + cls + '" data-strip="' + s.idx + '" tabindex="0" role="button" aria-pressed="' + picked.has(s.idx) + '" aria-label="Scene ' + esc(s.label) + ', ' + esc(s.home.name) + (out.length ? ', ' + esc(out.map(title).join(', ')) + ' away' : '') + '"><b>' + esc(s.label) + '</b><span>' + s.ie + '</span><b>' + esc(s.home.name) + '</b><span>' + (TIME[s.dn] || '') + '</span><span' + (look.nums && s.people.length ? ' title="' + esc(s.people.map(title).join(', ')) + '"' : '') + '>' + s.people.map(k => { const n = look.nums ? castNo(D, k) : esc(title(k)); return out.includes(k) ? '<em>' + n + ' away</em>' : n; }).join(look.nums ? '\u2002' : ', ') + '</span><span class="r">' + f8(s.e8) + '</span><button type="button" class="pt r' + (m ? '' : ' no') + '" data-mins aria-label="Shoot time" title="Shoot time" tabindex="-1">' + (m ? hm(m) : 'Time') + '</button>' + more(s, at) + '</div>';
   };
   const more = (s, at) => { const l = told(s, 'line'), p = place(s); return '<button type="button" class="pt ds' + (l ? '' : ' no') + '" data-desc tabindex="-1">' + esc(l || 'Description') + '</button><button type="button" class="pt lc' + (p ? '' : ' no') + '" data-loc tabindex="-1">' + esc(p || 'Location') + '</button><span class="pt ck">' + (at === null ? '' : oclock(at)) + '</span>'; };
   function boardHtml(){
     const out = drag ? new Set(drag.scenes) : null, gap = drag ? '<div class="mk-gap" style="height:' + drag.height + 'px"></div>' : '';
-    return '<button type="button" class="mk-offbtn" data-off aria-haspopup="dialog">Days off</button><div class="mk-cols" aria-hidden="true"><span>Scene</span><span>I/E</span><span>Set</span><span>D/N</span><span>Cast</span><span class="r">Pages</span><span class="r">Time</span></div>' + B.days.map((d, i) => {
+    return '<button type="button" class="mk-offbtn" data-off aria-haspopup="dialog">Days off</button><div class="mk-cols" aria-hidden="true"><span>Scene</span><span>I/E</span><span>Set</span><span>D/N</span><span>Cast</span><span class="r">Pages</span><span class="r">Time</span></div>' + castKey() + B.days.map((d, i) => {
       const L = out ? d.items.filter(s => !out.has(s)) : d.items, here = drag?.to && drag.to.day === d.id, ck = clock(d, L), cells = L.map(s => strip(s, d, '', ck.at.get(s))), gone = drag ? null : between(B.days[i - 1], d), all = here ? [...L, ...drag.scenes] : L, sc = all.filter(x => !x.ban), t = time(all), away1 = clash({scenes:sc, date:d.date}).length;
       if (here) cells.splice(Math.min(drag.to.at, cells.length), 0, gap);
       return (gone ? '<div class="mk-off"><b>' + gone.n + '</b>' + gone.list.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' : '') + '<section class="mk-day" data-day="' + d.id + '"><header><h2>Day ' + (i + 1) + '</h2><label class="mk-date' + (d.date ? '' : ' none') + '"><span>' + (d.date ? esc(say(d.date)) : 'Set date') + '</span><input type="date" value="' + d.date + '" aria-label="Date of day ' + (i + 1) + '"></label>' +
@@ -847,6 +851,7 @@
   MW.addCommand('Movie Writer', leave, '', 'Movie Maker');
   MW.addCommand('Breakdown PDF', () => makePdf('breakdown'), '', 'Movie Maker');
   MW.addCommand('Schedule PDF', () => makePdf('schedule'), '', 'Movie Maker');
+  MW.addCommand('One-Line Schedule PDF', () => makePdf('oneline'), '', 'Movie Maker');
   MW.addCommand('Day Out of Days', () => { enter(); show('schedule'); schedTabs[2].click(); }, '', 'Movie Maker');
   MW.addCommand('Day Out of Days PDF', () => makePdf('dood'), '', 'Movie Maker');
   MW.addCommand('Production Header', () => { enter(); if (on) openHead(); }, '', 'Movie Maker');
@@ -884,7 +889,7 @@
   const INK = {intd:'1 1 1', extd:'0.957 0.804 0.333', intn:'0.663 0.776 0.902', extn:'0.612 0.78 0.604', dusk:'0.945 0.671 0.545'};
   function layout(D, name, kind){
     const wide = kind === 'dood', L0 = 64, R0 = wide ? 992 : 752, tallPt = wide ? 612 : 792;
-    const pages = [], dept = wide ? 'Day Out of Days' : kind === 'schedule' ? 'Shooting Schedule' : 'Art Department'; let raw = '', y = 0, pics = [];
+    const pages = [], dept = wide ? 'Day Out of Days' : kind === 'schedule' ? 'Shooting Schedule' : kind === 'oneline' ? 'One-Line Schedule' : 'Art Department'; let raw = '', y = 0, pics = [];
     const n2 = v => (v * PX).toFixed(2), ny = v => (tallPt - v * PX).toFixed(2);
     const text = (x, yy, s, size = 11, face = 'F20', o = {}) => {
       s = String(s); const P = MW.pdfExport.pdfString, wd = LETTERS[face], num = o.right && /\d/.test(s) && !/[a-z]/i.test(s); // figures in a column line up
@@ -964,13 +969,41 @@
       }
       return pages;
     }
+    // cast numbers, spaced apart, and who they are
+    const castNos = s => s.people.map(k => castNo(D, k)).join('\u00a0\u00a0 ');
+    const keyRow = L => {
+      let x = L0 + 8; y += 16; L.forEach(c => { const a = span(c.id, 11, 'F21') + 5, w = a + span(c.name, 11); if (x > L0 + 8 && x + w > R0 - 8){ x = L0 + 8; y += 15; } text(x, y, c.id, 11, 'F21'); text(x + a, y, c.name); x += w + 18; }); y += 9;
+    };
+    if (kind === 'oneline'){
+      const P = plan(D), used = P.days.filter(d => d.scenes.length), set = used.flatMap(d => d.scenes), facts = [word1(used.length, 'day'), word1(set.length, 'scene'), [f8(sum(set)), 'pages']];
+      const begin = () => {
+        const first = !pages.length; start('One-Line Schedule', facts); rule(L0, R0, y, 1); const K = first ? onBoard(D, P) : []; if (K.length){ keyRow(K); rule(L0, R0, y, 1); }
+        y += 16; [[L0 + 8, 'Scene'], [L0 + 50, 'I/E'], [L0 + 86, 'Set'], [L0 + 262, 'Description'], [L0 + 488, 'D/N'], [L0 + 534, 'Cast'], [R0 - 8, 'Pages', 1]].forEach(c => text(c[0], y, c[1], 10.5, 'F22', {right:c[2]})); y += 8; rule(L0, R0, y, 1);
+      };
+      const head = (d, more) => {
+        y += 28; const w = text(L0 + 8, y, 'Day ' + (P.days.indexOf(d) + 1), 14, 'F21'); text(L0 + w + 22, y, more ? 'continued' : [d.date && say(d.date), d.call !== null && 'Call ' + oclock(d.call)].filter(Boolean).join('     '));
+        const n = text(R0 - 8, y, f8(sum(d.scenes)), 11, 'F21', {right:1}); text(R0 - 18 - n, y, plural(d.scenes.length, 'scene'), 11, 'F20', {right:1}); y += 9; rule(L0, R0, y, 1);
+      };
+      begin();
+      used.forEach(d => {
+        const R = d.scenes.map(s => { const l = told(s, 'line'), c = [wrap(s.label, 38, 11, 'F21'), wrap(s.home.name, 166, 11, 'F21'), l ? wrap(l, 216) : [], wrap(castNos(s), 98)]; return {s, c, h:23 + (Math.max(...c.map(x => x.length)) - 1) * 13}; });
+        if (y + 37 + R[0].h > END){ finish(); begin(); }
+        head(d);
+        R.forEach(({s, c, h}) => {
+          if (y + h > END){ finish(); begin(); head(d, true); }
+          const at = y + 15; [[L0 + 8, 'F21'], [L0 + 86, 'F21'], [L0 + 262, 'F20'], [L0 + 534, 'F20']].forEach(([x, f], i) => c[i].forEach((t, j) => t && text(x, at + j * 13, t, 11, f)));
+          text(L0 + 50, at, s.ie); text(L0 + 488, at, TIME[s.dn] || ''); text(R0 - 8, at, f8(s.e8), 11, 'F20', {right:1}); y += h; rule(L0, R0, y);
+        });
+      });
+      finish(); return pages;
+    }
     if (kind === 'schedule'){
       const timed = P => P.days.some(d => time(d.items));
       const P = plan(D), set = P.days.flatMap(d => d.scenes), used = P.days.filter(d => d.items.length), clock1 = timed(P), facts = [word1(used.length, 'day'), word1(set.length, 'scene'), [f8(sum(set)), 'pages']];
-      const begin = () => { start('Schedule', facts); rule(L0, R0, y, 1); y += 16; [[L0 + 8, 'Scene'], [L0 + 48, 'I/E'], [L0 + 82, 'Set'], [L0 + 326, 'D/N'], [L0 + 368, 'Cast'], [R0 - (clock1 ? 56 : 8), 'Pages', 1], clock1 && [R0 - 8, 'Time', 1]].forEach(c => c && text(c[0], y, c[1], 10.5, 'F22', {right:c[2]})); y += 8; rule(L0, R0, y, 1); y += 16; };
+      const begin = () => { const K = look.nums && !pages.length ? onBoard(D, P) : []; start('Schedule', facts); rule(L0, R0, y, 1); if (K.length){ keyRow(K); rule(L0, R0, y, 1); } y += 16; [[L0 + 8, 'Scene'], [L0 + 48, 'I/E'], [L0 + 82, 'Set'], [L0 + 326, 'D/N'], [L0 + 368, 'Cast'], [R0 - (clock1 ? 56 : 8), 'Pages', 1], clock1 && [R0 - 8, 'Time', 1]].forEach(c => c && text(c[0], y, c[1], 10.5, 'F22', {right:c[2]})); y += 8; rule(L0, R0, y, 1); y += 16; };
       const head = (big, small, L) => { const w = text(L0 + 1, y + 15, big, 16, 'F21'); if (small) text(L0 + w + 14, y + 15, small, 11); const sc = L.filter(x => !x.ban), t = time(L); let x = R0 - 1; [t && big !== 'Boneyard' ? hm(t) : '', f8(sum(sc))].forEach(n => { if (n) x -= text(x, y + 15, n, 11, 'F21', {right:1}) + 14; }); text(x, y + 15, plural(sc.length, 'scene'), 11, 'F20', {right:1}); y += 22; rule(L0, R0, y, 1); y += 4; };
       const block = (big, small, L, at) => {
-        const tall = s => { if (s.ban) return {s, h:19}; const a = wrap(s.home.name, 236, 11, 'F21'), b = wrap(s.people.map(title).join(', '), clock1 ? 226 : 274); const n = Math.max(a.length, b.length), l = look.more && told(s, 'line'), p = look.more && place(s), t = look.more && at?.get(s);
+        const tall = s => { if (s.ban) return {s, h:19}; const a = wrap(s.home.name, 236, 11, 'F21'), b = wrap(look.nums ? castNos(s) : s.people.map(title).join(', '), clock1 ? 226 : 274); const n = Math.max(a.length, b.length), l = look.more && told(s, 'line'), p = look.more && place(s), t = look.more && at?.get(s);
           const m = l ? wrap(l, 276) : [], q = p ? wrap(p, clock1 ? 210 : 274) : [], k = Math.max(m.length, q.length, Number.isFinite(t) ? 1 : 0); return {s, a, b, n, m, q, t, h:21 + (n - 1 + k) * 13 + (k ? 2 : 0)}; }, R = L.map(tall);
         if (y + 27 + R[0].h > END){ finish(); begin(); }
         // each day is one block with rounded ends; a day that runs over a page gets rounded ends on both
@@ -1052,7 +1085,7 @@
     return pages;
   }
   async function makePdf(kind = side === 'schedule' && sched === 'cast' ? 'dood' : side){
-    keep(); done(true); calls.done(true); const data = read(), what = {schedule:'Schedule', dood:'Day Out of Days', sheets:'Call Sheet ' + calls.name()}[kind] || 'Breakdown';
+    keep(); done(true); calls.done(true); const data = read(), what = {schedule:'Schedule', oneline:'One-Line Schedule', dood:'Day Out of Days', sheets:'Call Sheet ' + calls.name()}[kind] || 'Breakdown';
     if (!data.scenes.length){ MW.toast('No scenes yet'); return; }
     if (kind === 'dood' && !data.cast.length){ MW.toast('No cast yet'); return; }
     if (kind !== 'breakdown' && plan(data).bone.length === data.scenes.length){ MW.toast('No scenes scheduled yet'); return; }
@@ -1067,7 +1100,24 @@
       const check = kind === 'sheets' ? calls.check() : 0; MW.toast('PDF saved to your Downloads · ' + plural(pages.length, 'page') + (check ? ' · ' + plural(check, 'warning') + ' on this day' : ''), check ? 6000 : 3500);
     } catch (err){ console.error(err); MW.toast('Could not make the PDF. Try again.', 4000); }
   }
-  pdf.onclick = () => makePdf();
+  // Schedule prints three ways, so its PDF button asks which. ⌘P makes the one on screen
+  const ways = document.createElement('div'), WAYS = [['schedule', 'Full schedule'], ['oneline', 'One-line schedule'], ['dood', 'Day out of days']];
+  ways.id = 'mk-ways'; ways.hidden = true; ways.setAttribute('role', 'menu'); ways.setAttribute('aria-label', 'PDF');
+  ways.innerHTML = WAYS.map(([k, t]) => '<button type="button" role="menuitem" data-way="' + k + '">' + t + '</button>').join(''); document.body.append(ways);
+  function shutWays(back){ if (ways.hidden) return; ways.hidden = true; pdf.setAttribute('aria-expanded', 'false'); if (back) pdf.focus({preventScroll:true}); }
+  pdf.onclick = () => {
+    if (side !== 'schedule') return makePdf(); if (!ways.hidden) return shutWays(true);
+    ways.hidden = false; pdf.setAttribute('aria-expanded', 'true'); const r = pdf.getBoundingClientRect();
+    ways.style.right = Math.max(12, innerWidth - r.right) + 'px'; ways.style.top = $('.hud.top').getBoundingClientRect().bottom + 6 + 'px'; ways.firstChild.focus({preventScroll:true});
+  };
+  ways.onclick = e => { const b = e.target.closest('[data-way]'); if (!b) return; shutWays(true); makePdf(b.dataset.way); };
+  ways.onkeydown = e => {
+    const L = [...ways.children], i = L.indexOf(document.activeElement);
+    if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); shutWays(true); } else if (e.key === 'Tab') shutWays(true);
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); L[(i + (e.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length].focus(); }
+  };
+  document.addEventListener('pointerdown', e => { if (!ways.contains(e.target) && !pdf.contains(e.target)) shutWays(); });
+  addEventListener('resize', () => shutWays()); new MutationObserver(() => { if (side === 'schedule' && !pdf.hidden) pdf.setAttribute('aria-haspopup', 'menu'); else { pdf.removeAttribute('aria-haspopup'); pdf.removeAttribute('aria-expanded'); ways.hidden = true; } }).observe(pdf, {attributes:true, attributeFilter:['hidden', 'title']});
   Object.assign(calls, MW.callSheets({root, rows, sheet, count, view, esc, title, by, plural, two, f8, sum, CAT, LEFT, RIGHT, TIME, INK, items, told, place, putPlace, mins, tone, clock, oclock, readClock, dood, store, change, render:() => render(), show:s => show(s), goDay, isAway, head, words, picOk, film, span, wrap, cut}));
   MW.maker = {read, title, daysFor:k => { const D = read(); return calls.forPart(k, D, plan(D)); }, enter, leave, makePdf, logo:bend, get on(){ return on; }, get side(){ return side; }, get pdfName(){ return what(); }, show};
 })();
