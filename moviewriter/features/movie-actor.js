@@ -217,11 +217,11 @@
   }
   function follow(el){
     if (!el) return;
-    const a = el.getBoundingClientRect(), v = page.getBoundingClientRect(), my = page.querySelector('.ac-mine')?.getBoundingClientRect();
+    const a = el.getBoundingClientRect(), v = page.getBoundingClientRect(), k = bar.getBoundingClientRect(), end = k.height ? Math.min(v.bottom, k.top) : v.bottom, my = page.querySelector('.ac-mine')?.getBoundingClientRect();
     if (my && page.scrollHeight <= page.clientHeight) return;
     // keep your own line in sight too when both fit
-    const low = my && my.bottom - a.top < v.height - 40 ? my.bottom : a.bottom;
-    if (a.top < v.top + 10) page.scrollTop += a.top - v.top - 24; else if (low > v.bottom - 10) page.scrollTop += Math.min(low - v.bottom + 24, a.top - v.top - 24);
+    const low = my && my.bottom - a.top < end - v.top - 40 ? my.bottom : a.bottom;
+    if (a.top < v.top + 10) page.scrollTop += a.top - v.top - 24; else if (low > end - 10) page.scrollTop += Math.min(low - end + 24, a.top - v.top - 24);
   }
 
   /* ================= hands ================= */
