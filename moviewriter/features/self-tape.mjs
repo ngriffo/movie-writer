@@ -6,7 +6,7 @@ import {shelf, sound} from './actor-voices.mjs';
 
 export function selfTape(A){
   const {esc, html, button, plural} = A, W = ms => new Promise(r => setTimeout(r, ms)), handheld = matchMedia('(pointer:coarse)').matches;
-  let on = false, s = null, view = 'ready', stream = null, opening = 0, why = '', takes = [], roll = null, watching = null, url = '';
+  let on = false, s = null, doc = '', view = 'ready', stream = null, opening = 0, why = '', takes = [], roll = null, watching = null, url = '';
   let show = ['off', 'letters', 'show'].includes(A.kept().tape) ? A.kept().tape : 'off', face = A.kept().face === 'environment' ? 'environment' : 'user';
   const film = document.createElement('div'); film.className = 'ac-film'; film.hidden = true; film.innerHTML = '<video playsinline muted autoplay></video><div class="ac-near" hidden></div><div class="ac-time" hidden></div><div class="ac-fb"></div><div class="ac-count" hidden></div>'; A.root.append(film);
   const cam = film.querySelector('video'), near = film.querySelector('.ac-near'), time = film.querySelector('.ac-time'), fb = film.querySelector('.ac-fb'), count = film.querySelector('.ac-count');
@@ -150,7 +150,7 @@ export function selfTape(A){
   return {
     draw, get rolling(){ return !!roll; }, get watching(){ return !!watching; }, finish,
     async load(doc){ takes = []; try { const L = await shelf.takes(doc); if (doc === A.doc()) takes = L; } catch {} if (on){ if (here().length && view === 'ready' && !stream) view = 'takes'; draw(); } },
-    enter(scene){ on = true; if (s !== scene){ s = scene; why = ''; view = here().length ? 'takes' : 'ready'; } draw(); },
+    enter(scene){ on = true; if (s !== scene){ const was = s && doc + key(); s = scene; doc = A.doc(); if (was !== doc + key() || view === 'takes' && !here().length){ why = ''; view = here().length ? 'takes' : 'ready'; } } draw(); }, // the same scene read again, as when the phone is turned, stays where it was
     leave(){ if (!on) return; on = false; shut(); if (roll) finish(); off(); film.hidden = true; full(); A.root.classList.remove('upright'); why = ''; },
     hide(){ if (roll) finish(); else off(); }, back(){ if (on) draw(); },
     space(){ if (!roll) return false; if (fb.querySelector('[data-k=t-next]')) roll.go?.(); return true; },
