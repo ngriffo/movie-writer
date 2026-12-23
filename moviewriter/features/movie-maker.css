@@ -4,7 +4,7 @@
 body{--mk-type:'Public Sans',var(--sans)}
 #side-switch{border:0;background:none;padding:0;margin:0;cursor:pointer;display:block;border-radius:6px;color:inherit}
 #side-switch:focus-visible{outline:2px solid currentColor;outline-offset:4px}
-html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-cal,#mk-off,#mk-kinds,#mk-head *,.mk-opt,.mk-lists)[hidden]{display:none!important}
+html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-cal,#mk-off,#mk-kinds,#mk-move,.mk-secs,#mk-head *,.mk-opt,.mk-lists)[hidden]{display:none!important}
 #side-switch{position:relative}
 #side-switch canvas{position:absolute;left:-27.75px;top:0;width:118px;height:40px;display:none;pointer-events:none;overflow:visible}
 #side-switch.morph canvas{display:block}

@@ -142,6 +142,10 @@
         <li>Add banner puts in lunch, a company move or a note. Drag it where you want it, and click it to change it.</li>
         <li>Shift-click or ${k('⌘')}-click strips to move several at once. ${k('⌘Z')} undoes. Double-click a strip to open its scene.</li>
         <li>Cast is the day out of days. It fills in from the board: S start, W work, H hold, F finish. Click a name to mark the days they are away. If they are scheduled on one of those days, it shows in red.</li>
+        <li>Call Sheets makes a sheet for each shoot day. Scenes, start times, cast and what each scene needs come from Schedule and Breakdown. Click anything faint to type it: addresses, the hospital, actors, their times, the crew. Tab goes to the next one.</li>
+        <li>Actors, addresses and crew are typed once and show on every day. Crew times, meals, radio channels and late numbers carry on from the day before until you change them.</li>
+        <li>Move times changes the crew call. Move everyone takes every time on the sheet with it. If an actor is ready after their scene starts, it shows in red.</li>
+        <li>On a call sheet, Display chooses which parts show. The PDF is the front and the crew page, without anything you left empty. Addresses in it open in Maps.</li>
         <li>Click the top of the page to add a picture, your company and the crew. It prints on the first page of every PDF.</li>
         <li>Display changes the text size, the spacing and the grid lines. Details hides or shows the second line on each strip.</li>
       </ul>`,

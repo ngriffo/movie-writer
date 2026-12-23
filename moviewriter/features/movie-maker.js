@@ -9,7 +9,7 @@
    state.extra.makerHead and makerAway. A scene's one-line description is line on its heading. A set's
    real location is loc on every heading of the set; loc1 is one scene shot somewhere else. A day's call
    is shoot.call (minutes after midnight) on its first strip. Shooting weekdays and named days off are
-   state.extra.makerOff {week, days}. */
+   state.extra.makerOff {week, days}. Call Sheets, the third tab, is features/call-sheets.js. */
 (() => {
   const MW = window.MW;
   if (!MW || MW.NATIVE || !MW.production) return;
@@ -168,7 +168,7 @@
   /* ================= the Movie Maker screen ================= */
   const tabs = document.createElement('div');
   tabs.className = 'document-tabs mk-tabs'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Movie Maker'); tabs.hidden = true;
-  tabs.innerHTML = '<button type="button" role="tab" data-side="breakdown" aria-selected="true" aria-controls="movie-maker">Breakdown</button><button type="button" role="tab" data-side="schedule" aria-selected="false" aria-controls="movie-maker" tabindex="-1">Schedule</button>';
+  tabs.innerHTML = '<button type="button" role="tab" data-side="breakdown" aria-selected="true" aria-controls="movie-maker">Breakdown</button><button type="button" role="tab" data-side="schedule" aria-selected="false" aria-controls="movie-maker" tabindex="-1">Schedule</button><button type="button" role="tab" data-side="sheets" aria-selected="false" aria-controls="movie-maker" tabindex="-1">Call Sheets</button>';
   $('.document-tabs').after(tabs);
   const pdf = document.createElement('button');
   pdf.type = 'button'; pdf.id = 'mk-pdf'; pdf.textContent = 'PDF'; pdf.title = 'Breakdown PDF  ⌘P'; pdf.hidden = true;
@@ -177,7 +177,7 @@
   disp.type = 'button'; disp.id = 'mk-display'; disp.textContent = 'Display'; disp.hidden = true; disp.setAttribute('aria-expanded', 'false'); disp.setAttribute('aria-controls', 'mk-panel');
   panel.id = 'mk-panel'; panel.hidden = true; panel.setAttribute('role', 'group'); panel.setAttribute('aria-label', 'Display');
   const radios = (key, label, list) => '<div class="mk-opt" data-key="' + key + '"><b id="mk-o-' + key + '">' + label + '</b><div role="group" aria-labelledby="mk-o-' + key + '">' + list.map(([v, t]) => '<button type="button" data-v="' + v + '">' + t + '</button>').join('') + '</div></div>';
-  panel.innerHTML = radios('size', 'Text size', [['1', 'Standard'], ['2', 'Large'], ['3', 'Largest']]) + radios('room', 'Spacing', [['', 'Tight'], ['1', 'Roomy']]) + radios('more', 'Details', [['1', 'On'], ['', 'Off']]) + radios('grid', 'Grid lines', [['', 'Off'], ['1', 'On']]);
+  panel.innerHTML = radios('size', 'Text size', [['1', 'Standard'], ['2', 'Large'], ['3', 'Largest']]) + radios('room', 'Spacing', [['', 'Tight'], ['1', 'Roomy']]) + radios('more', 'Details', [['1', 'On'], ['', 'Off']]) + radios('grid', 'Grid lines', [['', 'Off'], ['1', 'On']]) + '<div class="mk-secs" hidden></div>';
   $('.hud.top .tools').before(disp, pdf); document.body.append(panel);
   let look = {size:'1', room:'', more:'1', grid:'1'};
   try { const v = JSON.parse(localStorage.getItem('mw.maker.display')); if (v && typeof v === 'object') look = {size:['1', '2', '3'].includes(v.size) ? v.size : '1', room:v.room ? '1' : '', more:v.more === '' ? '' : '1', grid:v.grid === '' ? '' : '1'}; } catch {}
@@ -189,13 +189,13 @@
   function closePanel(back){ if (panel.hidden) return; panel.hidden = true; disp.setAttribute('aria-expanded', 'false'); if (back) disp.focus({preventScroll:true}); }
   disp.onclick = () => {
     if (!panel.hidden) return closePanel(true);
-    panel.querySelector('[data-key=grid]').hidden = !(side === 'schedule' && sched === 'cast'); panel.querySelector('[data-key=room]').hidden = side !== 'schedule'; panel.querySelector('[data-key=more]').hidden = side !== 'schedule' || sched === 'cast';
+    panel.querySelector('[data-key=grid]').hidden = !(side === 'schedule' && sched === 'cast'); panel.querySelector('[data-key=room]').hidden = side !== 'schedule'; panel.querySelector('[data-key=more]').hidden = side !== 'schedule' || sched === 'cast'; const secs = panel.querySelector('.mk-secs'); secs.hidden = side !== 'sheets'; secs.innerHTML = secs.hidden ? '' : calls.sections();
     panel.hidden = false; disp.setAttribute('aria-expanded', 'true');
     const r = disp.getBoundingClientRect(), bar = $('.hud.top').getBoundingClientRect();
     panel.style.right = Math.max(12, innerWidth - r.right) + 'px'; panel.style.top = bar.bottom + 6 + 'px';
   };
   panel.onclick = e => {
-    const b = e.target.closest('button'); if (!b) return; look[b.closest('.mk-opt').dataset.key] = b.dataset.v; applyLook();
+    const b = e.target.closest('button'); if (!b) return; if (b.dataset.sec){ b.setAttribute('aria-pressed', String(calls.toggle(b.dataset.sec))); return; } look[b.closest('.mk-opt').dataset.key] = b.dataset.v; applyLook();
     try { localStorage.setItem('mw.maker.display', JSON.stringify(look)); } catch {}
   };
   addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden){ e.preventDefault(); e.stopPropagation(); closePanel(true); } }, true);
@@ -205,10 +205,11 @@
   root.id = 'movie-maker'; root.hidden = true; root.setAttribute('aria-label', 'Breakdown');
   root.innerHTML = '<div class="mk-side"><div class="mk-lists" role="tablist" aria-label="Breakdown lists">' +
     [['sets','Sets'],['scenes','Scenes'],['props','Props'],['cast','Cast']].map(([k, n]) => '<button type="button" role="tab" data-list="' + k + '">' + n + '</button>').join('') +
-    '</div><div class="mk-lists mk-sched" role="tablist" aria-label="Schedule lists" hidden><button type="button" role="tab" data-sched="days">Days</button><button type="button" role="tab" data-sched="bone">Boneyard</button><button type="button" role="tab" data-sched="cast">Cast</button></div><div class="mk-rows"></div><div class="mk-count"></div></div><div class="mk-view"><article class="mk-sheet"></article></div>';
+    '</div><div class="mk-lists mk-sched" role="tablist" aria-label="Schedule lists" hidden><button type="button" role="tab" data-sched="days">Days</button><button type="button" role="tab" data-sched="bone">Boneyard</button><button type="button" role="tab" data-sched="cast">Cast</button></div><div class="mk-lists mk-sched mk-calls" hidden><button type="button" aria-selected="true" tabindex="-1">Days</button></div><div class="mk-rows"></div><div class="mk-count"></div></div><div class="mk-view"><article class="mk-sheet"></article></div>';
   document.body.append(root);
   const rows = root.querySelector('.mk-rows'), view = root.querySelector('.mk-view'), sheet = root.querySelector('.mk-sheet'), count = root.querySelector('.mk-count');
   const listTabs = [...root.querySelectorAll('[data-list]')];
+  const calls = {ids:() => []}; // the Call Sheets tab
   let on = false, side = 'breakdown', list = 'sets', chosen = {}, D = null, ctx = null, adding = null, late = false;
 
   const row = (key, n, name, sub, len) => '<button type="button" class="mk-row" data-key="' + esc(key) + '"><u>' + esc(n) + '</u><b title="' + esc(name) + '">' + esc(name) + '</b><i>' + esc(sub) + '</i><em>' + esc(len) + '</em></button>';
@@ -250,6 +251,7 @@
   function render(){
     if (!on) return;
     if (side === 'schedule') return renderBoard();
+    if (side === 'sheets'){ if (calls.typing()) return; D = read(); B = plan(D); ctx = null; pdf.disabled = !B.days.some(d => d.scenes.length); return calls.render(D, B); }
     const field = sheet.querySelector('input');
     if (field && adding && document.activeElement === field && field.value){ late = true; return; } // finish typing first
     late = false; D = read(); ctx = null;
@@ -265,23 +267,23 @@
     const input = sheet.querySelector('input'); if (input){ input.focus({preventScroll:true}); if (adding?.[0] === '@') input.select(); }
     pdf.disabled = !D.sets.length;
   }
-  function choose(key){ if (side === 'schedule') return; chosen[list] = key; adding = null; render(); view.scrollTop = 0; rows.querySelector('.on')?.scrollIntoView({block:'nearest'}); }
+  function choose(key){ if (side !== 'breakdown') return; chosen[list] = key; adding = null; render(); view.scrollTop = 0; rows.querySelector('.on')?.scrollIntoView({block:'nearest'}); }
   function toScript(idx){ const s = D.scenes.find(x => x.idx === idx); if (!s) return; leave(); MW.jumpTo(s.b); }
   listTabs.forEach((b, i) => {
     b.onclick = () => { list = b.dataset.list; adding = null; rows.scrollTop = 0; render(); view.scrollTop = 0; rows.querySelector('.on')?.scrollIntoView({block:'nearest'}); };
     b.onkeydown = e => { const d = {ArrowRight:1, ArrowLeft:-1}[e.key]; if (!d) return; e.preventDefault(); const n = listTabs[(i + d + listTabs.length) % listTabs.length]; n.click(); n.focus(); };
   });
-  rows.onclick = e => { if (side === 'schedule') return pickRow(e); const b = e.target.closest('.mk-row'); if (b){ choose(b.dataset.key); rows.querySelector('.on')?.focus({preventScroll:true}); } };
+  rows.onclick = e => { if (side === 'schedule') return pickRow(e); if (side === 'sheets') return calls.pick(e); const b = e.target.closest('.mk-row'); if (b){ choose(b.dataset.key); rows.querySelector('.on')?.focus({preventScroll:true}); } };
   rows.onkeydown = e => {
-    if (side === 'schedule') return;
+    if (side === 'schedule') return; if (side === 'sheets') return calls.rowKey(e);
     const d = {ArrowDown:1, ArrowUp:-1}[e.key]; if (!d) return; e.preventDefault();
     const cur = rows.querySelector('.on'), n = cur && (d > 0 ? cur.nextElementSibling : cur.previousElementSibling); if (!n) return;
     choose(n.dataset.key); rows.querySelector('.on').focus({preventScroll:true});
   };
   sheet.addEventListener('mousedown', e => { if (sheet.querySelector('input') && e.target.closest('button')) e.preventDefault(); });
   sheet.onclick = e => {
-    if (e.target.closest('[data-head]')){ keep(); return openHead(); }
-    if (side === 'schedule') return clickBoard(e);
+    if (e.target.closest('[data-head]')){ keep(); calls.done(true); return openHead(); }
+    if (side === 'schedule') return clickBoard(e); if (side === 'sheets') return calls.click(e);
     const t = e.target, cat = t.closest('[data-cat]')?.dataset.cat, key = t.closest('[data-key]')?.dataset.key;
     const tr = t.closest('tr[data-scene]'); if (tr) return toScript(+tr.dataset.scene);
     if (t.closest('[data-add],[data-more]')){ keep(); adding = t.dataset.more || cat; render(); return; }
@@ -297,7 +299,7 @@
     change(() => k === '@line' ? MW.setMeta(s.b, {line:v || null}) : ctx.one ? putPlace(s, v) : putSet(ctx.set, v)); MW.scheduleSave();
   }
   sheet.addEventListener('keydown', e => {
-    if (e.target.tagName !== 'INPUT' || side === 'schedule') return;
+    if (e.target.tagName !== 'INPUT' || side !== 'breakdown') return;
     if (e.key === 'Enter' && !e.isComposing){ e.preventDefault(); const c = adding, had = e.target.value.trim(); keep(); if (had && c[0] !== '@') adding = c; render(); if (c[0] === '@') sheet.querySelector('[data-more="' + c + '"]')?.focus({preventScroll:true}); }
     else if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); const c = adding; e.target.value = ''; adding = null; render(); if (c?.[0] === '@') sheet.querySelector('[data-more="' + c + '"]')?.focus({preventScroll:true}); }
   });
@@ -419,7 +421,7 @@
       if (JSON.stringify(MW.getMeta(s.b).shoot) !== JSON.stringify(v)) MW.setMeta(s.b, {shoot:v});
     });
   }
-  const fresh = days => Math.floor(Math.max(0, ...days.map(d => d.id))) + 1;
+  const fresh = days => Math.floor(Math.max(0, ...days.map(d => d.id), ...calls.ids())) + 1; // never the number of a removed day that has a call sheet
   // to: {day:id | 'new' | 'bone', at: place among that day's other strips}. A banner dropped in the Boneyard is gone.
   function moveStrips(moving, to){
     const set = new Set(moving), P = B;
@@ -681,14 +683,14 @@
     sheet.innerHTML = headHtml(true) + (total ? (sched === 'cast' ? doodHtml() : boardHtml()) : '<h1>No scenes yet</h1>');
     if (across) { const t = sheet.querySelector('.mk-dood'); if (t) t.scrollLeft = across; }
   }
-  const what = () => side !== 'schedule' ? 'Breakdown' : sched === 'cast' ? 'Day Out of Days' : 'Schedule';
+  const what = () => side === 'sheets' ? 'Call Sheet' : side !== 'schedule' ? 'Breakdown' : sched === 'cast' ? 'Day Out of Days' : 'Schedule';
   function show(which){
     if (!on || side === which) return;
-    keep(); done(true); shutCal(); shutKinds(); shutOff(); side = which; picked.clear(); anchor = null; sched = null;
+    keep(); done(true); calls.done(true); calls.forget(); shutCal(); shutKinds(); shutOff(); closePanel(); side = which; picked.clear(); anchor = null; sched = null;
     sideTabs.forEach(b => { const s = b.dataset.side === which; b.setAttribute('aria-selected', String(s)); b.tabIndex = s ? 0 : -1; });
     const board = which === 'schedule';
-    root.querySelector('.mk-lists:not(.mk-sched)').hidden = board; root.querySelector('.mk-sched').hidden = !board;
-    root.classList.toggle('board', board); root.setAttribute('aria-label', board ? 'Schedule' : 'Breakdown');
+    root.querySelector('.mk-lists:not(.mk-sched)').hidden = which !== 'breakdown'; root.querySelector('.mk-sched').hidden = !board; root.querySelector('.mk-calls').hidden = which !== 'sheets'; root.classList.toggle('sheets', which === 'sheets');
+    root.classList.toggle('board', board); root.setAttribute('aria-label', sideTabs.find(b => b.dataset.side === which).textContent);
     rows.scrollTop = 0; render(); pdf.title = what() + ' PDF  ⌘P'; view.scrollTop = 0;
   }
   const arrows = (L, i, e) => { const d = {ArrowRight:1, ArrowLeft:-1}[e.key]; if (!d) return; e.preventDefault(); const n = L[(i + d + L.length) % L.length]; n.click(); n.focus(); };
@@ -705,6 +707,7 @@
     root.querySelector('[data-strip="' + idx + '"]')?.focus({preventScroll:true});
   }
   let ate = false; // the click that ends a drag is not a click
+  function goDay(id){ show('schedule'); sched = 'days'; paint(); sheet.querySelector('[data-day="' + id + '"]')?.scrollIntoView({block:'start'}); }
   function pickRow(e){
     if (ate) return; const st = e.target.closest('[data-strip]'); if (st) return select(+st.dataset.strip, e);
     const c = e.target.closest('[data-cast]');
@@ -815,7 +818,7 @@
   }
   function leave(){
     if (!on) return;
-    drop(false); keep(); done(true); shutCal(); shutKinds(); shutOff(); on = false; adding = null;
+    drop(false); keep(); done(true); calls.done(true); calls.forget(); shutCal(); shutKinds(); shutOff(); on = false; adding = null;
     document.body.classList.remove('maker'); bend();
     root.hidden = tabs.hidden = pdf.hidden = disp.hidden = true; closePanel();
     main.inert = document.body.matches('.board-open,.ins-dash-on');
@@ -823,14 +826,14 @@
   nameLogo();
   MW.on('document-view', v => { if (v !== 'script') leave(); });
   MW.on('palette', it => { if (on && (it.kind === 'scene' || !/^(file|movie maker)$/i.test(it.c.group) || /title page/i.test(it.c.label))) leave(); });
-  MW.on('load', () => { chosen = {}; adding = null; picked.clear(); sched = null; who = null; edit = null; shutCal(); shutKinds(); shutOff(); drop(false); const f = sheet.querySelector('input'); if (f) f.value = ''; if (on) setTimeout(render); });
+  MW.on('load', () => { chosen = {}; adding = null; picked.clear(); sched = null; who = null; edit = null; calls.reset(); shutCal(); shutKinds(); shutOff(); drop(false); const f = sheet.querySelector('input'); if (f) f.value = ''; if (on) setTimeout(render); });
   MW.on('refresh', () => { if (on && !busy && !drag) queueMicrotask(render); });
   small.addEventListener('change', () => { if (small.matches) leave(); nameLogo(); });
   addEventListener('keydown', e => {
     if (!on) return;
     const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase(); if (!mod) return;
     if (k === 'p'){ e.preventDefault(); e.stopPropagation(); makePdf(); }
-    else if (k === 'z' && e.target.tagName !== 'INPUT'){ e.preventDefault(); e.stopPropagation(); e.shiftKey ? MW.doRedo() : MW.doUndo(); MW.refreshNow(); render(); }
+    else if (k === 'z' && e.target.tagName !== 'INPUT'){ e.preventDefault(); e.stopPropagation(); if (side === 'sheets' && calls.undo(e.shiftKey)) return; e.shiftKey ? MW.doRedo() : MW.doUndo(); MW.refreshNow(); render(); }
     else if (k === 'f') leave(); // Find and Focus belong to the script
   }, true);
   MW.addCommand('Movie Maker', enter, '', 'Movie Maker');
@@ -840,6 +843,8 @@
   MW.addCommand('Day Out of Days', () => { enter(); show('schedule'); schedTabs[2].click(); }, '', 'Movie Maker');
   MW.addCommand('Day Out of Days PDF', () => makePdf('dood'), '', 'Movie Maker');
   MW.addCommand('Production Header', () => { enter(); if (on) openHead(); }, '', 'Movie Maker');
+  MW.addCommand('Call Sheets', () => { enter(); show('sheets'); }, '', 'Movie Maker');
+  MW.addCommand('Call Sheet PDF', () => { enter(); if (on){ show('sheets'); makePdf('sheets'); } }, '', 'Movie Maker');
   MW.addCommand('Schedule', () => { enter(); show('schedule'); }, '', 'Movie Maker');
 
   /* ================= printable breakdown ================= */
@@ -1040,21 +1045,22 @@
     return pages;
   }
   async function makePdf(kind = side === 'schedule' && sched === 'cast' ? 'dood' : side){
-    keep(); const data = read(), what = {schedule:'Schedule', dood:'Day Out of Days'}[kind] || 'Breakdown';
+    keep(); done(true); calls.done(true); const data = read(), what = {schedule:'Schedule', dood:'Day Out of Days', sheets:'Call Sheet ' + calls.name()}[kind] || 'Breakdown';
     if (!data.scenes.length){ MW.toast('No scenes yet'); return; }
     if (kind === 'dood' && !data.cast.length){ MW.toast('No cast yet'); return; }
     if (kind !== 'breakdown' && plan(data).bone.length === data.scenes.length){ MW.toast('No scenes scheduled yet'); return; }
     try {
       MW.toast('Making PDF…', 4000);
-      const faces = await loadFonts(), name = MW.state.name || 'Untitled', pages = layout(data, name, kind);
+      const faces = await loadFonts(), name = MW.state.name || 'Untitled', pages = kind === 'sheets' ? calls.pages(data, plan(data)) : layout(data, name, kind);
       const bytes = MW.pdfExport.writePdf(pages, name + ' ' + what, faces);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([bytes], {type:'application/pdf'}));
       a.download = (MW.safeName ? MW.safeName() : name) + ' ' + what + '.pdf'; document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      MW.toast('PDF saved to your Downloads · ' + plural(pages.length, 'page'), 3500);
+      const check = kind === 'sheets' ? calls.check() : 0; MW.toast('PDF saved to your Downloads · ' + plural(pages.length, 'page') + (check ? ' · ' + plural(check, 'warning') + ' on this day' : ''), check ? 6000 : 3500);
     } catch (err){ console.error(err); MW.toast('Could not make the PDF. Try again.', 4000); }
   }
   pdf.onclick = () => makePdf();
+  Object.assign(calls, MW.callSheets({root, rows, sheet, count, view, esc, title, by, plural, two, f8, sum, CAT, LEFT, RIGHT, TIME, INK, items, told, place, putPlace, mins, tone, clock, oclock, readClock, dood, store, change, render:() => render(), show:s => show(s), goDay, isAway, head, words, picOk, film, span, wrap, cut}));
   MW.maker = {read, title, enter, leave, makePdf, logo:bend, get on(){ return on; }, get side(){ return side; }, get pdfName(){ return what(); }, show};
 })();

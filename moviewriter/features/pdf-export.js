@@ -155,7 +155,8 @@
       stream += pageStream(pg.items) + (pg.raw || '');
       for (const [x1, y1, x2, y2] of pg.lines || []) stream += '0.62 0.62 0.62 RG 0.8 w ' + x1.toFixed(2) + ' ' + (792 - y1).toFixed(2) + ' m ' + x2.toFixed(2) + ' ' + (792 - y2).toFixed(2) + ' l S 0 0 0 RG\n';
       const content = add('<< /Length ' + stream.length + ' >>\nstream\n' + stream + 'endstream');
-      kids.push(add('<< /Type /Page /Parent ' + pagesObj + ' 0 R /MediaBox [0 0 ' + (pg.size || [612, 792]).join(' ') + '] /Resources << /Font ' + fontRes + (xo ? ' /XObject << ' + xo + '>>' : '') + ' >> /Contents ' + content + ' 0 R >>'));
+      const links = (pg.links || []).map(l => add('<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [' + l.rect.map(n => n.toFixed(2)).join(' ') + '] /A << /S /URI /URI (' + l.url.replace(/[()\\\\]/g, c => '%' + c.charCodeAt(0).toString(16)) + ') >> >>') + ' 0 R');
+      kids.push(add('<< /Type /Page /Parent ' + pagesObj + ' 0 R /MediaBox [0 0 ' + (pg.size || [612, 792]).join(' ') + '] /Resources << /Font ' + fontRes + (xo ? ' /XObject << ' + xo + '>>' : '') + ' >> /Contents ' + content + ' 0 R' + (links.length ? ' /Annots [' + links.join(' ') + ']' : '') + ' >>'));
     }
     objs[catalog - 1] = '<< /Type /Catalog /Pages ' + pagesObj + ' 0 R >>';
     objs[pagesObj - 1] = '<< /Type /Pages /Kids [' + kids.map(k => k + ' 0 R').join(' ') + '] /Count ' + kids.length + ' >>';
