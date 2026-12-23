@@ -594,7 +594,7 @@
   function shutCal(back){ if (cal.hidden) return; cal.hidden = true; if (back) calRow()?.focus({preventScroll:true}); }
   function setAway(v, out){
     const ex = MW.state.extra || (MW.state.extra = {}), L = new Set(away()[calWho] || []); if (L.has(v) === out) return; out ? L.add(v) : L.delete(v);
-    const all = {...away()}; if (L.size) all[calWho] = [...L].sort(); else delete all[calWho]; ex.makerAway = all;
+    const all = {...away()}; if (L.size) all[calWho] = [...L].sort(); else delete all[calWho]; MW.commit(); if (Object.keys(all).length) ex.makerAway = all; else delete ex.makerAway; MW.commit();
     MW.scheduleSave(); cal.querySelector('[data-date="' + v + '"]')?.setAttribute('aria-pressed', String(out)); render();
   }
   cal.addEventListener('pointerdown', e => { const b = e.target.closest('[data-date]'); if (!b || e.button) return; if (b.hasPointerCapture?.(e.pointerId)) b.releasePointerCapture(e.pointerId); paintAway = b.getAttribute('aria-pressed') !== 'true'; setAway(b.dataset.date, paintAway); });
@@ -614,10 +614,17 @@
   /* ---------- days off: the weekdays you shoot, then holidays and travel by name ---------- */
   const offBox = document.createElement('div'); let offMonth = null, offBtn = null, paintOff = null;
   offBox.id = 'mk-off'; offBox.hidden = true; offBox.setAttribute('role', 'dialog'); offBox.setAttribute('aria-label', 'Days off'); document.body.append(offBox);
+  // after undo, an open calendar shows the days as they are now and keeps the keyboard where it was
+  function repaint(){
+    for (const [box, draw, place] of [[offBox, drawOff, placeOff], [cal, drawCal, placeCal]]){
+      if (box.hidden) continue; const a = box.contains(document.activeElement) && document.activeElement.dataset, at = a && ['date', 'wd', 'step'].find(k => k in a);
+      draw(); place(); if (a) (at && box.querySelector('[data-' + at + '="' + a[at] + '"]') || box.querySelector('button'))?.focus({preventScroll:true});
+    }
+  }
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   function saveOff(w, days){
     const ex = MW.state.extra || (MW.state.extra = {}), v = {}; if (String([...w].sort()) !== '1,2,3,4,5') v.week = [...w].sort(); if (Object.keys(days).length) v.days = days;
-    if (Object.keys(v).length) ex.makerOff = v; else delete ex.makerOff; MW.scheduleSave(); render();
+    MW.commit(); if (Object.keys(v).length) ex.makerOff = v; else delete ex.makerOff; MW.commit(); MW.scheduleSave(); render();
   }
   function drawOff(){
     const w = week(), days = daysOff(), L = Object.keys(days).filter(isDate).sort(); let grid = '<button type="button" class="ad" data-addoff>Add a day off</button>';
@@ -655,7 +662,7 @@
     if (e.key === 'Enter' && e.target.tagName === 'INPUT'){ e.preventDefault(); keepNames(); return e.target.blur(); }
     const step = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7}[e.key], L = [...offBox.querySelectorAll('[data-date]')], i = L.indexOf(document.activeElement); if (step && i >= 0){ e.preventDefault(); L[i + step]?.focus(); }
   };
-  document.addEventListener('pointerdown', e => { if (!offBox.contains(e.target) && !e.target.closest?.('[data-off]')) shutOff(); });
+  document.addEventListener('pointerdown', e => { if (!e.composedPath().includes(offBox) && !e.target.closest?.('[data-off]')) shutOff(); /* the path, because picking a day redraws the panel */ });
   addEventListener('resize', () => shutOff()); view.addEventListener('scroll', () => shutOff(), {passive:true});
   function renderBoard(){
     if (drag) return; if (edit){ late = true; return; }
@@ -833,7 +840,7 @@
     if (!on) return;
     const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase(); if (!mod) return;
     if (k === 'p'){ e.preventDefault(); e.stopPropagation(); makePdf(); }
-    else if (k === 'z' && e.target.tagName !== 'INPUT'){ e.preventDefault(); e.stopPropagation(); if (side === 'sheets' && calls.undo(e.shiftKey)) return; e.shiftKey ? MW.doRedo() : MW.doUndo(); MW.refreshNow(); render(); }
+    else if (k === 'z' && e.target.tagName !== 'INPUT'){ e.preventDefault(); e.stopPropagation(); if (side === 'sheets' && calls.undo(e.shiftKey)) return; e.shiftKey ? MW.doRedo() : MW.doUndo(); MW.refreshNow(); render(); repaint(); }
     else if (k === 'f') leave(); // Find and Focus belong to the script
   }, true);
   MW.addCommand('Movie Maker', enter, '', 'Movie Maker');

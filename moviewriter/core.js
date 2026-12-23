@@ -191,17 +191,22 @@ function saveWithSnapshot(){
   } catch {}
   toast(kept ? 'Version saved' : 'Saved.');
 }
+// days off and days away in the schedule are not in the script's lines, so undo remembers them beside it
+const UNDO_EXTRA = ['makerOff', 'makerAway'];
+const extras = () => JSON.stringify(UNDO_EXTRA.map(k => state.extra?.[k] ?? null));
 function snapshot(){
   const c = caret();
-  return {json: JSON.stringify(serialize()), i: c ? blocks().indexOf(c.b) : 0, off: c ? c.off : 0};
+  return {json: JSON.stringify(serialize()), extra: extras(), i: c ? blocks().indexOf(c.b) : 0, off: c ? c.off : 0};
 }
 function commit(){
   clearTimeout(snapTimer);
   const s = snapshot();
-  if(!undo.length || undo[undo.length-1].json !== s.json){ undo.push(s); if(undo.length > 300) undo.shift(); redo = []; }
+  if(!undo.length || undo[undo.length-1].json !== s.json || undo[undo.length-1].extra !== s.extra){ undo.push(s); if(undo.length > 300) undo.shift(); redo = []; }
   else undo[undo.length-1] = s;
 }
 function restore(s){
+  if(extras() !== s.extra){ state.extra = state.extra || {}; JSON.parse(s.extra).forEach((v, i) => { if(v === null) delete state.extra[UNDO_EXTRA[i]]; else state.extra[UNDO_EXTRA[i]] = v; }); scheduleSave(); }
+  if(JSON.stringify(serialize()) === s.json) return; // only the schedule changed: the script stays put
   load(JSON.parse(s.json));
   const b = ed.children[Math.min(s.i, ed.children.length-1)];
   if(b) setCaret(b, Math.min(s.off, textOf(b).length));
@@ -577,7 +582,7 @@ function refreshNow(){
       const room = place.includes(',') ? place.slice(place.lastIndexOf(',')+1).trim() : '';
       d.querySelector('.h').textContent = room || location;
       const ie = (head.match(/^(INT\.?\/EXT|INT\/EXT|I\/E|INT|EXT|EST)/) || [''])[0].replace('.', '');
-      const tag = d.querySelector('.tag'); if(ie) tag.textContent = ie; else tag.remove();
+      const tag = d.querySelector('.tag'); if(ie) tag.textContent = ie; else if(!previousTime) tag.remove();
       d.querySelector('.bar i').style.width = Math.max(4, lens[i] / maxLen * 100) + '%';
       d.querySelector('.p').textContent = eighths(lens[i]);
       d.title = head + '  ·  p' + (pageOf.get(b) || 1);
@@ -1626,6 +1631,7 @@ function followToast(){
 }
 /* A message ending in … is work still going on: it stays, with moving dots, until the next message. */
 function toast(msg, ms=1300){
+  if(!NATIVE && (document.body.classList.contains('phone') || matchMedia('(hover:none)').matches)) msg = msg.replace(/ · ⌘Z.*$/, ''); // no such key there
   const t = $('#toast'), going = /…$/.test(msg), text = going ? msg.slice(0, -1) : msg;
   if(going && t.classList.contains('going') && toast.animation?.playState === 'running') t.firstChild.data = text;   // keep the dots moving evenly
   else {
