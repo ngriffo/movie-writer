@@ -1126,10 +1126,11 @@
     w.addEventListener('load',()=>setTimeout(go,300));
   }
   // Sides: the real script pages for this character's scenes, page numbers intact, other scenes crossed out. Downloads a PDF.
-  async function exportSides(name){
+  async function exportSides(name,day){
     const D=dashData,c=D?.cast.find(x=>x.name===name);if(!c)return;
     const script=MW.state.name||'Screenplay';
-    const want=new Set([...c.scenes,...(sidesNamed?[...(c.named||[])]:[])]);
+    let want=new Set([...c.scenes,...(sidesNamed?[...(c.named||[])]:[])]);
+    if(day){const at=new Map(D.scenes.map((s,k)=>[dashBlocks[s.i],k]));want=new Set(day.heads.map(b=>at.get(b)).filter(k=>k!==undefined));} // in the order they are shot
     const keep=new Map();
     D.scenes.forEach((s,k)=>{if(!want.has(k))return;for(let i=s.i;i<(D.scenes[k+1]?.i??dashBlocks.length);i++)keep.set(dashBlocks[i],s);});
     if(!keep.size)return;
@@ -1142,7 +1143,7 @@
       const layout=MW.pagination.layout(dashBlocks,{contd:MW.pagination.contd});
       const edges=new Map();
       for(const pg of layout.pages)for(const r of pg.rows){const sc=keep.get(r.b);if(!sc)continue;if(!edges.has(sc))edges.set(sc,{first:r});edges.get(sc).last=r;}
-      const list=[...want].sort((a,b)=>a-b).map(k=>D.scenes[k]);
+      const list=(day?[...want]:[...want].sort((a,b)=>a-b)).map(k=>D.scenes[k]);
       // cover
       const cover=document.createElement('div');cover.className='pagination-sheet mw-sides-cover';
       const date=new Date().toLocaleDateString([], {year:'numeric',month:'long',day:'numeric'});
@@ -1150,7 +1151,7 @@
       cover.querySelector('.n').textContent=c.name;cover.querySelector('.t').textContent=script;
       cover.querySelector('.l').innerHTML=list.map(s=>'<div></div>').join('');
       [...cover.querySelectorAll('.l div')].forEach((d,k)=>{const s=list[k];d.textContent=(s.opening?'Opening':'Sc '+s.n)+'   '+s.head.slice(0,52)+'   p '+(s.pg||Math.floor(s.p0)+1)+(c.scenes.has(D.scenes.indexOf(s))?'':'   (named, silent)');});
-      cover.querySelector('.f').textContent=list.length+' scenes · '+date;
+      cover.querySelector('.f').textContent=list.length+(list.length===1?' scene':' scenes')+' · '+(day?day.label:date);
       host.appendChild(cover);
       for(const pg of layout.pages){
         if(!pg.rows.some(r=>r.b&&keep.has(r.b)))continue;
@@ -1194,7 +1195,7 @@
       const bytes=MW.pdfExport.writePdf(out,script+' · '+c.name+' · Sides');
       const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
       const safe=x=>String(x).replace(/[\\/:*?"<>|]+/g,'').trim();
-      a.download=safe(script)+' - '+safe(c.name)+' sides.pdf';document.body.appendChild(a);a.click();a.remove();
+      a.download=safe(script)+' - '+safe(c.name)+' sides'+(day?' '+safe(day.short):'')+'.pdf';document.body.appendChild(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(a.href),4000);
       MW.toast('Sides saved to your Downloads · '+(out.length-1)+' pages',3500);
     }catch(err){console.error(err);MW.toast('Could not make the sides PDF.',4000);}
@@ -1354,5 +1355,5 @@
   }, true);
   window.addEventListener('beforeunload', () => { if(hasTTS) try { speechSynthesis.cancel(); } catch(e){} });
 
-  MW.insights = {sexes, cfgFor, say, sayWake, sayStop, sidesList, sides: name => { fresh(); return exportSides(name); }, location:head=>{openDash();detail={type:'location',value:siteFor({head}).name};renderDash();},character:name=>{openDash();detail={type:'character',value:name};renderDash();},analyze, collect, open: openDash, close: closeDash, toggle: toggleDash, read: startRead, stop, pause, resume, step, castVoices: () => toggleCast(true), get reading(){ return TR.on; }, get state(){ return TR; }};
+  MW.insights = {sexes, cfgFor, say, sayWake, sayStop, sidesList, sides: (name, day) => { fresh(); return exportSides(name, day); }, location:head=>{openDash();detail={type:'location',value:siteFor({head}).name};renderDash();},character:name=>{openDash();detail={type:'character',value:name};renderDash();},analyze, collect, open: openDash, close: closeDash, toggle: toggleDash, read: startRead, stop, pause, resume, step, castVoices: () => toggleCast(true), get reading(){ return TR.on; }, get state(){ return TR; }};
 })();

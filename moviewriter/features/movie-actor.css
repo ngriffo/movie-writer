@@ -56,6 +56,27 @@ html body:not(#x) :is(#movie-actor,.ac-over,.ac-film,.ac-film *,.ac-tabs,#ac-voi
   .ac-end>p{font:400 18px var(--mk-type);color:var(--dm)}
   .ac-end .ac-mine{margin:22px 0 0;text-align:left}
   #ac-voices[aria-pressed=true]{background:var(--active,var(--hover));font-weight:650}
+  /* what is waiting, notes, what changed, the shoot day */
+  .ac-more{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 28px}
+  .ac-view .ac-more .ac-b{background:var(--mine);font-weight:600}
+  .ac-note{margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--ln);font:400 16px/1.5 var(--mk-type);white-space:pre-wrap;overflow-wrap:anywhere}
+  .ac-view .ac-b.nt{display:block;height:36px;margin:12px 0 -8px -12px;padding:0 12px;font-size:14px;color:var(--dm)}
+  .ac-write{display:block;box-sizing:border-box;width:100%;padding:14px 16px;border:1px solid var(--hair2);border-radius:14px;background:var(--page);color:var(--page-ink);font:400 17px/1.5 var(--mk-type);resize:vertical}
+  .ac-write:focus{outline:0;border-color:var(--page-ink)}
+  .ac-top button.r{justify-self:end;margin:0 -10px 0 0;font-weight:650}
+  .ac-news h2{margin:26px 0 10px;font:650 16px var(--mk-type)}.ac-news .ac-mine{margin-bottom:12px}
+  .ac-news ins{text-decoration:none;font-weight:700}.ac-news del{color:var(--dm)}
+  .ac-page .ac-days{max-width:320px;margin:0 0 24px}
+  .ac-shoot h1{margin-bottom:2px}.ac-shoot h3{margin:0 0 22px;font:400 16px var(--mk-type);color:var(--dm)}
+  .ac-times{display:flex;flex-wrap:wrap;gap:0;margin:0 0 28px;border:solid var(--page-ink);border-width:1.5px 0}
+  .ac-times div{flex:1;padding:12px 14px 12px 0;white-space:nowrap}.ac-times div+div{padding-left:14px;border-left:1px solid var(--ln)}
+  .ac-times span{display:block;font:400 13px var(--mk-type);color:var(--dm)}.ac-times strong{font:700 19px var(--mk-type)}
+  .ac-shoot table{margin-bottom:28px}.ac-shoot .ac-who td,.ac-shoot td{vertical-align:top;white-space:normal}
+  .ac-shoot td strong{display:block;font-weight:650}.ac-shoot td span{display:block;margin-top:2px;font-size:15px;color:var(--dm)}
+  .ac-who.ac-shoot :is(.sc,.wh) :is(th,td):first-child{width:92px}.ac-shoot :is(.sc,.wh) td:first-child{padding-right:12px;white-space:nowrap;color:var(--dm)}.ac-shoot .sc td:first-child{color:inherit;font-weight:650}
+  .ac-who.ac-shoot :is(th,td):nth-child(2){text-align:left;width:auto}.ac-who.ac-shoot :is(th,td):nth-child(3){width:70px}.ac-who.ac-shoot table{table-layout:fixed}
+  .ac-shoot a{color:inherit;font-weight:600;text-underline-offset:3px}
+  .ac-view .ac-shoot td .ac-b{height:38px;padding:0 16px;border-radius:19px;background:var(--mine);font:600 14px var(--sans);text-align:center}
   /* Voices, recording, Self Tape */
   .ac-opt{margin:0 0 22px}.ac-opt em{display:block;margin-bottom:8px;font:600 14px var(--sans);font-style:normal}
   .ac-opt .ac-seg::after{display:none}
@@ -112,6 +133,10 @@ html body:not(#x) :is(#movie-actor,.ac-over,.ac-film,.ac-film *,.ac-tabs,#ac-voi
   body.phone .ac-ptabs button[aria-selected=true]{color:var(--ph-ink);font-weight:650}
   body.phone .ac-ptabs button[aria-selected=true]::after{content:'';position:absolute;left:min(10px,2vw);right:min(10px,2vw);bottom:-1px;height:2px;background:currentColor}
   body.phone .ac-view{grid-area:3/1/4/4;margin:0;box-shadow:none}
+  body.phone .ac-page .ac-days{grid-area:auto;max-width:none;margin:8px 0 18px;justify-self:auto}
+  body.phone .ac-page .ac-days select{height:46px;border:1px solid var(--hair2);padding:0 36px 0 16px;border-radius:14px;text-align:left;text-align-last:left}body.phone .ac-page .ac-days::after{right:18px}
+  body.phone .ac-more{gap:8px;margin:4px 0 20px}body.phone .ac-times strong{font-size:17px}body.phone .ac-times div{padding-right:8px}body.phone .ac-times div+div{padding-left:10px}
+  body.phone .ac-who.ac-shoot :is(.sc,.wh) :is(th,td):first-child{width:82px}body.phone .ac-who.ac-shoot :is(th,td):nth-child(2){width:auto}body.phone .ac-run.ac-news .ac-mine{margin-bottom:10px}
   body.phone .ac-head{align-items:center;gap:12px;padding:8px 22px 0;font-size:14px}
   body.phone .ac-head b{display:none}
   body.phone .ac-head select{display:block;appearance:none;-webkit-appearance:none;min-width:0;height:40px;padding:0 22px 0 0;border:0;background:linear-gradient(45deg,transparent 50%,currentColor 50%) right 8px center/6px 6px no-repeat,linear-gradient(-45deg,transparent 50%,currentColor 50%) right 2px center/6px 6px no-repeat;color:var(--page-ink);font-family:var(--sans);font-weight:650;text-overflow:ellipsis}

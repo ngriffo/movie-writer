@@ -336,8 +336,22 @@ window.MW && (window.MW.callSheets = K => {
     finish(); return out;
   }
 
+  // the days one part works, for Movie Actor
+  function forPart(key, d0, b0){
+    const was = [D, B]; D = d0; B = b0;
+    try {
+      return B.days.map((d, i) => {
+        const S = work(i), c = S.cast.find(c => c.key === key); if (!c) return null;
+        const spot = (label, name, addr) => name || addr ? [{label, name:name || addr, address:name ? addr : '', map:map([name, addr].filter(Boolean).join(', '))}] : [];
+        return {id:d.id, n:i + 1, of:B.days.length, date:d.date, call:at(d.call), hold:c.t === 'Hold', times:['Pickup', 'Makeup', 'Ready'].map((n, k) => [n, at(c.times[k])]).filter(x => x[1]),
+          places:S.places.filter(p => p.p && p.scenes.some(s => c.sc.includes(s))).flatMap(p => spot('Sc ' + p.scenes.filter(s => c.sc.includes(s)).map(s => s.label).join(', '), p.p, address(p.p))),
+          going:hidden('go') ? [] : [...spot('Base camp', going(i, 'b'), ''), ...spot('Parking', going(i, 'p'), ''), ...spot('Hospital', going(i, 'hn'), going(i, 'ha'))],
+          notes:hidden('notes') ? [] : arr(S.r.n).map(str).filter(Boolean), scenes:c.sc.map(s => ({b:s.b, n:s.label, name:s.home.name, when:[s.ie, TIME[s.dn]].filter(Boolean).join(' · '), line:told(s, 'line'), start:at(num(S.ck.at.get(s)))}))};
+      }).filter(Boolean);
+    } finally { [D, B] = was; }
+  }
   return {
-    render, click, pick, rowKey, done, undo, pages,
+    forPart, render, click, pick, rowKey, done, undo, pages,
     typing:() => !!edit, ids:() => Object.keys(recs()).map(Number).filter(Number.isFinite), name:() => 'Day ' + (index() + 1), check:() => work(index()).warn,
     forget(){ past = []; future = []; shutMove(); last = ''; }, reset(){ edit = null; cur = null; past = []; future = []; last = ''; shutMove(); },
     sections:() => '<b>Show on the sheet</b><div>' + SECTIONS.map(([k, n]) => '<button type="button" data-sec="' + k + '" aria-pressed="' + !hidden(k) + '">' + n + '</button>').join('') + '</div>',

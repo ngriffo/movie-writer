@@ -10,12 +10,26 @@
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   const title = MW.maker.title;
   let on = false, tab = 'lines', me = '', data = null, stale = true;
+  const study = MW.actorStudy; let found = null, day = null, queue = null, seeing = false, noting = null;
+  // what there is for this part: its shoot days, the lines to work on, the lines that changed
+  function finds(){
+    if (found && found.me === me) return found; found = {me, days:[], work:[], news:[]}; if (!me) return found;
+    try { found.days = MW.maker.daysFor(me); } catch (e){ console.error(e); }
+    found.news = study.changes(MW.state.name, me, myLines()); return found;
+  }
+  const myLines = () => data.scenes.flatMap(s => s.lines.filter(l => l.who === me).map(l => ({scene:s.name, text:words(l), line:l})));
+  const toWork = () => { const W = study.work.all(MW.state.id); return data.scenes.flatMap(s => s.lines).filter(l => l.who === me && Object.prototype.hasOwnProperty.call(W, l.id)); };
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const nextDay = () => finds().days.find(d => d.date && d.date >= today() && !d.hold) || null;
+  const dated = (d, long) => d.date ? new Date(d.date + 'T12:00').toLocaleDateString('en-US', long ? {weekday:'long', month:'long', day:'numeric'} : {weekday:'short', month:'short', day:'numeric'}) : 'Day ' + d.n;
+  // a run made of lines from all over the script
+  const gather = (name, lines) => ({n:'', name, when:'', items:[], lines, turns:data.scenes.flatMap(s => lines.some(l => s.lines.includes(l)) ? lineUp(s, lines) : [])});
 
   /* ================= the script as speeches ================= */
   function read(){
     const D = MW.maker.read(), heads = new Map(D.scenes.map(s => [s.b, s]));
     const scenes = []; let sc = null, sp = null, skip = false;
-    const open = s => { sc = {n:s ? s.label : '', name:s ? s.home.name : 'Opening', when:s ? [s.ie, s.time && title(s.time)].filter(Boolean).join(' · ') : '', items:[]}; scenes.push(sc); sp = null; };
+    const open = s => { sc = {b:s ? s.b : null, n:s ? s.label : '', name:s ? s.home.name : 'Opening', when:s ? [s.ie, s.time && title(s.time)].filter(Boolean).join(' · ') : '', items:[]}; scenes.push(sc); sp = null; };
     for (const b of MW.blocks()){
       const t = b.dataset.t, x = MW.textOf(b).trim();
       if (t === 'scene' && MW.isSceneHeading(b)){ const s = heads.get(b); skip = !s; if (s) open(s); continue; }
@@ -31,6 +45,7 @@
     scenes.forEach(s => s.lines.forEach(l => { const c = cast.get(l.who) || cast.set(l.who, {key:l.who, lines:0, scenes:new Set()}).get(l.who); c.lines++; c.scenes.add(s); }));
     data = {scenes, cast:[...cast.values()].sort((a, b) => b.lines - a.lines)}; stale = false;
     if (me && !cast.has(me)) me = '';
+    study.follow(MW.state.id, scenes.flatMap(s => s.lines)); found = null;
   }
   const mine = s => s.lines.filter(l => l.who === me);
   const listed = () => tab === 'read' || !me ? data.scenes.filter(s => s.items.length) : data.scenes.filter(s => mine(s).length);
@@ -107,6 +122,7 @@
     } catch { lock = null; }
   }
   function lineUp(s, only){
+    if (s.turns) return only ? s.turns.filter(t => only.includes(t.line)) : s.turns;
     const turns = []; let cues = [];
     s.lines.forEach((l, i) => {
       if (l.who !== me) return cues.push(l);
@@ -154,6 +170,7 @@
     if (run.over) return nextScene();
     if (!run.going) return play();
     if (mode === 'show') run.eased = true;
+    else { const l = run.turns[run.at].line, n = study.work.all(MW.state.id)[l.id]; if (n && !run.peeked.has(l)) study.work.set(MW.state.id, l.id, n - 1); } // twice without peeking and it is off the list
     if (run.at + 1 >= run.turns.length){ tok++; shush(); run.going = false; run.over = true; deaf(); awake(false); return draw(); }
     turn(run.at + 1);
   }
@@ -164,8 +181,8 @@
     if (run.over){ run.over = false; return turn(run.turns.length - 1); }
     turn(Math.max(0, run.at - (run.going || run.cue < 0 ? 1 : 0)));
   }
-  function peek(){ if (!run || run.over || mode === 'show') return; run.peeked.add(run.turns[run.at].line); run.open = !run.open; paint(); }
-  const after = () => { const L = listed(); return L[L.indexOf(run.s) + 1]; };
+  function peek(){ if (!run || run.over || mode === 'show') return; const l = run.turns[run.at].line; if (!run.open){ run.peeked.add(l); study.work.set(MW.state.id, l.id, 2); } run.open = !run.open; paint(); }
+  const after = () => { if (run.s.turns) return null; const L = queue || listed(); return L[L.indexOf(run.s) + 1]; };
   function nextScene(){ const s = after(); if (s) start(s); }
 
   /* ================= drawing ================= */
@@ -184,7 +201,7 @@
     const L = me || tab === 'read' ? listed() : [];
     html(rows, L.map(s => { const n = tab === 'read' ? s.lines.length : mine(s).length;
       return '<button type="button" class="mk-row' + (run && run.s === s ? ' on' : '') + '"' + (run && run.s === s ? ' aria-current="true"' : '') + '><u>' + (s.n ? esc(String(s.n).padStart(2, '0')) : '') + '</u><b>' + esc(s.name) + '</b><i>' + esc(s.when) + '</i><em>' + (n ? plural(n, 'line') : '') + '</em></button>'; }).join(''));
-    html(jump, L.map((s, i) => '<option value="' + i + '">' + esc((s.n ? s.n + '. ' : '') + s.name) + '</option>').join('')); jump.value = run ? L.indexOf(run.s) : '';
+    html(jump, (run && run.s.turns ? '<option value="">' + esc(run.s.name) + '</option>' : '') + L.map((s, i) => '<option value="' + i + '">' + esc((s.n ? s.n + '. ' : '') + s.name) + '</option>').join('')); jump.value = run ? L.indexOf(run.s) : '';
     rows.querySelector('.on')?.scrollIntoView({block:'nearest'});
     paint();
   }
@@ -197,7 +214,7 @@
     if (!run) return;
     if (tab === 'tape') return T ? T.enter(run.s) : (html(page, ''), html(bar, ''));
     if (tab === 'read') return paintRead();
-    run.over ? paintEnd() : paintLines();
+    seeing ? changed() : run.over ? paintEnd() : paintLines();
   }
   function who(){
     setHead('', '');
@@ -208,15 +225,38 @@
     const t = run.turns[run.at], yours = run.going && run.cue >= t.cues.length, clear = mode === 'show' || run.open;
     setHead(run.s.name, 'Line ' + (run.at + 1) + ' of ' + run.turns.length);
     const line = clear ? parts(t.line) : mode === 'letters' ? parts(t.line, letters) : '<span class="ac-hid" aria-hidden="true">' + parts(t.line, letters) + '</span>';
-    html(page, '<div class="ac-run">' + t.cues.map((c, i) => speech(c, run.going && i === run.cue ? ' now' : run.going && i < Math.min(run.cue, t.cues.length - 1) ? ' past' : '')).join('') + '<div class="ac-mine' + (yours ? ' yours' : '') + '"><b>' + esc(t.line.who) + '</b><p>' + line + '</p></div></div>');
+    html(page, '<div class="ac-run">' + more() + t.cues.map((c, i) => speech(c, run.going && i === run.cue ? ' now' : run.going && i < Math.min(run.cue, t.cues.length - 1) ? ' past' : '')).join('') + '<div class="ac-mine' + (yours ? ' yours' : '') + '"><b>' + esc(t.line.who) + '</b><p>' + line + '</p>' + noteOn(t.line) + '</div></div>');
     html(bar, choice('mode', mode, [['show', 'Show'], ['letters', 'First letters'], ['hide', 'Hide']]) + button('back', 'Back') + (mode === 'show' ? '' : button('peek', run.open ? 'Cover' : 'Peek')) + (canHear() ? button('hands', 'Hands-free', ' hf').replace('data-k', 'aria-pressed="' + hands + '" data-k') : '') + button('go', run.going ? 'Next line' : run.cue < 0 ? 'Start' : 'Go on', ' go'));
     follow(page.querySelector('.now') || page.querySelector('.ac-mine'));
+  }
+  // before Start: what is waiting for this part
+  function more(){
+    if (run.going || run.cue >= 0 || run.at || run.s.turns) return ''; const f = finds(), d = nextDay(), n = toWork().length, c = f.news.length;
+    const L = [d && button('day', 'Shoot day, ' + esc(dated(d))), c && button('news', plural(c, 'changed line')), n && button('work', plural(n, 'line') + ' to work on')].filter(Boolean);
+    return L.length ? '<div class="ac-more">' + L.join('') + '</div>' : '';
+  }
+  // the note is there to read until the scene runs. Then only its button is
+  const noteOn = l => { const n = study.notes.all(MW.state.id)[l.id]; return (n && !run.going ? '<div class="ac-note">' + esc(n) + '</div>' : '') + button('note', n ? run.going ? 'Note' : 'Edit note' : 'Add note', ' nt'); };
+  function note(){
+    const l = run.turns[run.at].line; hush(); awake(false); noting = l; const was = study.notes.all(MW.state.id)[l.id] || '';
+    layer('<div class="ac-top"><button type="button" data-k="n-shut">Cancel</button><b>Note</b><button type="button" class="r" data-k="n-keep">Done</button></div><div class="ac-page"><div class="ac-run"><div class="ac-mine yours"><b>' + esc(l.who) + '</b><p>' + parts(l) + '</p></div><textarea class="ac-write" aria-label="Your note" rows="5" maxlength="2000"></textarea>' + (was ? '<div class="ac-btns">' + button('n-drop', 'Delete note') + '</div>' : '') + '</div></div>');
+    const x = over.querySelector('textarea'); x.value = was; x.focus(); x.setSelectionRange(was.length, was.length);
+  }
+  function noted(keep, text){
+    if (!noting) return; const l = noting, v = (text ?? over.querySelector('textarea')?.value ?? '').trim(); noting = null;
+    if (keep && !study.notes.set(MW.state.id, l.id, v)) MW.toast('There is no room left on this device for the note'); layer(''); if (on) paint();
+  }
+  function changed(){
+    const N = finds().news, L = N.filter(c => c.line); setHead('', ''); let at = null;
+    html(page, '<div class="ac-run ac-news"><h1>' + plural(N.length, 'changed line') + '</h1>' + N.map(c => { const h = c.scene !== at ? '<h2>' + esc(c.scene) + '</h2>' : ''; at = c.scene;
+      return h + '<div class="ac-mine yours"><b>' + ({changed:'CHANGED', new:'NEW', cut:'CUT'})[c.kind] + '</b><p>' + (c.kind === 'new' ? esc(c.text) : c.kind === 'cut' ? '<del>' + esc(c.was) + '</del>' : study.words(c.was, c.text).map(([k, w]) => k === 'same' ? esc(w) : k === 'new' ? '<ins>' + esc(w) + '</ins>' : '<del>' + esc(w) + '</del>').join(' ')) + '</p></div>'; }).join('') + '</div>');
+    html(bar, button('unsee', 'Back') + button('known', 'I know them') + (L.length ? button('drill', L.length === 1 ? 'Run it' : 'Run them', ' go') : ''));
   }
   function paintEnd(){
     const missed = run.turns.map(t => t.line).filter(l => run.peeked.has(l)), n = missed.length;
     setHead('', '');
-    html(page, '<div class="ac-end"><h1>' + (run.s.n ? 'Scene ' + esc(run.s.n) + ' done' : 'Scene done') + '</h1>' + (n ? '<p>You peeked at ' + n + ' of ' + plural(run.turns.length, 'line') + '.</p>' + missed.map(l => '<div class="ac-mine yours"><b>' + esc(l.who) + '</b><p>' + parts(l) + '</p></div>').join('') : '') +
-      '<div class="ac-btns">' + button('again', 'Run the scene again') + (n ? button('missed', n === 1 ? 'Just that line' : 'Just those lines') : '') + (after() ? button('go', 'Next scene', ' go') : '') + '</div></div>');
+    html(page, '<div class="ac-end"><h1>' + (run.s.n ? 'Scene ' + esc(run.s.n) + ' done' : run.s.turns ? 'Done' : 'Scene done') + '</h1>' + (n ? '<p>You peeked at ' + n + ' of ' + plural(run.turns.length, 'line') + '.</p>' + missed.map(l => '<div class="ac-mine yours"><b>' + esc(l.who) + '</b><p>' + parts(l) + '</p></div>').join('') : '') +
+      '<div class="ac-btns">' + button('again', run.s.turns ? 'Run them again' : 'Run the scene again') + (n ? button('missed', n === 1 ? 'Just that line' : 'Just those lines') : '') + (after() ? button('go', 'Next scene', ' go') : '') + '</div></div>');
     html(bar, ''); page.scrollTop = 0;
   }
   function paintRead(){
@@ -225,10 +265,27 @@
     html(bar, choice('spare', String(spare), [['false', 'Everything'], ['true', 'Dialogue only']]) + button('back', 'Back') + button('skip', 'Next') + button('go', run.going ? 'Pause' : run.at ? 'Go on' : 'Start', ' go'));
     follow(page.querySelector('.now'));
   }
+  const sideDay = () => { const D = finds().days; return day === '' ? null : day === null ? nextDay() : D.find(d => d.id === day) || null; };
   function sides(){
-    const L = MW.insights.sidesList(me);
+    const L = MW.insights.sidesList(me), D = finds().days, d = sideDay(), pickDay = D.length ? '<div class="ac-part ac-days"><select aria-label="Sides for" data-days><option value="">Whole script</option>' + D.map(x => '<option value="' + x.id + '">Day ' + x.n + (x.date ? ', ' + esc(dated(x)) : '') + '</option>').join('') + '</select></div>' : '';
     setHead('', '');
-    html(page, '<div class="ac-who"><h1>' + esc(title(me)) + '</h1><table><thead><tr><th>Scene</th><th>Lines</th><th>Page</th></tr></thead><tbody>' + L.map(s => '<tr><td>' + esc((s.n ? s.n + '   ' : '') + s.head) + '</td><td>' + (s.lines || 'Silent') + '</td><td>' + esc(s.page) + '</td></tr>').join('') + '</tbody></table></div>');
+    if (d) shootDay(d, pickDay); else wholeSides(L, pickDay);
+    const x = page.querySelector('[data-days]'); if (x) x.value = d ? d.id : '';
+  }
+  function shootDay(d, pickDay){
+    const spot = p => '<tr><td>' + esc(p.label) + '</td><td><strong>' + esc(p.name) + '</strong>' + (p.address ? '<span>' + esc(p.address) + '</span>' : '') + '</td><td><a href="' + esc(p.map) + '" target="_blank" rel="noopener noreferrer">Map</a></td></tr>';
+    const T = [...d.times, ...(d.call ? [['Crew call', d.call]] : [])], where = [...d.places, ...d.going];
+    html(page, '<div class="ac-who ac-shoot">' + pickDay + '<h1>' + esc(dated(d, true)) + '</h1><h3>' + (d.date ? 'Day ' + d.n + ' of ' + d.of : '') + (d.hold ? (d.date ? ', ' : '') + 'on hold' : '') + '</h3>' +
+      (T.length ? '<div class="ac-times">' + T.map(([n, v]) => '<div><span>' + n + '</span><strong>' + esc(v) + '</strong></div>').join('') + '</div>' : '') +
+      (d.scenes.length ? '<table class="sc"><thead><tr><th>Start</th><th>Scene</th><th></th></tr></thead><tbody>' + d.scenes.map((s, i) => { const S = data.scenes.find(x => x.b === s.b), n = S ? mine(S).length : 0; return '<tr><td>' + esc(s.start) + '</td><td><strong>' + esc(s.n + '. ' + s.name) + '</strong><span>' + esc([s.when, n ? plural(n, 'line') : 'No lines'].filter(Boolean).join(' · ')) + '</span>' + (s.line ? '<span>' + esc(s.line) + '</span>' : '') + '</td><td>' + (n ? button('one" data-i="' + i, 'Run') : '') + '</td></tr>'; }).join('') + '</tbody></table>' : '') +
+      (where.length ? '<table class="wh"><thead><tr><th colspan="3">Where to go</th></tr></thead><tbody>' + where.map(spot).join('') + '</tbody></table>' : '') +
+      (d.notes.length ? '<table class="nt"><thead><tr><th>Notes</th></tr></thead><tbody>' + d.notes.map(n => '<tr><td>' + esc(n) + '</td></tr>').join('') + '</tbody></table>' : '') + '</div>');
+    html(bar, (d.scenes.length ? button('pdf', 'Save PDF') : '') + (dayScenes(d).length ? button('all', 'Run the day', ' go') : ''));
+  }
+  const dayScenes = d => d.scenes.map(s => data.scenes.find(x => x.b === s.b)).filter(s => s && mine(s).length);
+  function runDay(from){ const d = sideDay(), L = dayScenes(d), s = from === undefined ? L[0] : data.scenes.find(x => x.b === d.scenes[from].b); if (!s) return; open(s); queue = L; if (from === undefined) play(); }
+  function wholeSides(L, pickDay){
+    html(page, '<div class="ac-who">' + pickDay + '<h1>' + esc(title(me)) + '</h1><table><thead><tr><th>Scene</th><th>Lines</th><th>Page</th></tr></thead><tbody>' + L.map(s => '<tr><td>' + esc((s.n ? s.n + '   ' : '') + s.head) + '</td><td>' + (s.lines || 'Silent') + '</td><td>' + esc(s.page) + '</td></tr>').join('') + '</tbody></table></div>');
     html(bar, button('pdf', 'Save PDF', ' go'));
   }
   function follow(el){
@@ -243,7 +300,7 @@
   /* ================= hands ================= */
   function choose(k){
     me = k; keep(v => { v.parts = v.parts || {}; if (k) v.parts[MW.state.id] = k; else delete v.parts[MW.state.id]; });
-    T?.leave(); run = null; tok++; deaf(); shush(); aim(); draw(); page.scrollTop = 0;
+    T?.leave(); run = null; day = null; queue = null; seeing = false; tok++; deaf(); shush(); aim(); draw(); page.scrollTop = 0;
   }
   function aim(want){ // a scene ready to go
     if (tab === 'sides' || tab === 'voices' || (tab !== 'read' && !me)){ run = null; return; }
@@ -252,15 +309,16 @@
   function show(k){
     if (!on) enter(); if (!on || k === tab && run || V && !V.free() || T?.rolling) return;
     if (k === 'tape') fetchTape();
-    const was = run?.s; hush(); awake(false); tab = k; if (stale) read(); aim(was); draw(); page.scrollTop = 0;
+    noted(true); const was = run?.s; hush(); awake(false); seeing = false; tab = k; found = null; if (stale) read(); aim(was); draw(); page.scrollTop = 0;
   }
-  function pdf(){ if (!me){ show('sides'); return; } MW.insights.sides(me); }
+  function pdf(){ if (!me){ show('sides'); return; } const d = tab === 'sides' && sideDay(); MW.insights.sides(me, d && d.scenes.length ? {heads:d.scenes.map(s => s.b), short:'Day ' + d.n, label:'Day ' + d.n + (d.date ? ', ' + dated(d, true) : '') + (d.times.length ? ' · ' + d.times.map(t => t.join(' ')).join(' · ') : d.call ? ' · Crew call ' + d.call : '')} : null); }
   tabs.onclick = e => { const b = e.target.closest('[data-ac]'); if (b) show(b.dataset.ac); };
   tabs.onkeydown = root.querySelector('.ac-ptabs [role=tablist]').onkeydown = e => { if (!/^Arrow(Left|Right)$/.test(e.key)) return; e.preventDefault(); const L = [...e.currentTarget.children], b = L[(L.indexOf(e.target) + (e.key === 'ArrowRight' ? 1 : L.length - 1) + L.length) % L.length]; b.focus(); show(b.dataset.ac); };
   pick.onchange = () => choose(pick.value);
-  function open(s){ if (!s) return; if (tab === 'sides' || tab === 'voices') tab = 'lines'; deaf(); load(s); awake(false); draw(); page.scrollTop = 0; }
+  function open(s){ if (!s) return; queue = null; seeing = false; if (tab === 'sides' || tab === 'voices') tab = 'lines'; deaf(); load(s); awake(false); draw(); page.scrollTop = 0; }
   rows.onclick = e => { const b = e.target.closest('.mk-row'); if (b) open(listed()[[...rows.children].indexOf(b)]); };
-  jump.onchange = () => open(listed()[+jump.value]);
+  jump.onchange = () => { if (jump.value !== '') open(listed()[+jump.value]); };
+  page.addEventListener('change', e => { const x = e.target.closest('[data-days]'); if (x){ day = x.value === '' ? '' : +x.value; paint(); page.scrollTop = 0; } });
   root.querySelector('.ac-x').onclick = () => leave();
   root.addEventListener('click', e => {
     const p = e.target.closest('[data-ac]'); if (p) return show(p.dataset.ac);
@@ -272,7 +330,10 @@
     const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
     if (/^v-/.test(k)){ if (k === 'v-cast') return MW.insights.castVoices(); const s = listed().filter(s => V.others(s).length)[[...page.querySelectorAll('.ac-sc')].indexOf(b.closest('.ac-sc'))]; return k === 'v-rec' ? V.record(s) : V.open(s); }
     if (V?.key(k) || T?.key(k, b)) return void (!b.isConnected && root.querySelector('[data-k="' + k + '"]')?.focus({preventScroll:true}));
-    ({go, back, peek, pdf, hands:handsFree, again:() => start(run.s), missed:() => start(run.s, run.turns.map(t => t.line).filter(l => run.peeked.has(l))),
+    if (k === 'n-shut' || k === 'n-keep' || k === 'n-drop') return noted(k !== 'n-shut', k === 'n-drop' ? '' : undefined);
+    ({go, back, peek, pdf, note, all:() => runDay(), one:() => runDay(+b.dataset.i), day:() => { day = nextDay()?.id ?? null; show('sides'); },
+      news:() => { seeing = true; paint(); page.scrollTop = 0; }, unsee:() => { seeing = false; paint(); page.scrollTop = 0; }, known:() => { study.know(MW.state.name, me, myLines()); found = null; seeing = false; paint(); page.scrollTop = 0; },
+      drill:() => { seeing = false; queue = null; start(gather('Changed lines', finds().news.filter(c => c.line).map(c => c.line))); }, work:() => { queue = null; start(gather('Lines to work on', toWork())); }, hands:handsFree, again:() => start(run.s), missed:() => start(run.s, run.turns.map(t => t.line).filter(l => run.peeked.has(l))),
       skip:() => { const was = run.going; if (run.at + 1 < run.items.length || was) run.at++; was ? play() : paint(); }})[b.dataset.k]();
     // redrawing the bar takes the pressed button away; the keyboard stays where it was
     if (!b.isConnected) root.querySelector('[data-k="' + b.dataset.k + '"]')?.focus({preventScroll:true});
@@ -281,6 +342,7 @@
   const space = e => e.key === ' ' && !typing(e) && !(e.target.closest('button') && !e.target.closest('.go,.mk-row'));
   addEventListener('keydown', e => {
     if (!on) return;
+    if (noting && !document.querySelector('dialog[open]')){ if (e.key === 'Escape' || e.key === 'Enter' && (e.metaKey || e.ctrlKey)){ e.preventDefault(); noted(e.key === 'Enter'); } if (over.contains(e.target)) e.stopImmediatePropagation(); return; }
     const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
     if (mod){
       if (k === 'p'){ e.preventDefault(); e.stopImmediatePropagation(); pdf(); }
@@ -293,7 +355,7 @@
     else if (V?.busy || tab === 'tape') return;
     else if (/^Arrow(Left|Right)$/.test(e.key) && !typing(e) && run){ e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (e.key === 'ArrowLeft') back(); else if (tab === 'lines') go(); else root.querySelector('[data-k=skip]')?.click(); }
   }, true);
-  addEventListener('keyup', e => { if (on && space(e)){ e.preventDefault(); e.stopImmediatePropagation(); } }, true); // a focused button would press itself again
+  addEventListener('keyup', e => { if (on && !noting && space(e)){ e.preventDefault(); e.stopImmediatePropagation(); } }, true); // a focused button would press itself again
 
   /* ================= changing sides ================= */
   function enter(part){
@@ -310,7 +372,7 @@
   }
   function leave(){
     if (!on) return;
-    V?.drop(); T?.leave(); hush(); awake(false); session('auto'); on = false; run = null;
+    noted(true); seeing = false; day = null; queue = null; V?.drop(); T?.leave(); hush(); awake(false); session('auto'); on = false; run = null;
     body.classList.remove('actor'); MW.maker.logo();
     $('.ins-cast')?.classList.remove('open');
     root.hidden = tabs.hidden = voices.hidden = true;
@@ -318,13 +380,13 @@
   }
   document.addEventListener('visibilitychange', () => { if (!on) return; if (!document.hidden) return T?.back(); hush(); if (V?.hot) V.halt(); T?.hide(); });
   addEventListener('pagehide', () => { if (on){ hush(); T?.hide(); } });
-  MW.on('forget', id => { useRecorded(false, id); import('./actor-voices.mjs').then(m => m.shelf.forget(id)).catch(() => {}); });
+  MW.on('forget', id => { useRecorded(false, id); study.forget(id); import('./actor-voices.mjs').then(m => m.shelf.forget(id)).catch(() => {}); });
   MW.on('document-view', v => { if (v !== 'script') leave(); });
   MW.on('palette', it => { if (on && (it.kind === 'scene' || !/^(file|movie maker|movie actor)$/i.test(it.c.group) || /title page/i.test(it.c.label))) leave(); });
-  MW.on('load', () => { stale = true; tok++; deaf(); V?.drop(); T?.leave(); shush(); run = null; V?.load(MW.state.id).then(() => { if (on) paint(); }); T?.load(MW.state.id); if (on) setTimeout(() => { if (!on) return; me = kept().parts?.[MW.state.id] || ''; read(); aim(); draw(); }); });
+  MW.on('load', () => { if (noting){ noting = null; layer(''); } day = null; queue = null; seeing = false; found = null; stale = true; tok++; deaf(); V?.drop(); T?.leave(); shush(); run = null; V?.load(MW.state.id).then(() => { if (on) paint(); }); T?.load(MW.state.id); if (on) setTimeout(() => { if (!on) return; me = kept().parts?.[MW.state.id] || ''; read(); aim(); draw(); }); });
   // someone writing with you changed the script: pick it up once this scene is not being run
   MW.on('refresh', () => { stale = true; if (on) queueMicrotask(() => {
-    if (!on || !stale || V?.busy || T?.rolling || T?.watching || run && (run.going || run.over || run.cue > 0)) return;
+    if (!on || !stale || noting || V?.busy || T?.rolling || T?.watching || run && (run.going || run.over || run.cue > 0)) return;
     const i = run ? data.scenes.indexOf(run.s) : 0; read(); aim(data.scenes[i]); draw(); }); });
   MW.addCommand('Movie Actor', () => enter(), '', 'Movie Actor');
   MW.addCommand('Run Lines', () => { enter(); show('lines'); }, '', 'Movie Actor');

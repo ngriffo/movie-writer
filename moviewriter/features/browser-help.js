@@ -158,8 +158,11 @@
         <li>Hands-free moves on by itself when you stop talking. The microphone is on only while a scene is running, and only hears how loud the room is. It records nothing.</li>
         <li>Show, First letters and Hide change how much of your line you see. Peek uncovers it when you are stuck.</li>
         <li>At the end of a scene, the lines you peeked at come back so you can run just those.</li>
+        <li>Lines you peek at are kept under Lines to work on, above Start. Say one twice without peeking and it leaves the list.</li>
+        <li>Add note, under your line, keeps your own thoughts on it. The note is hidden while the scene runs. Notes stay on this device and are not in the script.</li>
+        <li>When a new version of the script changes your lines, Changed lines shows only what is different. Press I know them when you have learned them.</li>
         <li>Table Read reads the whole script aloud, scene by scene.</li>
-        <li>Sides lists your scenes. Save PDF, or ${k('⌘P')}, saves them on the real script pages.</li>
+        <li>Sides lists your scenes. Save PDF, or ${k('⌘P')}, saves them on the real script pages. When the script has a shooting schedule, choose a day to see your times, where to go and your scenes in the order they are shot. Run the day runs them in that order.</li>
         <li>Voices changes the voice for each character. Choose Recorded to have a person read the other parts instead: pick a scene, press Record, read each line and press Next line. If a line changes in the script, only that line needs recording again.</li>
         <li>Self Tape films you while the other parts are read, and waits for your lines. Hold the phone upright or sideways. For other parts that are loud and clear in the video, choose Record them under Other parts first. Save sends a take to your phone or computer.</li>
         <li>Recordings and takes stay on this device. They are not sent anywhere, and they do not appear on your other devices.</li>
