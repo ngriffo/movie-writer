@@ -15,7 +15,8 @@ export function selfTape(A){
 
   /* ---------- the camera ---------- */
   function off(){ opening++; stream?.getTracks().forEach(t => { t.onended = null; t.stop(); }); stream = null; cam.srcObject = null; }
-  async function camera(){
+  let waking = null; const camera = () => waking = waking || wakeCamera().finally(() => { waking = null; }); // one question to the phone at a time
+  async function wakeCamera(){
     off(); const id = opening, echo = A.ready(s); why = '';
     try {
       if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new DOMException('', 'NotSupportedError');
@@ -55,7 +56,8 @@ export function selfTape(A){
 
   /* ---------- filming ---------- */
   async function start(){
-    if (roll) return; if (!stream){ why = ''; await camera(); return; }
+    if (roll || start.early) return;
+    if (!stream){ start.early = true; why = ''; const was = key(); try { await camera(); if (!stream && !why && on) await camera(); } finally { start.early = false; } if (!stream || !live() || key() !== was) return; } // pressed before the camera was ready: it films as soon as it is
     const mine = roll = {items:s.lines, scene:s, key:key(), over:false, ctx:new (window.AudioContext || window.webkitAudioContext)()}, ctx = mine.ctx, dead = () => roll !== mine || mine.over;
     ctx.resume().catch(() => {}); A.wake(); A.awake(true); draw(); near.hidden = time.hidden = true;
     html(fb, button('t-stop', 'Cancel')); count.hidden = false;
