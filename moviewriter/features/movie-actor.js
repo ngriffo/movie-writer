@@ -171,7 +171,7 @@
   /* ================= drawing ================= */
   const speech = (l, cls = '') => '<div class="ac-say' + cls + '">' + (l.who ? '<b>' + esc(l.who) + '</b>' : '') + '<p>' + parts(l) + '</p></div>';
   const button = (k, label, cls = '') => '<button type="button" class="ac-b' + cls + '" data-k="' + k + '">' + label + '</button>';
-  const choice = (key, now, list) => '<div class="ac-seg" role="group" aria-label="' + ({mode:'Your lines', spare:'Read', voices:'Other parts', tape:'My lines on screen', face:'Camera'})[key] + '">' + list.map(([v, n]) => '<button type="button" data-' + key + '="' + v + '" aria-pressed="' + (v === now) + '">' + n + '</button>').join('') + '</div>';
+  const choice = (key, now, list) => '<div class="ac-seg" role="group" aria-label="' + ({mode:'Your lines', spare:'Read', voices:'Other parts', tape:'My lines on screen', face:'Camera', cues:'Other parts'})[key] + '">' + list.map(([v, n]) => '<button type="button" data-' + key + '="' + v + '" aria-pressed="' + (v === now) + '">' + n + '</button>').join('') + '</div>';
   const html = (el, x) => { if (el._x !== x){ el.innerHTML = x; el._x = x; } };
   function setHead(a, b){ head.firstChild.textContent = a; jump.hidden = !run || tab === 'sides'; head.lastChild.textContent = b; head.hidden = !a && !b; }
 
@@ -268,7 +268,7 @@
     const m = e.target.closest('[data-mode]'); if (m){ mode = m.dataset.mode; run.open = false; keep(v => { v.mode = mode; }); return paint(); }
     const d = e.target.closest('[data-spare]'); if (d){ const s = run.s; hush(); spare = d.dataset.spare === 'true'; keep(v => { v.spare = spare; }); load(s); return draw(); }
     const o = e.target.closest('[data-voices]'); if (o){ useRecorded(o.dataset.voices === 'rec'); return paint(); }
-    const t = e.target.closest('[data-tape],[data-face]'); if (t) return T.choose(t.dataset.tape ? 'tape' : 'face', t.dataset.tape || t.dataset.face);
+    const t = e.target.closest('[data-tape],[data-face],[data-cues]'); if (t){ const k = ['tape', 'face', 'cues'].find(k => t.dataset[k]); return T.choose(k, t.dataset[k]); }
     const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
     if (/^v-/.test(k)){ if (k === 'v-cast') return MW.insights.castVoices(); const s = listed().filter(s => V.others(s).length)[[...page.querySelectorAll('.ac-sc')].indexOf(b.closest('.ac-sc'))]; return k === 'v-rec' ? V.record(s) : V.open(s); }
     if (V?.key(k) || T?.key(k, b)) return void (!b.isConnected && root.querySelector('[data-k="' + k + '"]')?.focus({preventScroll:true}));

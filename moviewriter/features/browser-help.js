@@ -161,7 +161,7 @@
         <li>Table Read reads the whole script aloud, scene by scene.</li>
         <li>Sides lists your scenes. Save PDF, or ${k('⌘P')}, saves them on the real script pages.</li>
         <li>Voices changes the voice for each character. Choose Recorded to have a person read the other parts instead: pick a scene, press Record, read each line and press Next line. If a line changes in the script, only that line needs recording again.</li>
-        <li>Self Tape films you while the other parts are read, and waits for your lines. Record the other parts first, so they are loud and clear in the video. Save sends a take to your phone or computer.</li>
+        <li>Self Tape films you while the other parts are read, and waits for your lines. Hold the phone upright or sideways. For other parts that are loud and clear in the video, choose Record them under Other parts first. Save sends a take to your phone or computer.</li>
         <li>Recordings and takes stay on this device. They are not sent anywhere, and they do not appear on your other devices.</li>
       </ul>`,
       actions: [['Open Movie Actor', () => mw.actor?.enter()]]},

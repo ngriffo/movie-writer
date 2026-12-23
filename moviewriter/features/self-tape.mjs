@@ -10,6 +10,7 @@ export function selfTape(A){
   let show = ['off', 'letters', 'show'].includes(A.kept().tape) ? A.kept().tape : 'off', face = A.kept().face === 'environment' ? 'environment' : 'user';
   const film = document.createElement('div'); film.className = 'ac-film'; film.hidden = true; film.innerHTML = '<video playsinline muted autoplay></video><div class="ac-near" hidden></div><div class="ac-time" hidden></div><div class="ac-fb"></div><div class="ac-count" hidden></div>'; A.root.append(film);
   const cam = film.querySelector('video'), near = film.querySelector('.ac-near'), time = film.querySelector('.ac-time'), fb = film.querySelector('.ac-fb'), count = film.querySelector('.ac-count');
+  const phone = () => document.body.classList.contains('phone'), recorded = () => A.usingRecorded() && A.ready(s); // the other parts: a real person, or the phone's own voices
   const here = () => takes.filter(t => t.scene === key()), key = () => s.n + '|' + s.name, clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   const mins = t => clock(Math.max(1, Math.round(t)));
 
@@ -17,7 +18,7 @@ export function selfTape(A){
   function off(){ opening++; stream?.getTracks().forEach(t => { t.onended = null; t.stop(); }); stream = null; cam.srcObject = null; }
   let waking = null; const camera = () => waking = waking || wakeCamera().finally(() => { waking = null; }); // one question to the phone at a time
   async function wakeCamera(){
-    off(); const id = opening, echo = A.ready(s); why = '';
+    off(); const id = opening, echo = recorded(); why = '';
     try {
       if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new DOMException('', 'NotSupportedError');
       A.session('auto');
@@ -31,35 +32,41 @@ export function selfTape(A){
     draw();
   }
   const side = matchMedia('(orientation:landscape) and (max-height:500px)'), full = () => A.root.classList.toggle('filming', on && !film.hidden && (!!roll || side.matches)); // a phone on its side: the picture fills the screen
-  side.addEventListener('change', full);
+  side.addEventListener('change', full); matchMedia('(max-width:600px)').addEventListener('change', () => { if (on && !roll) draw(); });
+  const shows = [['off', 'Off'], ['letters', 'First letters'], ['show', 'Show']];
+  const row = (k, label, list) => '<label class="ac-row"><span>' + label + '</span><select data-pick="' + k + '">' + list.map(([v, n]) => '<option value="' + v + '">' + n + '</option>').join('') + '</select></label>';
+  A.root.addEventListener('change', e => { const x = e.target.closest('[data-pick]'); if (x) choose(x.dataset.pick, x.value); });
   const live = () => on && !document.hidden && view === 'ready' && !roll && !watching && !A.busy();
   function draw(){
     if (!on || !s) return;
-    const L = here(), all = A.ready(s), cues = A.others(s).length;
-    film.hidden = !(roll || view === 'ready' && stream && !A.busy()); full(); film.classList.toggle('back', face !== 'user');
+    const L = here(), all = recorded(), cues = A.others(s).length;
+    film.hidden = !(roll || view === 'ready' && stream && !A.busy()); full(); film.classList.toggle('back', face !== 'user'); A.root.classList.toggle('upright', view === 'ready' && phone());
     if (view === 'takes'){
       A.setHead(s.name, plural(L.length, 'take'));
       html(A.page, '<div class="ac-tape">' + L.slice().reverse().map(t => '<div class="ac-tk"><img alt="" src="' + t.pic + '"><div><b>Take ' + t.n + '</b><span>' + mins(t.dur) + '</span></div>' + button('t-watch" data-id="' + t.id, 'Watch') + button('t-save" data-id="' + t.id, 'Save', ' go') + '</div>').join('') + '</div>');
       return html(A.bar, button('t-again', 'Record another', ' go'));
     }
     A.setHead(s.name, plural(s.lines.filter(l => l.who === A.me()).length, 'line'));
-    html(A.page, '<div class="ac-tape"><div class="ac-cam' + (face === 'user' ? '' : ' back') + '">' + (why ? '<p>' + esc(why) + '</p>' + button('t-cam', 'Try again') : '<video playsinline muted autoplay></video><span class="ac-turn">Turn your phone sideways</span>') + '</div>' +
-      '<div class="ac-opt"><em>My lines on screen</em>' + A.choice('tape', show, [['off', 'Off'], ['letters', 'First letters'], ['show', 'Show']]) + '</div>' +
-      (handheld ? '<div class="ac-opt"><em>Camera</em>' + A.choice('face', face, [['user', 'Front'], ['environment', 'Back']]) + '</div>' : '') + '</div>');
+    const voices = [['own', A.own + ' voices'], ['rec', A.ready(s) ? 'Recorded' : 'Record them']], small = phone();
+    html(A.page, '<div class="ac-tape"><div class="ac-cam' + (face === 'user' ? '' : ' back') + '">' + (why ? '<p>' + esc(why) + '</p>' + button('t-cam', 'Try again') : '<video playsinline muted autoplay></video>') + (small && !why ? button('t-flip', 'Flip') : '') + '</div>' + (small ? '' :
+      (cues ? '<div class="ac-opt"><em>Other parts</em>' + A.choice('cues', all ? 'rec' : 'own', voices) + '</div>' : '') +
+      '<div class="ac-opt"><em>My lines on screen</em>' + A.choice('tape', show, shows) + '</div>' +
+      (handheld ? '<div class="ac-opt"><em>Camera</em>' + A.choice('face', face, [['user', 'Front'], ['environment', 'Back']]) + '</div>' : '')) + '</div>');
     const v = A.page.querySelector('video'); if (v && v.srcObject !== stream){ v.srcObject = stream; if (stream) v.play().catch(() => {}); }
     if (cam.srcObject !== stream){ cam.srcObject = stream; if (stream) cam.play().catch(() => {}); }
-    const go = all || !cues ? button('t-roll', 'Record', ' go') : button('t-roll', 'Film with ' + A.own.toLowerCase() + ' voices') + button('t-parts', 'Record the other parts', ' go');
-    html(A.bar, (L.length ? button('t-takes', plural(L.length, 'take')) : '') + go);
+    const go = button('t-roll', 'Record', ' go');
+    html(A.bar, (small ? (cues ? row('cues', 'Other parts', voices) : '') + row('tape', 'My lines on screen', shows) : '') + (L.length ? button('t-takes', plural(L.length, 'take')) : '') + go);
+    A.bar.querySelectorAll('[data-pick]').forEach(x => { x.value = x.dataset.pick === 'cues' ? all ? 'rec' : 'own' : show; });
     if (!roll) html(fb, go);
-    if (live() && !why && (!stream && !draw.asked || stream && stream.echo !== all)){ draw.asked = true; camera().finally(() => { draw.asked = false; }); }
+    if (live() && !why && (!stream && !draw.asked || stream && stream.echo !== all)){ draw.asked = true; camera().finally(() => { draw.asked = false; if (live() && !stream && !why) draw(); }); }
   }
 
   /* ---------- filming ---------- */
   async function start(){
-    if (roll || start.early) return;
+    if (roll || start.early) return; A.wake(); // inside the tap, or the phone's voices stay silent
     if (!stream){ start.early = true; why = ''; const was = key(); try { await camera(); if (!stream && !why && on) await camera(); } finally { start.early = false; } if (!stream || !live() || key() !== was) return; } // pressed before the camera was ready: it films as soon as it is
     const mine = roll = {items:s.lines, scene:s, key:key(), over:false, ctx:new (window.AudioContext || window.webkitAudioContext)()}, ctx = mine.ctx, dead = () => roll !== mine || mine.over;
-    ctx.resume().catch(() => {}); A.wake(); A.awake(true); draw(); near.hidden = time.hidden = true;
+    ctx.resume().catch(() => {}); A.awake(true); draw(); near.hidden = time.hidden = true;
     html(fb, button('t-stop', 'Cancel')); count.hidden = false;
     // the actor's own voice comes from across the room: lifted, then held under the ceiling
     const src = ctx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())), cut = ctx.createBiquadFilter(), ear = ctx.createAnalyser(), buf = new Float32Array(2048), lift = ctx.createGain(), hold = ctx.createDynamicsCompressor(), out = mine.out = ctx.createMediaStreamDestination();
@@ -67,7 +74,7 @@ export function selfTape(A){
     src.connect(cut); cut.connect(ear); cut.connect(lift); lift.connect(hold); hold.connect(out);
     mine.level = () => { ear.getFloatTimeDomainData(buf); let q = 0; for (const x of buf) q += x * x; return 10 * Math.log10(q / buf.length + 1e-12); };
     // everything is fetched before the first word, so no line comes late
-    mine.clips = new Map(); try { for (const l of A.others(s)) if (A.have(l.id)) mine.clips.set(l.id, await A.clip(l)); } catch {}
+    mine.clips = new Map(); if (A.usingRecorded()) try { for (const l of A.others(s)) if (A.have(l.id)) mine.clips.set(l.id, await A.clip(l)); } catch {}
     for (let n = 5; n; n--){ count.textContent = n; await W(1000); if (dead()) return; }
     count.hidden = true; if (ctx.state !== 'running') await Promise.race([ctx.resume(), W(500)]);
     const type = ['video/mp4', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '', parts = mine.parts = [];
@@ -80,13 +87,17 @@ export function selfTape(A){
     const tick = () => { time.textContent = 'Take ' + mine.n + '\u2002' + clock((performance.now() - mine.from) / 1000); }; tick(); time.hidden = false; mine.tick = setInterval(tick, 250);
     buttons(false); await W(600);
     for (const l of mine.items){
-      if (dead()) return; const my = l.who === A.me(); card(my ? l : null); buttons(my);
+      if (dead()) return; const my = l.who === A.me(); card(l, my); buttons(my);
       if (my) await mineTurn(mine, l); else await theirs(mine, l);
     }
     if (dead()) return; card(null); buttons(false); await W(1000); if (!dead()) finish();
   }
   const buttons = my => html(fb, (my ? button('t-next', 'Next line') : '') + button('t-stop', 'Stop', ' go'));
-  function card(l){ near.hidden = !l || show === 'off'; if (!near.hidden){ near.innerHTML = '<b>' + esc(l.who) + '</b><p>' + (show === 'letters' ? A.parts(l, A.letters) : A.parts(l)) + '</p>'; near.scrollTop = 0; near.classList.toggle('right', screen.orientation?.type === 'landscape-secondary'); } }
+  // always says whose turn it is. Your own words only when you asked for them
+  function card(l, my){
+    near.hidden = !l; if (!l) return; near.classList.toggle('theirs', !my);
+    near.innerHTML = '<b>' + esc(l.who) + '</b>' + (my && show === 'off' ? '' : '<p>' + (my && show === 'letters' ? A.parts(l, A.letters) : A.parts(l)) + '</p>'); near.scrollTop = 0; near.classList.toggle('right', screen.orientation?.type === 'landscape-secondary');
+  }
   const theirs = (r, l) => new Promise(done => {
     r.go = done; const c = r.clips.get(l.id); if (!c) return A.say(l, done);
     const b = r.src = sound(r.ctx, c), t = setTimeout(done, c.pcm.length / c.rate * 1000 + 1200); b.connect(r.ctx.destination); b.connect(r.out); b.onended = () => { clearTimeout(t); done(); }; b.start(r.ctx.currentTime + .12);
@@ -126,18 +137,24 @@ export function selfTape(A){
   function shut(){ if (!watching) return; watching = null; A.over(''); URL.revokeObjectURL(url); url = ''; }
   async function bin(){ const t = watching; if (!t || !confirm('Delete take ' + t.n + '? This cannot be undone.')) return; try { if (typeof t.id === 'number') await shelf.dropTake(t.id); } catch { return MW.toast('Could not delete it. Try again'); } takes = takes.filter(x => x !== t); shut(); if (!here().length) view = 'ready'; draw(); }
 
+  function choose(k, v){
+    if (k === 'cues'){ if (v === 'rec' && !A.ready(s)){ off(); return A.recordParts(s); } A.useRecorded(v === 'rec'); }
+    else if (k === 'tape'){ show = v; A.keep(o => { o.tape = v; }); }
+    else { face = v; A.keep(o => { o.face = v; }); off(); why = ''; }
+    draw();
+  }
   const keys = {
-    't-roll':start, 't-stop':finish, 't-next':() => roll?.go?.(), 't-cam':() => { why = ''; draw(); }, 't-parts':() => { off(); A.recordParts(s); }, 't-takes':() => { off(); view = 'takes'; draw(); }, 't-again':() => { view = 'ready'; why = ''; draw(); },
+    't-roll':start, 't-stop':finish, 't-next':() => roll?.go?.(), 't-cam':() => { why = ''; draw(); }, 't-flip':() => choose('face', face === 'user' ? 'environment' : 'user'), 't-takes':() => { off(); view = 'takes'; draw(); }, 't-again':() => { view = 'ready'; why = ''; draw(); },
     't-watch':b => watch(find(b)), 't-save':b => { const t = find(b); if (t) save(t); }, 't-shut':() => { shut(); draw(); }, 't-bin':bin
   };
   return {
     draw, get rolling(){ return !!roll; }, get watching(){ return !!watching; }, finish,
     async load(doc){ takes = []; try { const L = await shelf.takes(doc); if (doc === A.doc()) takes = L; } catch {} if (on){ if (here().length && view === 'ready' && !stream) view = 'takes'; draw(); } },
     enter(scene){ on = true; if (s !== scene){ s = scene; why = ''; view = here().length ? 'takes' : 'ready'; } draw(); },
-    leave(){ if (!on) return; on = false; shut(); if (roll) finish(); off(); film.hidden = true; full(); why = ''; },
+    leave(){ if (!on) return; on = false; shut(); if (roll) finish(); off(); film.hidden = true; full(); A.root.classList.remove('upright'); why = ''; },
     hide(){ if (roll) finish(); else off(); }, back(){ if (on) draw(); },
     space(){ if (!roll) return false; if (fb.querySelector('[data-k=t-next]')) roll.go?.(); return true; },
-    choose(k, v){ if (k === 'tape'){ show = v; A.keep(o => { o.tape = v; }); } else { face = v; A.keep(o => { o.face = v; }); off(); why = ''; } draw(); },
+    choose,
     key(k, b){ if (!keys[k]) return false; keys[k](b); return true; }
   };
 }
