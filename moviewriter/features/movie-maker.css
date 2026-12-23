@@ -4,7 +4,7 @@
 body{--mk-type:'Public Sans',var(--sans)}
 #side-switch{border:0;background:none;padding:0;margin:0;cursor:pointer;display:block;border-radius:6px;color:inherit}
 #side-switch:focus-visible{outline:2px solid currentColor;outline-offset:4px}
-html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-cal,#mk-kinds,#mk-head *,.mk-opt,.mk-lists)[hidden]{display:none!important}
+html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-cal,#mk-off,#mk-kinds,#mk-head *,.mk-opt,.mk-lists)[hidden]{display:none!important}
 #side-switch{position:relative}
 #side-switch canvas{position:absolute;left:-27.75px;top:0;width:118px;height:40px;display:none;pointer-events:none;overflow:visible}
 #side-switch.morph canvas{display:block}
@@ -90,6 +90,7 @@ html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-ca
   .mk-date:focus-within{outline:2px solid;outline-offset:3px;border-radius:2px}
   .intd{--st:#fff}.extd{--st:#f4cd55}.intn{--st:#a9c6e6}.extn{--st:#9cc79a}.dusk{--st:#f1ab8b}
   .mk-strip{display:grid;grid-template-columns:var(--cols);align-items:center;gap:8px;min-height:30px;box-sizing:border-box;padding:4px 12px;background:var(--st);color:#151515;font:400 13px/1.4 var(--mk-type);cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+  .mk-strip{row-gap:0}
   .mk-strip>*{min-width:0;overflow-wrap:anywhere}
   .mk-strip b{font-weight:700}
   .mk-strip .r{text-align:right;white-space:nowrap}
@@ -119,6 +120,35 @@ html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-ca
   .mk-stack{--edge:color-mix(in srgb,var(--page-ink) 34%,var(--page));border:1px solid var(--edge);border-radius:6px;overflow:hidden}
   .mk-stack>*+*{border-top:1px solid #0000004d}
   .mk-roomy .mk-strip{min-height:37px}.mk-roomy .mk-ban{min-height:32px}
+  /* the second line of a strip: description, location, when it starts */
+  .mk-sheet .mk-strip .ds{grid-column:3/5;text-align:left}
+  .mk-sheet .mk-strip .lc{grid-column:5/6;text-align:left}
+  .mk-strip :is(.ds,.lc,.ck){align-self:start}
+  .mk-sheet .mk-strip :is(.ds,.lc){min-height:20px;border-radius:4px;opacity:.76}
+  .mk-sheet .mk-strip :is(.ds,.lc).no{opacity:.5}
+  .mk-sheet .mk-strip :is(.ds,.lc):hover{text-decoration:underline;text-underline-offset:3px}
+  .mk-strip .ck{grid-column:6/8;text-align:right;white-space:nowrap;opacity:.76;font-variant-numeric:tabular-nums}
+  .mk-sheet .mk-strip :is(.ds,.lc):has(input){opacity:1}
+  .mk-sheet .mk-strip :is(.ds,.lc) input{width:100%;text-align:left;font-weight:400}
+  .mk-lean .mk-strip :is(.ds,.lc,.ck){display:none}
+  .mk-ghost .mk-strip :is(.ds,.lc){display:none}
+  .mk-ghost .mk-strip .ck{display:none}
+  .mk-call{display:flex;gap:22px;padding:3px 2px 7px;min-height:22px}
+  .mk-call b,.mk-sheet .mk-call [data-call]:not(.no){font-weight:650}
+  .mk-sheet .mk-call [data-call]:hover{text-decoration:underline;text-underline-offset:3px}
+  .mk-sheet .mk-call [data-call] input{width:84px;text-align:left}
+  .mk-off{display:flex;flex-wrap:wrap;gap:3px 18px;align-items:baseline;margin:0 0 20px;padding:8px 12px;border:1px solid var(--ln);border-radius:6px;color:var(--dm)}
+  .mk-off b{color:var(--page-ink);font-weight:650}
+  #movie-maker.board .mk-sheet{position:relative}
+  .mk-sheet .mk-offbtn{display:block;margin:0 0 14px auto;height:36px;padding:0 15px;border-radius:18px;background:color-mix(in srgb,var(--page-ink) 8%,transparent);font:600 14px var(--sans)}
+  .mk-sheet .mk-offbtn:hover{background:color-mix(in srgb,var(--page-ink) 14%,transparent)}
+  .mk-letter.none+.mk-offbtn{position:absolute;right:44px;top:40px;margin:0}
+  .mk-film:has(+.mk-letter.none+.mk-offbtn){padding-right:130px}
+  .mk-about{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 22px;margin:-12px 0 26px}
+  .mk-sheet .mk-about button{text-align:left;font-weight:600;overflow-wrap:anywhere}
+  .mk-sheet .mk-about button.no{font-weight:400;color:var(--dm)}
+  .mk-sheet .mk-about button:hover{text-decoration:underline;text-underline-offset:3px}
+  .mk-about input{border:0;border-radius:3px;background:none;color:inherit;font:600 13px/1.4 var(--mk-type);padding:0;outline:2px solid;outline-offset:3px}
   .mk-warn{color:#c4281c;font-weight:700}
   body:not(.paper) .mk-warn{color:#ff8a7d}
   .mk-sheet .mk-addban{padding:2px 0;color:var(--dm)}
@@ -151,27 +181,40 @@ html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-ca
   .mk-ghost em{position:absolute;right:-9px;top:-9px;min-width:22px;height:22px;border-radius:11px;background:#151515;color:#fff;font:700 11px/22px var(--sans);text-align:center}
   body.mk-dragging,body.mk-dragging *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
   #mk-panel{position:fixed;z-index:60;background:var(--panel-solid);border:1px solid var(--hair2);border-radius:14px;box-shadow:0 12px 40px #0002;padding:18px;width:300px;box-sizing:border-box;display:grid;gap:18px;color:var(--ink,var(--text))}
-  body.paper :is(#mk-panel,#mk-cal,#mk-kinds,#mk-head){background:#fff}
-  :is(#mk-cal,#mk-kinds){position:fixed;z-index:60;background:var(--panel-solid);border:1px solid var(--hair2);box-shadow:0 12px 40px #0002;color:var(--ink,var(--text));box-sizing:border-box}
+  body.paper :is(#mk-panel,#mk-cal,#mk-off,#mk-kinds,#mk-head){background:#fff}
+  :is(#mk-cal,#mk-off,#mk-kinds){position:fixed;z-index:60;background:var(--panel-solid);border:1px solid var(--hair2);box-shadow:0 12px 40px #0002;color:var(--ink,var(--text));box-sizing:border-box}
   #mk-kinds{border-radius:12px;padding:5px;display:grid;min-width:170px}
   #mk-kinds button{border:0;background:none;color:inherit;border-radius:8px;height:36px;padding:0 13px;text-align:left;font:500 14px var(--sans);cursor:pointer}
   #mk-kinds button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--text) 9%,transparent);outline:0}
   #mk-cal{width:300px;border-radius:14px;padding:16px;user-select:none;-webkit-user-select:none}
-  #mk-cal h3{margin:0 0 12px;font:650 16px/1.25 var(--sans)}
-  #mk-cal button{border:0;background:none;color:inherit;cursor:pointer;font:500 14px var(--sans);padding:0;border-radius:8px}
-  #mk-cal .m{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font:600 14px var(--sans)}
-  #mk-cal .m button{width:36px;height:34px;font-size:20px}
-  #mk-cal .g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
-  #mk-cal .g i{font:400 11px/20px var(--sans);opacity:.65}
-  #mk-cal .g button{height:35px;touch-action:none}
-  #mk-cal .g button.shoot{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--text) 32%,transparent)}
-  #mk-cal button:hover{background:color-mix(in srgb,var(--text) 9%,transparent)}
-  #mk-cal .g button[aria-pressed=true]{background:var(--text);color:var(--panel-solid)}
-  body.paper #mk-cal .g button[aria-pressed=true]{color:#fff}
-  #mk-cal button:focus-visible{outline:2px solid;outline-offset:1px}
-  #mk-cal .k{display:flex;gap:16px;margin-top:12px;font:400 12px var(--sans)}
-  #mk-cal .k u{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--text) 40%,transparent)}
-  #mk-cal .k .o{background:var(--text)}
+  :is(#mk-cal,#mk-off) h3{margin:0 0 12px;font:650 16px/1.25 var(--sans)}
+  :is(#mk-cal,#mk-off) button{border:0;background:none;color:inherit;cursor:pointer;font:500 14px var(--sans);padding:0;border-radius:8px}
+  :is(#mk-cal,#mk-off) .m{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font:600 14px var(--sans)}
+  :is(#mk-cal,#mk-off) .m button{width:36px;height:34px;font-size:20px}
+  :is(#mk-cal,#mk-off) .g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+  :is(#mk-cal,#mk-off) .g i{font:400 11px/20px var(--sans);opacity:.65}
+  :is(#mk-cal,#mk-off) .g button{height:35px;touch-action:none}
+  :is(#mk-cal,#mk-off) .g button.shoot{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--text) 32%,transparent)}
+  :is(#mk-cal,#mk-off) button:hover{background:color-mix(in srgb,var(--text) 9%,transparent)}
+  :is(#mk-cal,#mk-off) .g button[aria-pressed=true]{background:var(--text);color:var(--panel-solid)}
+  body.paper :is(#mk-cal,#mk-off) .g button[aria-pressed=true]{color:#fff}
+  :is(#mk-cal,#mk-off) button:focus-visible{outline:2px solid;outline-offset:1px}
+  :is(#mk-cal,#mk-off) .k{display:flex;gap:16px;margin-top:12px;font:400 12px var(--sans)}
+  :is(#mk-cal,#mk-off) .k u{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--text) 40%,transparent)}
+  :is(#mk-cal,#mk-off) .k .o{background:var(--text)}
+  #mk-off{width:340px;border-radius:14px;padding:18px;max-height:calc(100vh - 116px);overflow:auto;user-select:none;-webkit-user-select:none}
+  #mk-off h3{font-size:14px;margin-bottom:9px}
+  #mk-off .wk{display:flex;gap:4px;margin-bottom:20px}
+  #mk-off .wk button{flex:1;height:40px;border-radius:20px}
+  #mk-off .wk button[aria-pressed=true]{background:var(--text);color:var(--panel-solid);font-weight:600}
+  body.paper #mk-off .wk button[aria-pressed=true]{color:#fff}
+  #mk-off .rows{max-height:220px;overflow:auto;scrollbar-width:thin;margin-bottom:8px;border-bottom:1px solid var(--hair2)}
+  #mk-off .rw{display:grid;grid-template-columns:104px minmax(0,1fr) 28px;align-items:center;gap:6px;min-height:42px;border-top:1px solid var(--hair2);font:400 14px var(--sans)}
+  #mk-off .rw input{min-width:0;height:32px;border:0;border-radius:7px;background:none;color:inherit;font:500 14px var(--sans);padding:0 8px;user-select:text;-webkit-user-select:text}
+  #mk-off .rw input:is(:hover,:focus){background:color-mix(in srgb,var(--text) 7%,transparent);outline:0}
+  #mk-off .rw button{height:32px;font-size:17px;font-weight:400;opacity:.65}
+  #mk-off .ad{width:100%;height:40px;text-align:left;padding:0 8px;margin-left:-8px}
+  #mk-off .m{margin-top:14px}
   #mk-head{width:min(640px,92vw);box-sizing:border-box;border:1px solid var(--hair2);border-radius:18px;padding:26px;background:var(--panel-solid);color:var(--ink,var(--text));box-shadow:0 24px 90px #0004}
   #mk-head::backdrop{background:#0004}
   #mk-head h2{margin:0 0 18px;font:650 20px var(--sans)}

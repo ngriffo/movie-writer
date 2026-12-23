@@ -134,13 +134,16 @@
         <li>Words you tag in the script with ${k('⌥T')} appear on their set. Click ${k('+')} to add something the script doesn't mention.</li>
         <li>Click an item to check it off. Click a scene to open it in the script.</li>
         <li>PDF, or ${k('⌘P')}, saves a printable breakdown: all sets, a page for each set, and the props list.</li>
-        <li>Schedule is the stripboard. Drag scenes from the Boneyard onto a day, and between days. Click a date to change it; later days follow, skipping weekends.</li>
+        <li>Schedule is the stripboard. Drag scenes from the Boneyard onto a day, and between days. Click a date to change it; later days follow, skipping your days off.</li>
+        <li>Days off sets which weekdays you shoot, plus holidays and travel days.</li>
+        <li>Click Description on a strip to type one line about the scene. Type a set's real location once, on its Breakdown page or on a strip, and all its scenes show it. After that, changing it on a strip changes only that scene.</li>
+        <li>Set a day's call time, like 7am. Once its scenes have times, each one shows when it starts and the day shows wrap.</li>
         <li>Click Time on a strip to type how long it takes to shoot, like 1:30. Tab goes to the next one. Each day adds up.</li>
         <li>Add banner puts in lunch, a company move or a note. Drag it where you want it, and click it to change it.</li>
         <li>Shift-click or ${k('⌘')}-click strips to move several at once. ${k('⌘Z')} undoes. Double-click a strip to open its scene.</li>
         <li>Cast is the day out of days. It fills in from the board: S start, W work, H hold, F finish. Click a name to mark the days they are away. If they are scheduled on one of those days, it shows in red.</li>
         <li>Click the top of the page to add a picture, your company and the crew. It prints on the first page of every PDF.</li>
-        <li>Display changes the text size, the spacing and the grid lines.</li>
+        <li>Display changes the text size, the spacing and the grid lines. Details hides or shows the second line on each strip.</li>
       </ul>`,
       actions: [['Open Movie Maker', () => mw.maker?.enter()]]},
 
