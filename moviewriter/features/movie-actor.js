@@ -25,7 +25,8 @@
       else if ((t === 'dialogue' || t === 'parenthetical') && sp) sp.parts.push([t === 'dialogue', x]);
       else { sp = null; if (t === 'action' || t === 'shot' || t === 'scene') sc.items.push({who:'', parts:[[true, x]]}); }
     }
-    scenes.forEach(s => { s.items = s.items.filter(i => i.parts.some(p => p[0])); s.lines = s.items.filter(i => i.who); });
+    const said = new Map();
+    scenes.forEach(s => { s.items = s.items.filter(i => i.parts.some(p => p[0])); s.lines = s.items.filter(i => i.who); s.lines.forEach(l => { const k = l.who + '\n' + words(l), n = said.get(k) || 0; said.set(k, n + 1); l.id = k + '\n' + n; }); }); // a recording belongs to these words, so only a changed line asks for a new one
     const cast = new Map();
     scenes.forEach(s => s.lines.forEach(l => { const c = cast.get(l.who) || cast.set(l.who, {key:l.who, lines:0, scenes:new Set()}).get(l.who); c.lines++; c.scenes.add(s); }));
     data = {scenes, cast:[...cast.values()].sort((a, b) => b.lines - a.lines)}; stale = false;
@@ -46,19 +47,19 @@
   /* ================= the screen ================= */
   const tabs = document.createElement('div');
   tabs.className = 'document-tabs mk-tabs ac-tabs'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Movie Actor'); tabs.hidden = true;
-  tabs.innerHTML = [['lines', 'Lines'], ['read', 'Table Read'], ['sides', 'Sides']].map(([k, n]) => '<button type="button" role="tab" data-ac="' + k + '" aria-controls="movie-actor">' + n + '</button>').join('');
+  tabs.innerHTML = [['lines', 'Lines'], ['read', 'Table Read'], ['sides', 'Sides'], ['tape', 'Self Tape']].map(([k, n]) => '<button type="button" role="tab" data-ac="' + k + '" aria-controls="movie-actor">' + n + '</button>').join('');
   ($('.mk-tabs') || $('.document-tabs')).after(tabs);
   const voices = document.createElement('button');
   voices.type = 'button'; voices.id = 'ac-voices'; voices.textContent = 'Voices'; voices.hidden = true;
-  voices.onclick = () => { hush(); MW.insights.castVoices(); };
+  voices.onclick = () => show('voices');
   $('.hud.top .tools').before(voices);
   const root = document.createElement('section');
   root.id = 'movie-actor'; root.hidden = true; root.setAttribute('aria-label', 'Movie Actor');
   // the phone has its own top: logo, part, X, and the tabs under them
-  root.innerHTML = '<span class="ac-logo" role="img" aria-label="Movie Actor"></span><button type="button" class="ac-x" aria-label="Back to Movie Writer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="ac-ptabs"><div role="tablist" aria-label="Movie Actor">' + tabs.innerHTML + '</div><button type="button" class="ac-pv">Voices</button></div>' +
-    '<div class="mk-side"><div class="ac-part"><select aria-label="Your part"></select></div><div class="mk-rows"></div></div><div class="ac-view"><div class="ac-head"><b></b><select aria-label="Scene"></select><span></span></div><div class="ac-page" tabindex="-1"></div><div class="ac-bar"></div></div>';
+  root.innerHTML = '<span class="ac-logo" role="img" aria-label="Movie Actor"></span><button type="button" class="ac-x" aria-label="Back to Movie Writer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="ac-ptabs"><div role="tablist" aria-label="Movie Actor">' + tabs.innerHTML + '</div><button type="button" class="ac-pv" data-ac="voices">Voices</button></div>' +
+    '<div class="mk-side"><div class="ac-part"><select aria-label="Your part"></select></div><div class="mk-rows"></div></div><div class="ac-view"><div class="ac-head"><b></b><select aria-label="Scene"></select><span></span></div><div class="ac-page" tabindex="-1"></div><div class="ac-bar"></div></div><div class="ac-view ac-over" hidden></div>';
   body.append(root);
-  const pick = root.querySelector('.ac-part select'), jump = root.querySelector('.ac-head select'), rows = root.querySelector('.mk-rows'), page = root.querySelector('.ac-page'), bar = root.querySelector('.ac-bar'), head = root.querySelector('.ac-head');
+  const pick = root.querySelector('.ac-part select'), jump = root.querySelector('.ac-head select'), rows = root.querySelector('.mk-rows'), page = root.querySelector('.ac-page'), bar = root.querySelector('.ac-bar'), over = root.querySelector('.ac-over'), head = root.querySelector('.ac-head');
 
   /* ================= running ================= */
   // turns: [{cues, line}]; at: which turn; cue: which cue is being read (-1 before Start, cues.length when it is your turn)
@@ -83,8 +84,20 @@
     if (!hands) deaf(); else fetchEars();
     if (hands && run.going) play(); else paint();
   }
+  /* The other parts read by a real person, and Self Tape. Both arrive after the page does */
+  let V = null, T = null, coming = null, tapeComing = null;
+  const usingRecorded = () => kept().recorded?.[MW.state.id] === true, session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
+  const useRecorded = (yes, id = MW.state.id) => keep(v => { v.recorded = v.recorded || {}; if (yes) v.recorded[id] = true; else delete v.recorded[id]; });
+  const shush = () => { MW.insights.sayStop(); V?.stop(); };
+  function say(l, done){ if (usingRecorded() && V?.have(l.id)) V.play(l, ok => ok ? done() : MW.insights.say(l.who, words(l), done)); else MW.insights.say(l.who, words(l), done); }
+  const layer = x => { if (over.hidden !== !x) over.hidden = !x; root.querySelector('.mk-side').inert = root.querySelector('.ac-view').inert = !!x; html(over, x); const me = over.querySelector('.ac-mine'); if (me) me.scrollIntoView({block:'center'}); };
+  const A = {root, page, bar, esc, plural, title, parts, letters, words, awake, session, kept, keep, usingRecorded, useRecorded, own:matchMedia('(pointer:coarse)').matches ? 'Phone' : 'Computer',
+    html:(...a) => html(...a), button:(...a) => button(...a), choice:(...a) => choice(...a), setHead:(...a) => setHead(...a), me:() => me, doc:() => MW.state.id, over:layer, redraw:() => draw(), hush:() => hush(),
+    say:(l, done) => MW.insights.say(l.who, words(l), done), hushSay:() => MW.insights.sayStop(), wake:() => MW.insights.sayWake(), busy:() => !!V?.busy, ready:s => !!V?.ready(s), others:s => V.others(s), have:id => V.have(id), clip:l => V.clip(l), recordParts:s => V.record(s)};
+  const fetchVoices = () => coming = coming || import('./actor-voices.mjs').then(async m => { const x = m.voices(A); await x.load(MW.state.id); V = x; if (on) paint(); }).catch(() => { coming = null; });
+  const fetchTape = () => tapeComing = tapeComing || fetchVoices().then(() => import('./self-tape.mjs')).then(async m => { const x = m.selfTape(A); await x.load(MW.state.id); T = x; if (on) paint(); }).catch(() => { tapeComing = null; if (on && tab === 'tape') MW.toast('Self Tape did not load. Check the connection, then try again'); });
   function hush(){
-    deaf(); tok++; MW.insights.sayStop();
+    deaf(); tok++; shush();
     if (run && run.going){ run.going = false; if (on) paint(); }
   }
   async function awake(yes){
@@ -103,13 +116,13 @@
     return turns;
   }
   function load(s, only){
-    tok++; MW.insights.sayStop();
+    tok++; shush();
     if (tab === 'read') run = {s, items:s.items.filter(i => i.who || !spare), at:0, going:false};
     else run = {s, turns:lineUp(s, only), at:0, cue:-1, peeked:new Set(), open:false, eased:false, going:false, over:false};
   }
   function start(s, only){ load(s, only); play(); }
   function play(){
-    MW.insights.stop(true); awake(true);
+    MW.insights.stop(true); awake(true); session(hands && tab === 'lines' || !usingRecorded() ? 'auto' : 'playback'); if (usingRecorded()) V?.wake();
     run.going = true; const mineNow = ++tok;
     if (tab === 'read'){
       const next = () => {
@@ -120,7 +133,7 @@
           if (!s){ load(run.s); awake(false); return draw(); }
           load(s); return play();
         }
-        paint(); MW.insights.say(i.who, words(i), () => { if (tok === mineNow){ run.at++; next(); } });
+        paint(); say(i, () => { if (tok === mineNow){ run.at++; next(); } });
       };
       draw(); next(); return;
     }
@@ -128,7 +141,7 @@
     const next = () => {
       if (tok !== mineNow || !on) return;
       const t = run.turns[run.at], c = t.cues[run.cue]; paint();
-      if (c) MW.insights.say(c.who, words(c), () => { if (tok === mineNow){ run.cue++; next(); } });
+      if (c) say(c, () => { if (tok === mineNow){ run.cue++; next(); } });
       else if (hands && ears?.on) ears.wait(words(t.line).split(/\s+/).length, () => { if (tok === mineNow && hands) go(); });
     };
     draw();
@@ -136,17 +149,17 @@
     MW.insights.sayWake(); hear(mineNow).then(() => { if (tok === mineNow) next(); });
   }
   function go(){ // the big button
-    if (!run) return;
+    if (!run || tab === 'tape') return;
     if (tab === 'read') return run.going ? hush() : play();
     if (run.over) return nextScene();
     if (!run.going) return play();
     if (mode === 'show') run.eased = true;
-    if (run.at + 1 >= run.turns.length){ tok++; MW.insights.sayStop(); run.going = false; run.over = true; deaf(); awake(false); return draw(); }
+    if (run.at + 1 >= run.turns.length){ tok++; shush(); run.going = false; run.over = true; deaf(); awake(false); return draw(); }
     turn(run.at + 1);
   }
-  function turn(at){ tok++; MW.insights.sayStop(); run.at = at; run.cue = 0; run.open = false; play(); }
+  function turn(at){ tok++; shush(); run.at = at; run.cue = 0; run.open = false; play(); }
   function back(){
-    if (!run) return;
+    if (!run || tab === 'tape') return;
     if (tab === 'read'){ const was = run.going; run.at = Math.max(0, run.at - 1); return was ? play() : paint(); }
     if (run.over){ run.over = false; return turn(run.turns.length - 1); }
     turn(Math.max(0, run.at - (run.going || run.cue < 0 ? 1 : 0)));
@@ -158,12 +171,13 @@
   /* ================= drawing ================= */
   const speech = (l, cls = '') => '<div class="ac-say' + cls + '">' + (l.who ? '<b>' + esc(l.who) + '</b>' : '') + '<p>' + parts(l) + '</p></div>';
   const button = (k, label, cls = '') => '<button type="button" class="ac-b' + cls + '" data-k="' + k + '">' + label + '</button>';
-  const choice = (key, now, list) => '<div class="ac-seg" role="group" aria-label="' + (key === 'mode' ? 'Your lines' : 'Read') + '">' + list.map(([v, n]) => '<button type="button" data-' + key + '="' + v + '" aria-pressed="' + (v === now) + '">' + n + '</button>').join('') + '</div>';
+  const choice = (key, now, list) => '<div class="ac-seg" role="group" aria-label="' + ({mode:'Your lines', spare:'Read', voices:'Other parts', tape:'My lines on screen', face:'Camera'})[key] + '">' + list.map(([v, n]) => '<button type="button" data-' + key + '="' + v + '" aria-pressed="' + (v === now) + '">' + n + '</button>').join('') + '</div>';
   const html = (el, x) => { if (el._x !== x){ el.innerHTML = x; el._x = x; } };
   function setHead(a, b){ head.firstChild.textContent = a; jump.hidden = !run || tab === 'sides'; head.lastChild.textContent = b; head.hidden = !a && !b; }
 
   function draw(){
     if (!on) return;
+    voices.setAttribute('aria-pressed', String(tab === 'voices')); if (tab !== 'tape') T?.leave();
     root.dataset.tab = tab;
     [...tabs.children, ...root.querySelectorAll('[data-ac]')].forEach(b => { const y = b.dataset.ac === tab; b.setAttribute('aria-selected', String(y)); b.tabIndex = y ? 0 : -1; });
     html(pick, '<option value="">Choose a part</option>' + data.cast.map(c => '<option value="' + esc(c.key) + '">' + esc(title(c.key)) + '</option>').join('')); pick.value = me;
@@ -176,10 +190,12 @@
   }
   function paint(){
     if (!on) return;
-    if (!data.cast.length){ setHead('', ''); html(page, '<div class="ac-empty"><h1>No lines yet</h1></div>'); html(bar, ''); return; }
-    if (tab !== 'read' && !me) return who();
+    if (!data.cast.length){ setHead('', ''); html(page, '<div class="ac-empty"><h1>No lines yet</h1></div>'); html(bar, ''); T?.leave(); return; }
+    if (tab === 'voices'){ setHead('', ''); return V ? V.page(page, bar, listed(), data.cast, A.own) : html(page, ''); }
+    if (tab !== 'read' && !me){ T?.leave(); return who(); }
     if (tab === 'sides') return sides();
     if (!run) return;
+    if (tab === 'tape') return T ? T.enter(run.s) : (html(page, ''), html(bar, ''));
     if (tab === 'read') return paintRead();
     run.over ? paintEnd() : paintLines();
   }
@@ -227,31 +243,35 @@
   /* ================= hands ================= */
   function choose(k){
     me = k; keep(v => { v.parts = v.parts || {}; if (k) v.parts[MW.state.id] = k; else delete v.parts[MW.state.id]; });
-    run = null; tok++; deaf(); MW.insights.sayStop(); aim(); draw(); page.scrollTop = 0;
+    T?.leave(); run = null; tok++; deaf(); shush(); aim(); draw(); page.scrollTop = 0;
   }
   function aim(want){ // a scene ready to go
-    if (tab === 'sides' || (tab === 'lines' && !me)){ run = null; return; }
+    if (tab === 'sides' || tab === 'voices' || (tab !== 'read' && !me)){ run = null; return; }
     const L = listed(), s = L.includes(want) ? want : L[0]; if (s) load(s); else run = null;
   }
   function show(k){
-    if (!on) enter(); if (!on || k === tab && run) return;
+    if (!on) enter(); if (!on || k === tab && run || V && !V.free() || T?.rolling) return;
+    if (k === 'tape') fetchTape();
     const was = run?.s; hush(); awake(false); tab = k; if (stale) read(); aim(was); draw(); page.scrollTop = 0;
   }
   function pdf(){ if (!me){ show('sides'); return; } MW.insights.sides(me); }
   tabs.onclick = e => { const b = e.target.closest('[data-ac]'); if (b) show(b.dataset.ac); };
-  tabs.onkeydown = root.querySelector('.ac-ptabs [role=tablist]').onkeydown = e => { if (!/^Arrow(Left|Right)$/.test(e.key)) return; e.preventDefault(); const L = [...e.currentTarget.children], b = L[(L.indexOf(e.target) + (e.key === 'ArrowRight' ? 1 : 2)) % 3]; b.focus(); show(b.dataset.ac); };
+  tabs.onkeydown = root.querySelector('.ac-ptabs [role=tablist]').onkeydown = e => { if (!/^Arrow(Left|Right)$/.test(e.key)) return; e.preventDefault(); const L = [...e.currentTarget.children], b = L[(L.indexOf(e.target) + (e.key === 'ArrowRight' ? 1 : L.length - 1) + L.length) % L.length]; b.focus(); show(b.dataset.ac); };
   pick.onchange = () => choose(pick.value);
-  function open(s){ if (!s) return; if (tab === 'sides') tab = 'lines'; deaf(); load(s); awake(false); draw(); page.scrollTop = 0; }
+  function open(s){ if (!s) return; if (tab === 'sides' || tab === 'voices') tab = 'lines'; deaf(); load(s); awake(false); draw(); page.scrollTop = 0; }
   rows.onclick = e => { const b = e.target.closest('.mk-row'); if (b) open(listed()[[...rows.children].indexOf(b)]); };
   jump.onchange = () => open(listed()[+jump.value]);
   root.querySelector('.ac-x').onclick = () => leave();
-  root.querySelector('.ac-pv').onclick = () => voices.onclick();
   root.addEventListener('click', e => {
     const p = e.target.closest('[data-ac]'); if (p) return show(p.dataset.ac);
     const w = e.target.closest('[data-who]'); if (w) return choose(w.dataset.who);
     const m = e.target.closest('[data-mode]'); if (m){ mode = m.dataset.mode; run.open = false; keep(v => { v.mode = mode; }); return paint(); }
     const d = e.target.closest('[data-spare]'); if (d){ const s = run.s; hush(); spare = d.dataset.spare === 'true'; keep(v => { v.spare = spare; }); load(s); return draw(); }
-    const b = e.target.closest('[data-k]'); if (!b) return;
+    const o = e.target.closest('[data-voices]'); if (o){ useRecorded(o.dataset.voices === 'rec'); return paint(); }
+    const t = e.target.closest('[data-tape],[data-face]'); if (t) return T.choose(t.dataset.tape ? 'tape' : 'face', t.dataset.tape || t.dataset.face);
+    const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
+    if (/^v-/.test(k)){ if (k === 'v-cast') return MW.insights.castVoices(); const s = listed().filter(s => V.others(s).length)[[...page.querySelectorAll('.ac-sc')].indexOf(b.closest('.ac-sc'))]; return k === 'v-rec' ? V.record(s) : V.open(s); }
+    if (V?.key(k) || T?.key(k, b)) return void (!b.isConnected && root.querySelector('[data-k="' + k + '"]')?.focus({preventScroll:true}));
     ({go, back, peek, pdf, hands:handsFree, again:() => start(run.s), missed:() => start(run.s, run.turns.map(t => t.line).filter(l => run.peeked.has(l))),
       skip:() => { const was = run.going; if (run.at + 1 < run.items.length || was) run.at++; was ? play() : paint(); }})[b.dataset.k]();
     // redrawing the bar takes the pressed button away; the keyboard stays where it was
@@ -269,7 +289,8 @@
       else if (k === 'f') leave();
       return;
     }
-    if (space(e)){ e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat && run) go(); }
+    if (space(e)){ e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat || T?.space()) return; if (V?.hot) over.querySelector('.go').click(); else if (run && !V?.busy) go(); }
+    else if (V?.busy || tab === 'tape') return;
     else if (/^Arrow(Left|Right)$/.test(e.key) && !typing(e) && run){ e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return; if (e.key === 'ArrowLeft') back(); else if (tab === 'lines') go(); else root.querySelector('[data-k=skip]')?.click(); }
   }, true);
   addEventListener('keyup', e => { if (on && space(e)){ e.preventDefault(); e.stopImmediatePropagation(); } }, true); // a focused button would press itself again
@@ -284,27 +305,31 @@
     body.classList.add('actor'); MW.maker.logo(); main.inert = true;
     root.hidden = tabs.hidden = voices.hidden = false;
     if (hands) fetchEars();
+    fetchVoices();
     read(); if (part && me) choose(me); else { aim(); draw(); }
   }
   function leave(){
     if (!on) return;
-    hush(); awake(false); on = false; run = null;
+    V?.drop(); T?.leave(); hush(); awake(false); session('auto'); on = false; run = null;
     body.classList.remove('actor'); MW.maker.logo();
     $('.ins-cast')?.classList.remove('open');
     root.hidden = tabs.hidden = voices.hidden = true;
     main.inert = body.matches('.board-open,.ins-dash-on');
   }
-  document.addEventListener('visibilitychange', () => { if (on && document.hidden) hush(); });
-  addEventListener('pagehide', () => { if (on) hush(); });
+  document.addEventListener('visibilitychange', () => { if (!on) return; if (!document.hidden) return T?.back(); hush(); if (V?.hot) V.halt(); T?.hide(); });
+  addEventListener('pagehide', () => { if (on){ hush(); T?.hide(); } });
+  MW.on('forget', id => { useRecorded(false, id); import('./actor-voices.mjs').then(m => m.shelf.forget(id)).catch(() => {}); });
   MW.on('document-view', v => { if (v !== 'script') leave(); });
   MW.on('palette', it => { if (on && (it.kind === 'scene' || !/^(file|movie maker|movie actor)$/i.test(it.c.group) || /title page/i.test(it.c.label))) leave(); });
-  MW.on('load', () => { stale = true; tok++; deaf(); MW.insights.sayStop(); run = null; if (on) setTimeout(() => { if (!on) return; me = kept().parts?.[MW.state.id] || ''; read(); aim(); draw(); }); });
+  MW.on('load', () => { stale = true; tok++; deaf(); V?.drop(); T?.leave(); shush(); run = null; V?.load(MW.state.id).then(() => { if (on) paint(); }); T?.load(MW.state.id); if (on) setTimeout(() => { if (!on) return; me = kept().parts?.[MW.state.id] || ''; read(); aim(); draw(); }); });
   // someone writing with you changed the script: pick it up once this scene is not being run
   MW.on('refresh', () => { stale = true; if (on) queueMicrotask(() => {
-    if (!on || !stale || run && (run.going || run.over || run.cue > 0)) return;
+    if (!on || !stale || V?.busy || T?.rolling || T?.watching || run && (run.going || run.over || run.cue > 0)) return;
     const i = run ? data.scenes.indexOf(run.s) : 0; read(); aim(data.scenes[i]); draw(); }); });
   MW.addCommand('Movie Actor', () => enter(), '', 'Movie Actor');
   MW.addCommand('Run Lines', () => { enter(); show('lines'); }, '', 'Movie Actor');
+  MW.addCommand('Self Tape', () => { enter(); show('tape'); }, '', 'Movie Actor');
+  MW.addCommand('Record the Other Parts', () => { enter(); useRecorded(true); show('voices'); paint(); }, '', 'Movie Actor');
   MW.addCommand('Save Sides PDF', () => { enter(); pdf(); }, '', 'Movie Actor');
   MW.actor = {enter, leave, show, pdf, get on(){ return on; }, get tab(){ return tab; }, get part(){ return me && title(me); }};
 })();

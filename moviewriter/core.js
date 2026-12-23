@@ -1577,7 +1577,7 @@ function libRow(id, d){
   del.onclick = ev => {
     ev.stopPropagation();
     if(!confirm('Delete "' + (d.name || 'Untitled') + '"? This cannot be undone. (Save a .fountain copy first if you want one.)')) return;
-    const l2 = lib(); delete l2[id]; saveLib(l2);
+    const l2 = lib(); delete l2[id]; saveLib(l2); emit('forget', id);
     if(id === state.id){ state.id = null; const rest = Object.keys(l2); rest.length ? openScript(rest[0]) : newScript(); }
     renderLib();
   };

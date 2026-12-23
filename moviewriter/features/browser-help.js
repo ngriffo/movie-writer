@@ -148,12 +148,14 @@
       <p>Click the logo until it says Movie Actor, then choose your part. On a phone, tap Actor at the bottom of the screen, and × to come back.</p>
       <ul>
         <li>Lines reads everyone else aloud and waits for you. Press Start, say your line, then press Next line, or ${k('Space')}.</li>
-        <li>Hands-free moves on by itself when you stop talking. The microphone is on only while a scene is running, and only hears how loud the room is. Nothing is recorded or sent.</li>
+        <li>Hands-free moves on by itself when you stop talking. The microphone is on only while a scene is running, and only hears how loud the room is. It records nothing.</li>
         <li>Show, First letters and Hide change how much of your line you see. Peek uncovers it when you are stuck.</li>
         <li>At the end of a scene, the lines you peeked at come back so you can run just those.</li>
         <li>Table Read reads the whole script aloud, scene by scene.</li>
         <li>Sides lists your scenes. Save PDF, or ${k('⌘P')}, saves them on the real script pages.</li>
-        <li>Voices changes the voice for each character.</li>
+        <li>Voices changes the voice for each character. Choose Recorded to have a person read the other parts instead: pick a scene, press Record, read each line and press Next line. If a line changes in the script, only that line needs recording again.</li>
+        <li>Self Tape films you while the other parts are read, and waits for your lines. Record the other parts first, so they are loud and clear in the video. Save sends a take to your phone or computer.</li>
+        <li>Recordings and takes stay on this device. They are not sent anywhere, and they do not appear on your other devices.</li>
       </ul>`,
       actions: [['Open Movie Actor', () => mw.actor?.enter()]]},
 
