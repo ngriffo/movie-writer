@@ -306,18 +306,18 @@ function item(s, v){
   it.style.setProperty('--i', Math.min(s.i, 40));
   itemOf.set(s.b, it);
   const num = el('span', 'board-num', pad(s.n));
-  const head = el('span', 'board-head', s.loc || (s.h ? s.h : 'Untitled scene'));
+  const [place, when] = MW.sceneName(s.loc);
+  const head = el('span', 'board-head', (v === 'card' ? place : MW.tidyCase(s.loc)) || 'Untitled scene');
   if(s.h){head.title=s.h;head.onclick=e=>{e.stopPropagation();MW.insights.location(s.h);};}
   if(!s.h) head.classList.add('board-muted');
   const len = el('span', 'board-len', s.len);
   if(v === 'card'){
     const top = el('div', 'board-card-top');
     top.append(num);
-    if(s.ie) top.append(el('span', 'board-ie', s.ie));
     top.append(el('span', 'board-sp'), len);
     const foot = el('div', 'board-foot');
     foot.append(chips(s.chars, 2), el('span', 'board-sp'), el('span', 'board-pg', s.page ? 'p' + s.page : ''));
-    it.append(el('i', 'board-edge'), top, head, synField(s), foot, tools(s, it));
+    it.append(el('i', 'board-edge'), top, head, el('span', 'board-ie', [s.ie, when].filter(Boolean).join(' · ')), synField(s), foot, tools(s, it));
   } else if(v === 'row'){
     const tick = el('i', 'board-tick');
     const ie = el('span', 'board-ie', s.ie || '—');

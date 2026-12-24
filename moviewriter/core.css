@@ -6,7 +6,7 @@
 :root{
   --void:#050608;
   --panel:rgba(16,18,23,.66);
-  --panel-solid:#101217;
+  --panel-solid:#1d1f23;
   --hair:rgba(255,255,255,.065);
   --hair2:rgba(255,255,255,.12);
   --text:#ecebe7;
@@ -36,7 +36,7 @@ body.paper{
   --accent-soft:rgba(154,119,66,.13);
   --void:#cfd3d9;
   --panel:rgba(250,251,252,.72);
-  --panel-solid:#f7f8fa;
+  --panel-solid:#f8f7f5;
   --hair:rgba(10,14,22,.07);
   --hair2:rgba(10,14,22,.14);
   --text:#14161a;
@@ -199,15 +199,14 @@ body.focus .dock:hover{opacity:1}
 #sugg div{padding:5px 10px;border-radius:6px;cursor:pointer;text-transform:uppercase;white-space:nowrap;color:var(--dim)}
 #sugg div.on{background:var(--accent-soft);color:var(--text);box-shadow:inset 2px 0 0 var(--accent)}
 /* ---------- modals & palette ---------- */
-.modal-bg{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(3,4,6,.55);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity 65ms}
-body.paper .modal-bg{background:rgba(180,186,196,.45)}
+.modal-bg{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity 65ms}
+body.paper .modal-bg{background:rgba(70,66,58,.26)}
 .modal-bg.open{opacity:1;pointer-events:auto}
 .modal{width:540px;max-width:94vw;max-height:86vh;overflow:auto;border-radius:18px;padding:22px 22px 18px;transform:translateY(8px) scale(.985);transition:transform 75ms var(--ease);background:var(--panel-solid)}
 .modal.wide{width:620px}
 .modal-bg.open .modal,.modal-bg.open .palette{transform:none}
 .m-head{margin-bottom:16px}
-.field label{display:block;font:400 8.5px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--faint)}
-.m-head h2{margin:6px 0 0;font:400 34px/1 var(--serif)}
+.field label{display:block}
 .field{margin-top:12px}
 .field label{margin-bottom:6px}
 .modal input,.modal textarea{width:100%;border:1px solid var(--hair2);background:var(--hover);border-radius:10px;padding:9px 11px;outline:none;transition:border-color .2s,box-shadow .2s}
@@ -227,7 +226,7 @@ body.paper .modal-bg{background:rgba(180,186,196,.45)}
 .pal-in input{flex:1;border:0;background:none;outline:none;height:60px;font:400 19px var(--serif);letter-spacing:0}
 .pal-in input::placeholder{color:var(--faint)}
 .pal-list{max-height:52vh;overflow:auto;padding:6px}
-.pal-group{font:400 8px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--faint);padding:10px 12px 4px}
+.pal-group{padding:10px 12px 4px}
 .pal-item{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:10px;cursor:pointer;color:var(--dim)}
 .pal-item .lbl{flex:1;color:var(--text)}
 .pal-item .lbl.mono{font:500 12px var(--sans);letter-spacing:.04em;text-transform:uppercase;font-variation-settings:'wdth' 88}
@@ -255,8 +254,6 @@ body.paper #palModal.drop{background:none}
 .lib-item{display:grid;grid-template-columns:38px 1fr auto auto;align-items:center;gap:14px;padding:10px 10px;border-radius:12px;cursor:pointer;transition:background .18s}
 .lib-item:hover{background:var(--hover)}
 .lib-item .thumb{width:38px;height:48px;border-radius:4px;background:var(--page);box-shadow:0 0 0 1px var(--hair2);display:grid;place-items:center;color:color-mix(in srgb,var(--page-ink) 62%,var(--page))}
-.lib-item .nm{font:400 20px/1.1 var(--serif);letter-spacing:-.01em}
-.lib-item .meta{color:var(--faint);font:11px var(--mono);letter-spacing:.04em}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;align-items:center;font-size:13px;color:var(--dim)}
 .keys kbd{justify-self:start;color:var(--text)}
 /* messages: a small pill at the bottom that holds, then fades out. core.js places it. */
@@ -311,7 +308,7 @@ body.mac-app .doc-name{-webkit-user-select:text;user-select:text}
    Frosted (body.frosted): heavy blur, milky body. */
 body:not(.frosted){--panel:rgba(20,22,30,.30)}
 body.paper:not(.frosted){--panel:rgba(255,255,255,.38)}
-body:not(.frosted) .glass{
+body:not(.frosted) .glass:not(.modal,.palette,.prod-console){
   background:
     linear-gradient(135deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,0) 38%,rgba(255,255,255,0) 70%,rgba(255,255,255,.06) 100%),
     var(--panel);
@@ -322,7 +319,7 @@ body:not(.frosted) .glass{
     inset 0 1px 0 rgba(255,255,255,.22),
     0 24px 60px -24px rgba(0,0,0,.75),
     0 2px 6px -2px rgba(0,0,0,.4)}
-body.paper:not(.frosted) .glass{
+body.paper:not(.frosted) .glass:not(.modal,.palette,.prod-console){
   border-color:rgba(255,255,255,.7);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 22px 50px -24px rgba(20,25,40,.45),0 2px 6px -2px rgba(20,25,40,.18)}
 /* Liquid Glass needs light behind it: give the canvas a touch more color */
@@ -344,8 +341,6 @@ body.frosted .glass{transition:background .4s,backdrop-filter .4s}
 .lib-group:first-child,.lib-filter+.lib-group{margin-top:2px}
 .lib-group::before{content:'';width:5px;height:5px;border:solid var(--faint);border-width:0 1.2px 1.2px 0;transform:translateY(-2px) rotate(-45deg);transition:transform .2s var(--ease);flex:none}
 .lib-group.open::before{transform:translateY(-3px) rotate(45deg)}
-.lib-gname{font:italic 400 20px/1.1 var(--serif);letter-spacing:-.01em}
-.lib-gcount{font:500 8.5px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
 .lib-group:hover .lib-gcount{color:var(--dim)}
 .lib-del{opacity:0;transition:opacity .15s}
 .lib-item:hover .lib-del{opacity:1}

@@ -3,7 +3,7 @@
    ========================================================= */
 :root{--room-add:#35d07f;--room-add-soft:rgba(53,208,127,.10);--room-del-soft:rgba(255,75,58,.085);--room-chg-soft:rgba(255,181,71,.055)}
 /* ---------- shared bits ---------- */
-.room-lbl{font:400 8.5px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--faint);white-space:nowrap}
+.room-lbl{white-space:nowrap}
 .room-ico{width:28px;height:28px;flex:none;border:0;background:none;border-radius:8px;display:grid;place-items:center;color:var(--dim);transition:background .2s,color .2s}
 .room-ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .room-ico:hover{background:var(--hover);color:var(--text)}
@@ -136,7 +136,7 @@ body.paper ::highlight(room-find){background-color:rgba(255,170,40,.40)}
    3. DRAFTS
    ========================================================= */
 .modal.room-dm{width:min(1160px,95vw);height:min(780px,88vh);max-height:none;padding:0;display:grid;grid-template-columns:300px 1fr;overflow:hidden}
-.room-dl{display:flex;flex-direction:column;min-height:0;padding:20px 12px 10px;border-right:1px solid var(--hair);background:linear-gradient(180deg,var(--hover),transparent 40%)}
+.room-dl{display:flex;flex-direction:column;min-height:0;padding:20px 12px 10px;border-right:1px solid var(--hair)}
 .room-dl .m-head{padding:0 8px;margin-bottom:14px}
 .room-dl-new{display:flex;align-items:center;gap:9px;margin:0 6px 12px;justify-content:flex-start}
 .room-dl-new svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
@@ -168,14 +168,13 @@ body.paper ::highlight(room-find){background-color:rgba(255,170,40,.40)}
 .room-st{display:flex;align-items:baseline;gap:5px;padding:5px 9px;border-radius:8px;border:1px solid var(--hair);font:400 17px var(--serif);font-variant-numeric:tabular-nums;white-space:nowrap}
 .room-st em{font:400 8px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
 .room-st.add{color:var(--room-add)}.room-st.del{color:var(--accent)}.room-st.chg{color:var(--day)}.room-st.w{color:var(--dim)}
-.room-switch{display:flex;align-items:center;gap:8px;cursor:pointer;font:400 8.5px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--faint);white-space:nowrap;user-select:none}
+.room-switch{display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;user-select:none}
 .room-switch input{display:none}
 .room-switch i{position:relative;width:28px;height:16px;border-radius:9px;background:var(--hair2);transition:background .25s}
 .room-switch i::after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:var(--text);transition:transform .3s var(--ease)}
 .room-switch input:checked+i{background:var(--accent)}
 .room-switch input:checked+i::after{transform:translateX(12px);background:#fff}
-.room-diff{flex:1;overflow:auto;padding:10px 0 40px;font:12.5px/1.55 var(--courier);scrollbar-width:thin;scrollbar-color:var(--hair2) transparent;
-  background:radial-gradient(600px 300px at 70% 0%,rgba(255,75,58,.035),transparent 70%)}
+.room-diff{flex:1;overflow:auto;padding:10px 0 40px;font:12.5px/1.55 var(--courier);scrollbar-width:thin;scrollbar-color:var(--hair2) transparent}
 .room-diff-empty{padding:80px 20px;text-align:center;font:13px var(--sans);color:var(--faint)}
 .room-dr{display:grid;grid-template-columns:38px 38px 22px 108px 1fr;align-items:start;padding:3px 22px 3px 0;border-left:2px solid transparent;transition:background .15s}
 .room-dr:hover{background:var(--hover)}

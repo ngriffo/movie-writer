@@ -1,21 +1,21 @@
-.ins-title h2,.ins-char .ch-name h2,.m-head h2,.tbc-head h2,#browser-help-dialog h2,.vz-bhead h2,.prod-c-title h2,#workspace-settings h2,.scene-takes-dialog h2,.imp-drop h3,#title-inspector header strong,.prod-sheet header>b,.prod-bd-head b,.ins-card>header h3,.ins-cast-h h3,.ins-tr-name,.board-act-label,.board-act-input,.lib-gname,.imp-gname,.ins-empty b,.board-empty b,.board-canvas-hint b,.vz-empty b,.ins-kpi b,.ins-mk-f,.ins-sh-v,.ins-sp-w,.ins-gap-v,.stats b,.board-act-idx,.board-card .board-num,.pagination-read,.prod-kpis b,.room-np-stat b,.room-goal-n b,.room-gp-pct b,.room-gp-stats b,.vz-lbp,.vz-lbn,.lib-item .nm,.imp-name,.board-beat-text,.pal-in input,.room-dl-nm,.room-dv-a,.room-st,.prod-pk-head q,.pagination-cap b,.board-tip-t{font-style:normal;font-feature-settings:'ss02'}
-.ins-title h2,.ins-char .ch-name h2,.m-head h2,.tbc-head h2,#browser-help-dialog h2,.vz-bhead h2,.prod-c-title h2,#workspace-settings h2,.scene-takes-dialog h2,.imp-drop h3,#title-inspector header strong,.prod-sheet header>b,.prod-bd-head b{font-weight:800;letter-spacing:-.05em}
-.ins-card>header h3,.ins-cast-h h3,.ins-tr-name,.board-act-label,.board-act-input,.lib-gname,.imp-gname,.ins-empty b,.board-empty b,.board-canvas-hint b,.vz-empty b{font-weight:700;letter-spacing:-.03em}
+.prod-sheet header>b,.prod-bd-head b,.ins-kpi b,.ins-mk-f,.ins-sh-v,.ins-sp-w,.ins-gap-v,.stats b,.board-act-idx,.board-card .board-num,.pagination-read,.prod-kpis b,.room-np-stat b,.room-goal-n b,.room-gp-pct b,.room-gp-stats b,.vz-lbp,.vz-lbn,.board-beat-text,.pal-in input,.room-dl-nm,.room-dv-a,.room-st,.prod-pk-head q,.pagination-cap b,.board-tip-t{font-style:normal;font-feature-settings:'ss02'}
+/* Every window has the same title: the toolbar's font, lighter as it gets bigger. */
+.ins-title h2,.ins-char .ch-name h2,.m-head h2,.tbc-head h2,#browser-help-dialog h2,.vz-bhead h2,.prod-c-title h2,#workspace-settings h2,.scene-takes-dialog h2,.imp-drop h3,#title-inspector header strong{margin:0;font:500 21px/1.25 var(--sans);letter-spacing:-.012em;color:var(--text);overflow-wrap:anywhere}
+.ins-title h2,.ins-char .ch-name h2,.vz-bhead h2,.prod-c-title h2{font-size:26px;font-weight:400}
+.ins-card>header h3,.ins-cast-h h3{margin:0;font:500 16px/1.3 var(--sans);letter-spacing:-.005em;color:var(--text)}
+.prod-sheet header>b,.prod-bd-head b{font-weight:500;letter-spacing:-.04em}
+.ins-tr-name,.board-act-label,.board-act-input,.lib-gname,.imp-gname,.ins-empty b,.board-empty b,.board-canvas-hint b,.vz-empty b{font-family:var(--sans);font-weight:500;letter-spacing:-.01em}
 .ins-kpi b,.ins-mk-f,.ins-sh-v,.ins-sp-w,.ins-gap-v,.stats b,.board-act-idx,.board-card .board-num,.pagination-read,.prod-kpis b,.room-np-stat b,.room-goal-n b,.room-gp-pct b,.room-gp-stats b,.vz-lbp,.vz-lbn{font-weight:500;letter-spacing:-.04em}
 .ins-title h2{
-  margin:0;font-size:30px;line-height:1.1;font-family:var(--serif);color:var(--text);
-  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden
 }
-.ins-card>header h3,.ins-cast-h h3{font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
 /* quarter, midpoint, three-quarter: ink, not brass */
 .ins-mk-f{color:var(--text)}
 .ins-ml line{stroke:var(--text);opacity:.45}
 .ins-ml text{fill:var(--text)}
 /* Insights section titles */
 .ins-card>header{justify-content:center;text-align:center}
-.ins-card>header h3{margin-right:-.18em}
 .ins-card>header label{display:none}
-.ins-card>header h3{margin-left:0;padding-left:0}
 /* Screen chrome only. Document text, custom font previews and print stay independent. */
 @media screen {
   :root {
@@ -45,13 +45,11 @@
   /* Dialog titles, inspector titles and supporting labels. */
   .modal,.palette,.scene-takes-dialog,#toolbar-customize,#workspace-settings,.room-pop,.room-find {
     border-radius:var(--ui-panel)}
-  .m-head h2,.tbc-head h2,.vz-bhead h2,.scene-takes-dialog h2,.prod-c-title h2,.ins-char .ch-name h2 {
-    font-size:28px; line-height:1.1; overflow-wrap:anywhere}
-  #title-inspector header strong,#workspace-settings h2,.prod-bd-head b {
-    font-size:22px; line-height:1.1}
-  .field label,.pal-group,.lib-gcount,.tbc-sec label,.tbc-gh,
-  .rev-row>label:not(.prod-switch),.takes-eyebrow,.room-lbl,.room-np-stat span,.prod-bd-head label,.prod-bd-cat header span,
-  #workspace-settings legend,#title-inspector label:not(:has(>input[type=checkbox])),
+  .prod-bd-head b { font-size:22px; line-height:1.1}
+  .field label,.pal-group,.lib-gcount,.tbc-sec label,.tbc-gh,.rev-row>label:not(.prod-switch),.takes-eyebrow,.room-lbl,.room-switch,.vz-only,
+  .board-stats em,.lib-item .meta,#workspace-settings legend,#title-inspector label:not(:has(>input[type=checkbox])) {
+    font:400 12.5px/1.3 var(--sans); color:var(--dim)}
+  .room-np-stat span,.prod-bd-head label,.prod-bd-cat header span,
   .rail .stats label,.dock .readout label,.board-tip-k,.ins-tip b {
     font:var(--ui-caption); letter-spacing:.12em; color:var(--dim); text-transform:uppercase}
   .modal .btn,.tbc-head .btn,.floating-action,.room-btn,.scene-takes-dialog button:not(.takes-line),
@@ -59,8 +57,9 @@
     font:var(--ui-action); letter-spacing:normal; text-transform:none; border-radius:var(--ui-radius);
     min-height:var(--ui-row)}
   .modal .btn,.tbc-head .btn { height:34px}
-  .lib-item .nm,.lib-gname { font-size:18px; line-height:1.2; overflow-wrap:anywhere}
-  .lib-item .meta,.empty-note,.room-np-empty,.pal-foot,.modal .btn.ghost { color:var(--dim)}
+  .lib-item .nm,.imp-name { font:500 15px/1.35 var(--sans); overflow-wrap:anywhere}
+  .lib-gname { font-size:16px; line-height:1.3; overflow-wrap:anywhere}
+  .empty-note,.room-np-empty,.pal-foot,.modal .btn.ghost { color:var(--dim)}
   .board-tip,.ins-tip { padding:10px 12px; border-radius:10px; max-width:320px}
   .board-tip-t,.ins-tip span { font:var(--ui-small)}
   /* Navigator and formatting controls keep the same geometry in all themes. */

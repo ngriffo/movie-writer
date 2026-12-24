@@ -27,7 +27,7 @@ body.board-open .rail,body.board-open .dock{opacity:0;pointer-events:none}
 .board-stats{display:flex;flex-wrap:wrap;gap:6px 18px;min-width:0}
 .board-stats span{display:flex;align-items:baseline;gap:5px}
 .board-stats b{font:400 13px var(--sans);font-variant-numeric:tabular-nums;color:var(--text)}
-.board-stats em{font:400 8px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--faint);font-style:normal}
+.board-stats em{font-style:normal}
 .board-seg{--i:0;position:relative;display:grid;grid-template-columns:repeat(3,96px);padding:3px;border-radius:11px;background:var(--hover);border:1px solid var(--hair)}
 .board-seg button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;height:26px;border:0;background:none;color:var(--dim);font:500 13px var(--sans);transition:color .25s}
 .board-seg button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
@@ -91,7 +91,7 @@ body.board-open .rail,body.board-open .dock{opacity:0;pointer-events:none}
 .board-item{--tod:var(--faint);position:relative;user-select:none;-webkit-user-select:none;touch-action:none}
 .board-item[data-tod=day]{--tod:var(--day)}.board-item[data-tod=night]{--tod:var(--night)}.board-item[data-tod=dusk]{--tod:var(--dusk)}.board-item[data-tod=dawn]{--tod:var(--dawn)}
 .board-num{font:400 9px var(--mono);letter-spacing:.08em;color:var(--faint);font-variant-numeric:tabular-nums}
-.board-ie{font:400 8px var(--mono);letter-spacing:.16em;border:1px solid color-mix(in srgb,var(--tod) 35%,transparent);border-radius:4px;padding:0 4px;line-height:14px}
+.board-ie{font:400 12px/1.3 var(--sans);color:var(--dim)}
 .board-len{font:400 9px var(--mono);letter-spacing:.06em;color:var(--dim);white-space:nowrap}
 .board-pg{font:400 8.5px var(--mono);letter-spacing:.1em;color:var(--faint)}
 .board-chips{display:flex;align-items:center;gap:12px;min-width:0;overflow:hidden}
@@ -120,7 +120,8 @@ body.paper .board-card.board-has-c{background:color-mix(in srgb,var(--uc) 8%,#ff
 .board-card.board-has-c::after{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--uc)}
 .board-card-top{display:flex;align-items:center;gap:8px}
 .board-card .board-num{font:400 20px/1 var(--serif);color:var(--dim)}
-.board-card .board-head{font:500 12px/1.3 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.board-card .board-ie{margin-top:3px}
+.board-card .board-head{font:500 13.5px/1.35 var(--sans);color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .board-card .board-syn{margin:0 -5px;padding:1px 5px;font:400 12.5px/1.5 var(--sans);color:var(--dim);min-height:0;max-height:120px;overflow:auto;scrollbar-width:none}
 .board-card .board-syn:empty:not(:focus){min-height:6px}
 .board-card .board-syn:focus{color:var(--text)}
@@ -162,11 +163,7 @@ body.board-dragging,body.board-dragging *{cursor:grabbing!important;user-select:
 .board-row{display:grid;grid-template-columns:30px 3px 44px minmax(240px,1fr) minmax(0,1.3fr) auto 52px 34px auto;align-items:center;gap:12px;padding:7px 10px;border-radius:10px;cursor:grab;border:1px solid transparent}
 .board-row:hover{background:var(--hover);border-color:var(--hair)}
 .board-row .board-tick{align-self:stretch;border-radius:2px;background:var(--tod)}
-.board-row .board-ie{justify-self:start}
-/* The time color alone is too faint to read as words (yellow on paper, blue on dark): mix in the text color, keep the hue */
-.board-ie{font-size:9px;color:color-mix(in srgb,var(--tod) 50%,var(--text));border-color:color-mix(in srgb,var(--tod) 75%,transparent)}
-body.paper .board-ie{color:color-mix(in srgb,var(--tod) 38%,var(--text));border-color:color-mix(in srgb,var(--tod) 75%,transparent)}
-.board-row .board-head{font:500 11.5px var(--sans);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.board-row .board-head{font:500 13px/1.35 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .board-row .board-syn{padding:3px 6px;margin:-3px 0;font:400 13px/1.45 var(--sans);color:var(--dim);min-width:0}
 .board-row .board-syn:not(:focus){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .board-row .board-syn:focus{color:var(--text)}
@@ -226,9 +223,9 @@ body.paper .board-ie{color:color-mix(in srgb,var(--tod) 38%,var(--text));border-
 .board-compact{display:grid;grid-template-columns:24px 2px 1fr auto;align-items:center;gap:9px;padding:6px 8px;border-radius:8px;cursor:grab;border:1px solid transparent}
 .board-compact:hover{background:var(--hover)}
 .board-compact .board-tick{align-self:stretch;border-radius:2px;background:var(--tod)}
-.board-compact .board-head{font:500 10.5px var(--sans);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.board-compact .board-head{font:500 12.5px/1.35 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .board-compact.board-has-c .board-num{color:var(--uc)}
-.board-slotnew{min-height:30px;display:flex;align-items:center;justify-content:center;font:400 8px var(--mono);letter-spacing:.22em;text-transform:uppercase}
+.board-slotnew{min-height:30px;display:flex;align-items:center;justify-content:center;font:400 12.5px var(--sans)}
 .board-slotnew.board-ghost>*{visibility:visible}
 .board-slotnew.board-ghost{color:var(--accent);background:var(--accent-soft)!important}
 /* empty */

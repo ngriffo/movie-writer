@@ -84,7 +84,6 @@ body.focus .ins-cast{left:50%}
 .ins-cast.open{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .ins-cast-h{display:flex;align-items:center;gap:6px;padding:14px 12px 10px 18px;border-bottom:1px solid var(--hair)}
 .ins-cast-h label{display:block;font:400 8px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--faint)}
-.ins-cast-h h3{margin:2px 0 0;font:400 26px/1.05 var(--serif,var(--sans))}
 .ins-cast-empty{margin:12px 16px 0;padding:10px 12px;border-radius:10px;border:1px dashed var(--hair2);color:var(--dim);font-size:12px;line-height:1.55}
 .ins-cast-list{overflow:auto;padding:6px 8px 10px;scrollbar-width:thin;scrollbar-color:var(--hair2) transparent}
 .ins-cast-row{display:grid;grid-template-columns:26px minmax(110px,1fr) 180px 90px 90px 40px 26px 40px;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;transition:background .18s}
@@ -151,7 +150,6 @@ i.ins-tod-night{background:var(--night)}i.ins-tod-unk{background:var(--faint)}
 .ins-wide{grid-column:1/-1}
 .ins-card>header{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
 .ins-card>header label{visibility:hidden;font:400 8.5px var(--mono);letter-spacing:.2em;color:var(--accent)}
-.ins-card>header h3{margin:0;font:400 23px/1.1 var(--serif,var(--sans));color:var(--text)}
 .ins-sub{font:12px var(--sans);color:var(--faint)}
 .ins-chart{width:100%;min-height:40px}
 .ins-svg{display:block;overflow:visible}
@@ -294,7 +292,6 @@ body.paper .ins-top{background:linear-gradient(var(--panel-solid) 70%,transparen
 .ins-char .ch-name{display:flex;align-items:center;gap:16px;min-width:0}
 .ins-char .ch-name>i{flex:none;width:12px;height:12px;border-radius:50%;background:hsl(var(--h) calc(62% * var(--stock-s,1)) 56%);box-shadow:0 0 0 4px hsl(var(--h) calc(62% * var(--stock-s,1)) 56% / .16)}
 .ins-char .ch-name label,.ins-char .ch-block>label,.ins-char .ch-dhead label{display:block;font:400 8.5px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--faint)}
-.ins-char .ch-name h2{margin:4px 0 2px;font:400 40px/1 var(--serif);letter-spacing:-.03em;overflow-wrap:anywhere}
 .ins-char .ch-name p{margin:4px 0 0;font:12.5px var(--sans);color:var(--dim)}
 .ins-char .ch-actions{display:flex;gap:8px;flex-wrap:wrap}
 .ins-char .ch-actions .btn{height:34px;padding:0 14px;border-radius:9px;font:500 12.5px var(--sans)}

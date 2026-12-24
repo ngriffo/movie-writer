@@ -97,7 +97,7 @@ new MutationObserver(scheduleTitleFit).observe(top,{attributes:true,attributeFil
 window.addEventListener('workspacechange',()=>{side.classList.toggle('closed',$('.rail').classList.contains('workspace-hidden'))});
 function format(){
 for(let el of document.querySelectorAll('.scene-item')){
-let h=el.querySelector('.h'),raw=h.dataset.original||h.textContent,label=raw.replace(/\s+[-–—]\s+(?:(?:LATE|EARLY|NEXT|SAME|MOMENTS|A FEW|MINUTES|SECONDS|SHORTLY|MUCH)\s+)*(?:DAY|NIGHT|DUSK|DAWN|SUNSET|SUNRISE|MORNING|EVENING|AFTERNOON|NOON|MIDNIGHT|CONTINUOUS|CONT'D|LATER|TIME|MOMENT|DAYS|NIGHTS|PRESENT|FLASHBACK)\b.*$/i,'').replace(/\s*\([^)]*\)?\s*$/,'').toLowerCase().replace(/\b[a-z]/g,(m,i,s)=>s[i-1]==="'"?m:m.toUpperCase()).replace(/(\d)([a-z])\b/g,(m,d,c)=>d+c.toUpperCase()).replace(/\bSri\b/g,'SRI');
+let h=el.querySelector('.h'),raw=h.dataset.original||h.textContent,label=MW.sceneName(raw)[0].replace(/\s*\([^)]*\)?\s*$/,'').replace(/\bSri\b/g,'SRI');
 h.dataset.original=raw;if(!document.body.matches('.writing-footer,.phone'))label=raw; if(h.textContent!==label)h.textContent=label;
 if(el.querySelector('.tag'))el.querySelector('.tag').dataset.time=el.dataset.tod?(el.querySelector('.tag').textContent?'  ·  ':'')+el.dataset.tod:'';
 }

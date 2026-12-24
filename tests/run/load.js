@@ -17,9 +17,15 @@ ok('one desk color',new Set(S.map(s=>s.bg)).size===1,[...new Set(S.map(s=>s.bg))
 const seen=[...new Set(vis.map(s=>s.at))];ok('nothing moves once it shows',seen.length===1,seen);
 f.remove();
 MW.showSample();await W(900);const $=s=>document.querySelector(s);
-MW.board.open();await W(500);ok('board has its counts, not the title again',!!$('.board-bar .board-stats b')&&!$('.board-name'));
+// Windows are solid, with one calm title; cards and names are written the way people read.
+const look=e=>{const c=getComputedStyle(e);return[c.fontFamily.includes('Mono')?'mono':'',+c.fontWeight>500?'heavy '+c.fontWeight:'',c.textTransform!=='none'?c.textTransform:''].filter(Boolean).join(' ')};
+const names=[["221B BAKER STREET - MORNING",'221B Baker Street|Morning'],["DARTMOOR - TOR SLOPE - NIGHT",'Dartmoor - Tor Slope|Night'],["DARTMOOR - NIGHT (1742 - FLASHBACK)",'Dartmoor|Night (1742 - Flashback)'],["LAURA LYONS' CAFÉ",'Laura Lyons\' Café|'],["McDonald's - DAY","McDonald's|Day"],['','|']];
+const wrong=names.filter(([a,b])=>MW.sceneName(a).join('|')!==b).map(([a])=>a+' = '+MW.sceneName(a).join('|'));ok('scene names read naturally',!wrong.length,wrong);
+MW.board.open();await W(500);
+{const c=$('.board-card');ok('a card says inside or outside, and when',/^(INT|EXT) · Morning$/.test(c?.querySelector('.board-ie')?.textContent)&&c.querySelector('.board-head').textContent==='221B Baker Street'&&!look(c.querySelector('.board-head')),c?.innerText)}
+ok('board has its counts, not the title again',!!$('.board-bar .board-stats b')&&!$('.board-name'));
 MW.insights.open();await W(900);ok('insights does not repeat the title',!$('.ins-top h2')&&!!$('.ins-top .sample-attribution'));MW.insights.close();
-for(const c of ['Library','Save draft snapshot','Revisions…']){MW.runCommand(c);await W(300);const m=[...document.querySelectorAll('.modal-bg.open')].pop();ok(c+': title with nothing above it',m&&m.querySelector('.m-head').firstElementChild.tagName==='H2');m?.classList.remove('open')}
+for(const c of ['Library','Save draft snapshot','Revisions…']){MW.runCommand(c);await W(300);const m=[...document.querySelectorAll('.modal-bg.open')].pop();ok(c+': title with nothing above it',m&&m.querySelector('.m-head').firstElementChild.tagName==='H2');{const h=m.querySelector('h2'),b=getComputedStyle(m.querySelector('.modal'));ok(c+': calm title on a solid window',!look(h)&&/^rgb\(/.test(b.backgroundColor)&&b.backgroundImage==='none',look(h)+b.backgroundColor+b.backgroundImage)}m?.classList.remove('open')}
 MW.runCommand('Drafts: compare & restore');await W(300);ok('Drafts opens',!!$('.room-dm-bg.open'));$('.room-dm-bg').classList.remove('open');
 MW.runCommand('Customize Toolbar…');await W(400);const tb=$('.tbc-row[aria-checked=false]');tb.click();await W(200);ok('Customize Toolbar still adds a tool',!!$('.tbc-row[aria-checked=true]'));$('[data-tbc=defaults]').click();$('[data-tbc=done]').click();
 return R.join('\n');

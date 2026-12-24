@@ -49,7 +49,7 @@ function pool(){
 }
 function setPool(p){ ext().pool = p; mw.scheduleSave && mw.scheduleSave(); }
 function sceneFor(id){ for(const b of scenes()) if(ids(b).includes(id)) return b; return null; }
-const label = b => (b && mw.textOf(b).trim()) || 'Untitled scene';
+const label = b => (b && mw.tidyCase(mw.textOf(b).trim(), true)) || 'Untitled scene';
 const numOf = b => scenes().indexOf(b) + 1;
 const pad = n => String(n).padStart(2, '0');
 function sceneOf(b){ while(b && !mw.isSceneHeading(b)) b = b.previousElementSibling; return b || null; }
@@ -187,10 +187,9 @@ function renderBoard(){
   if(!boardEl || boardEl.hidden) return;
   const y = boardEl.querySelector('.vz-rows')?.scrollTop || 0; boardEl.innerHTML = '';
   const head = el('header', 'vz-bhead');
-  const ti = el('div'); ti.append(el('span', 'vz-kick', 'Vision board'), el('h2', '', (document.getElementById('docName')?.value || 'Script').trim()));
   const tools = el('div', 'vz-btools');
   const only = el('label', 'vz-only'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = onlyWith; cb.onchange = () => { onlyWith = cb.checked; renderBoard(); }; only.append(cb, document.createTextNode(' Scenes with images'));
-  const x = el('button', 'vz-close', '×'); x.title = 'Close'; x.onclick = closeBoard; tools.append(only, x); head.append(ti, tools); boardEl.append(head);
+  const x = el('button', 'vz-close', '×'); x.title = 'Close'; x.onclick = closeBoard; tools.append(only, x); head.append(el('h2', '', 'Vision board'), tools); boardEl.append(head);
   const rows = el('div', 'vz-rows');
   const loose = pool().filter(id => !sceneFor(id));
   rows.append(row('Loose', '··', loose, null, null));

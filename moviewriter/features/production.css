@@ -58,7 +58,7 @@ body.paper .prod-mark::after{text-shadow:none;filter:saturate(1.3) brightness(.8
 .rev-date,.rev-state,.rev-pages{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
 .rev-pages{text-align:right}
 .rev-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
-.rev-row>label:not(.prod-switch){min-width:118px;font:400 8.5px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
+.rev-row>label:not(.prod-switch){min-width:118px}
 .rev-row select{border:1px solid var(--hair2);background:var(--hover);border-radius:9px;padding:6px 9px;color:var(--text);font:13px var(--sans)}
 .rev-row .prod-switch{margin-top:0}
 .rev-print{border-top:1px solid var(--hair);padding-top:14px}
@@ -140,7 +140,6 @@ body:not(.paper) .prod-bd-tag{background:rgba(12,13,17,.75)}
 .prod-c-head>.prod-x{order:1;align-self:flex-start}
 .prod-c-head .btn{white-space:nowrap}
 .prod-c-title label{display:block;font:var(--prod-lbl);letter-spacing:.24em;text-transform:uppercase;color:var(--text)}
-.prod-c-title h2{margin:2px 0 0;font:400 28px/1.05 var(--serif);overflow-wrap:anywhere}
 .prod-tabs{display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--hover);border:1px solid var(--hair)}
 .prod-tabs button{height:30px;padding:0 13px;border:0;border-radius:8px;background:none;font:var(--prod-lbl);letter-spacing:.2em;text-transform:uppercase;color:var(--faint);transition:color .2s,background .2s,box-shadow .2s}
 .prod-tabs button:hover{color:var(--text)}

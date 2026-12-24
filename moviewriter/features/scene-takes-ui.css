@@ -4,8 +4,7 @@
 .scene-takes-dialog [hidden]{display:none!important}
 .scene-takes-dialog header,.scene-takes-dialog footer,.takes-toolbar,.takes-form{display:flex;align-items:center;gap:10px;padding:12px 18px}
 .scene-takes-dialog header{justify-content:space-between;align-items:flex-start;padding-top:18px}
-.takes-eyebrow,.takes-headings{font:500 10px var(--mono);color:var(--dim)}
-.scene-takes-dialog h2{font:400 23px var(--serif);margin:4px 0 0}
+.takes-headings{font:500 10px var(--mono);color:var(--dim)}
 .scene-takes-dialog button,.scene-takes-dialog select,.takes-form input{background:var(--hover);border:1px solid var(--hair2);border-radius:6px;min-height:28px;padding:3px 9px;color:var(--text)}
 .takes-toolbar,.takes-form{flex-wrap:wrap;border-bottom:1px solid var(--hair2)}
 .takes-toolbar select{max-width:50%}

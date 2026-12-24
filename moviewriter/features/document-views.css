@@ -64,7 +64,7 @@
     text-transform:none; letter-spacing:normal}
   .board-search input { font-size:13px}
   .board-search svg { stroke:var(--dim)}
-  .board-stats em,.ins-stock,.ins-kpi label { color:var(--dim); font:500 9px var(--mono); letter-spacing:.16em}
+  .ins-stock,.ins-kpi label { color:var(--dim); font:500 9px var(--mono); letter-spacing:.16em}
   .ins-stock { margin:0}
   .ins-top .btn:hover,.board-bar .board-btn:hover,.ins-stock select:hover { border-color:var(--faint)}
   body:is(.board-open,.ins-dash-on) .top .writing-view { visibility:hidden; pointer-events:none}

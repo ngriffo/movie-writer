@@ -2,7 +2,6 @@
 #workspace-settings[hidden],#workspace-settings [hidden]{display:none}
 #workspace-settings header,#workspace-settings footer,.ws-row,.ws-library,.ws-name{display:flex;align-items:center;gap:8px}
 #workspace-settings header{justify-content:space-between;margin-bottom:13px}
-#workspace-settings h2{font:400 22px/1 var(--serif);letter-spacing:-.01em;margin:0}
 #workspace-settings button,#workspace-settings select,#workspace-settings input:not([type=checkbox]):not([type=range]){min-height:26px;border:1px solid var(--hair2);border-radius:6px;background:var(--hover);font:inherit}
 #workspace-settings button{padding:3px 8px}
 #workspace-settings button:disabled{opacity:.38}
@@ -15,7 +14,7 @@
 .ws-name label{width:100%}
 .ws-name input{flex:1;min-width:0;padding:2px 6px}
 #workspace-settings fieldset{margin:12px 0 0;padding:8px 0 0;border:0;border-top:1px solid var(--hair2)}
-#workspace-settings legend{float:left;width:100%;padding:0;margin:0 0 6px;font:400 8.5px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--faint)}
+#workspace-settings legend{float:left;width:100%;padding:0;margin:0 0 6px}
 #workspace-settings legend+*{clear:both}
 .ws-segment{display:flex;padding:2px;background:var(--hover);border-radius:7px;margin-bottom:8px}
 #workspace-settings .ws-segment button{flex:1;background:none;border-color:transparent}

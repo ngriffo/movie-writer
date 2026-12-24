@@ -196,7 +196,6 @@ html body.writer-layout .hud.top #docName.renaming{font:italic 400 28px 'Cormora
   body.writing-footer .vz-seg{border:none;border-radius:16px;gap:2px}
   body.writing-footer .vz-seg button{font:var(--tool-label);text-transform:none;letter-spacing:0;padding:5px 10px;border-radius:16px;color:var(--quiet)}
   body.writing-footer .vz-seg button.on{background:var(--high);color:var(--reverse)}
-  body.writing-footer .vz-win .vz-h{font:var(--tool-label);text-transform:none;letter-spacing:0}
   body.writing-footer #workspace-settings legend{font:600 13px var(--sans);text-transform:none;letter-spacing:0;color:var(--ink)}
   body.writing-footer #workspace-settings fieldset{border:0}
   body.writing-footer #workspace-settings .ws-segment{border:none;border-radius:16px;background:transparent}

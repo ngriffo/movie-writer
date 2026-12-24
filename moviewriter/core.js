@@ -671,6 +671,17 @@ function sceneTime(head,previous){
   const cue=head.toUpperCase().split(/\s+[-–—]\s+/).slice(1).join(' ');
   return todOf(head) || (/CONTINUOUS|LATER|SAME|MOMENTS|CONT'D|CONTD/.test(cue)?previous:'');
 }
+// "BAKER STREET" -> "Baker Street". keepIe leaves the INT. or EXT. in front as it is; anything already in small letters is left alone.
+function tidyCase(s, keepIe){
+  s = String(s || ''); if(s !== s.toUpperCase()) return s;
+  const ie = keepIe ? (s.match(/^(INT\.?\/EXT|EXT\.?\/INT|I\/E|INT|EXT|EST)\.?\s+/) || [''])[0] : '';
+  return ie + s.slice(ie.length).toLowerCase().replace(/(^|[^\p{L}\p{N}'’])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/(\d)([a-z])\b/g, (m, d, c) => d + c.toUpperCase());
+}
+// a title keeps its little words little: "The Hound of the Baskervilles"
+const tidyTitle = s => tidyCase(s) === s ? s : tidyCase(s).replace(/(\S\s+)(A|An|And|As|At|But|By|For|In|Of|On|Or|The|To)(?=\s)/g, (m, a, w) => a + w.toLowerCase()).replace(/(\S\s+)(A|An|And|As|At|But|By|For|In|Of|On|Or|The|To)(?=\s)/g, (m, a, w) => a + w.toLowerCase());
+const TIME_WORDS = /\s+[-–—]\s+((?:(?:LATE|EARLY|NEXT|SAME|MOMENTS|A FEW|MINUTES|SECONDS|SHORTLY|MUCH)\s+)*(?:DAY|NIGHT|DUSK|DAWN|SUNSET|SUNRISE|MORNING|EVENING|AFTERNOON|NOON|MIDNIGHT|CONTINUOUS|CONT'D|LATER|TIME|MOMENT|DAYS|NIGHTS|PRESENT|FLASHBACK)\b.*)$/i;
+// "221B BAKER STREET - MORNING" -> ["221B Baker Street", "Morning"]
+function sceneName(loc){ const m = TIME_WORDS.exec(loc); return m ? [tidyCase(loc.slice(0, m.index)), tidyCase(m[1])] : [tidyCase(loc), '']; }
 function eighths(px){
   const e = Math.max(1, Math.round(px / PAGE_H * 8)); const p = Math.floor(e / 8), r = e % 8;
   return (p ? p + (r ? ' ' : '') : '') + (r ? r + '/8' : '');
@@ -1575,7 +1586,7 @@ function libRow(id, d){
   const row = document.createElement('div'); row.className = 'lib-item' + (id === state.id ? ' cur' : '');
   const pages = d.pages || (d.blocks ? Math.max(1, Math.round(d.blocks.length / 34)) : 0);
   const th = document.createElement('span'); th.className = 'thumb'; th.textContent = pages ? pages + 'p' : '';
-  const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = d.name || 'Untitled';
+  const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = tidyTitle(d.name || 'Untitled');
   const meta = document.createElement('span'); meta.className = 'meta';
   meta.textContent = new Date(d.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   const del = document.createElement('button'); del.className = 'btn ghost lib-del'; del.textContent = 'Delete';
@@ -2032,7 +2043,7 @@ window.MW = {
   commit, doUndo, doRedo, resetUndo(){ undo = []; redo = []; commit(); }, refresh, refreshNow, refreshIfPending, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
   parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, shutToast, jumpTo, keepInView,
   characters, locations, cleanChar, sceneRange, openModal, closeModals, closeMenus, ACTIONS, on, emit,
-  addMenuItem, addCommand, runCommand, commandList, NATIVE, setOpt, todOf, sceneTime, hueOf, colorOf, shuffleCastColors, FILM_STOCKS, STOCKS_ON, stockId, setFilmStock, applyStock, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, saveWithSnapshot, boot,
+  addMenuItem, addCommand, runCommand, commandList, NATIVE, setOpt, todOf, sceneTime, sceneName, tidyCase, hueOf, colorOf, shuffleCastColors, FILM_STOCKS, STOCKS_ON, stockId, setFilmStock, applyStock, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, saveWithSnapshot, boot,
   get pageMetrics(){ return refreshNow.metrics; }, get pageOf(){ return refreshNow.pageOf; }, get pages(){ return refreshNow.pages; },
 };
 
