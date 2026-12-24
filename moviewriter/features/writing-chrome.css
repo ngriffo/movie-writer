@@ -22,17 +22,17 @@ body.writer-layout .top #doc-menu{padding:0!important;width:20px!important;color
 body.writer-layout #main{clip-path:inset(84px 0 0);background:transparent!important}
 body.writer-layout .sheet{box-shadow:0 1px 5px #16304814,0 0 0 1px #25354b0b!important}
 body.writer-layout[data-navigator=left] .rail.hud.glass{top:100px!important;left:15px!important;bottom:16px!important;background:#f8f9fbeb!important;border:1px solid #ffffffbf!important;box-shadow:var(--lift)!important;padding:11px 9px 0!important;border-radius:18px!important}
-body.writing-footer:not([data-navigator=float]) .rail .tabs.seg{margin:0 0 8px!important;background:#e9ebee!important;border:0!important;padding:3px!important;border-radius:10px!important}
-body.writing-footer:not([data-navigator=float]) .rail .tabs button{font:500 12px var(--sans)!important}
-body.writing-footer:not([data-navigator=float]) .rail .tabs .seg-glider{background:white!important;border-radius:8px!important;border:0!important;box-shadow:0 1px 4px #19233220!important}
-body.writing-footer:not([data-navigator=float]) .rail #scenesPanel{padding:0!important;margin:0!important}
-body.writing-footer:not([data-navigator=float]) .rail .scene-item{grid-template-columns:23px minmax(0,1fr)!important;padding:10px 12px!important;gap:4px 8px!important;border:0!important;border-radius:10px!important;box-shadow:none!important}
-body.writing-footer:not([data-navigator=float]) .rail .scene-item.cur{background:#dfe7f1!important}
-body.writing-footer:not([data-navigator=float]) .rail .scene-item.cur:before,.rail .scene-item .bar{display:none!important}
-body.writing-footer:not([data-navigator=float]) .rail .scene-item .n{font:400 11px/17px var(--mono)!important;color:var(--sub)!important}
-body.writing-footer:not([data-navigator=float]) .rail .scene-item .h{font:540 13.5px/17px var(--sans)!important;letter-spacing:-.015em!important;text-transform:none!important;color:var(--ink)!important}
-body.writing-footer:not([data-navigator=float]) .rail .scene-item :is(.meta,.tag,.p){border:none!important;background:none!important;font:400 11.5px/15px var(--sans)!important;font-variant-numeric:tabular-nums!important;letter-spacing:0!important;color:var(--sub)!important;padding:0!important}
-body.writing-footer:not([data-navigator=float]) .rail .scene-item .p{margin-left:auto}
+body.writing-footer[data-navigator] .rail .tabs.seg{margin:0 0 8px!important;background:#e9ebee!important;border:0!important;padding:3px!important;border-radius:10px!important}
+body.writing-footer[data-navigator] .rail .tabs button{font:500 12px var(--sans)!important}
+body.writing-footer[data-navigator] .rail .tabs .seg-glider{background:white!important;border-radius:8px!important;border:0!important;box-shadow:0 1px 4px #19233220!important}
+body.writing-footer[data-navigator] .rail #scenesPanel{padding:0!important;margin:0!important}
+body.writing-footer[data-navigator] .rail .scene-item{grid-template-columns:23px minmax(0,1fr)!important;padding:10px 12px!important;gap:4px 8px!important;border:0!important;border-radius:10px!important;box-shadow:none!important}
+body.writing-footer[data-navigator] .rail .scene-item.cur{background:#dfe7f1!important}
+body.writing-footer[data-navigator] .rail .scene-item.cur:before,.rail .scene-item .bar{display:none!important}
+body.writing-footer[data-navigator] .rail .scene-item .n{font:400 11px/17px var(--mono)!important;color:var(--sub)!important}
+body.writing-footer[data-navigator] .rail .scene-item .h{font:540 13.5px/17px var(--sans)!important;letter-spacing:-.015em!important;text-transform:none!important;color:var(--ink)!important}
+body.writing-footer[data-navigator] .rail .scene-item :is(.meta,.tag,.p){border:none!important;background:none!important;font:400 11.5px/15px var(--sans)!important;font-variant-numeric:tabular-nums!important;letter-spacing:0!important;color:var(--sub)!important;padding:0!important}
+body.writing-footer[data-navigator] .rail .scene-item .p{margin-left:auto}
 .scene-item .tag:after{content:attr(data-time);white-space:pre;text-transform:capitalize}
 body.writing-footer .rail .stats{display:flex!important;align-items:center;justify-content:center;border:0!important;border-top:var(--edge)!important;background:none!important;padding:14px 0!important;margin:6px 2px 0!important;box-shadow:none!important;border-radius:0!important}
 body.writing-footer .rail .stats>:not(#summary-line){display:none!important}
@@ -52,7 +52,7 @@ body.writing-footer #position{right:18px!important;padding:0 12px 0 15px!importa
 #position #deskZoom{width:64px!important;padding:0!important;font:500 12px var(--sans)!important;border:none!important;background:transparent!important}
 body.writer-layout:is(.focus,.ins-dash-on,.board-on) #position{display:none}
 body.writer-layout .top #docName{width:11.5ch!important}
-body.writing-footer:not([data-navigator=float]) .rail .scene-item .h{font-weight:500!important}
+body.writing-footer[data-navigator] .rail .scene-item .h{font-weight:500!important}
 body.writer-layout #main{clip-path:inset(84px 0 73px)}
 body.writing-footer #position{height:36px!important;bottom:18px!important;box-shadow:0 1px 4px #1324340b!important}
 body.writing-footer #dock.hud{bottom:16px!important}
@@ -80,19 +80,19 @@ html body.writer-layout .top .document-tabs{background:transparent!important;box
 html body.writer-layout .top .document-tabs button{background:none!important;box-shadow:none!important;color:var(--quiet)!important;letter-spacing:-.015em;font-size:14px!important;font-weight:480!important;height:33px!important;border-radius:20px!important}
 html body.writer-layout .top .document-tabs button[aria-selected=true]{background:var(--high)!important;color:var(--reverse)!important}
 html body.writing-footer:not([data-navigator=float]) .rail.hud.glass{top:114px!important;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:0!important}
-html body.writing-footer:not([data-navigator=float]) .rail .tabs.seg{background:none!important;padding:0 4px!important;margin-bottom:16px!important;gap:0!important;box-shadow:none!important}
-html body.writing-footer:not([data-navigator=float]) .rail .tabs .seg-glider{display:none!important}
-html body.writing-footer:not([data-navigator=float]) .rail .tabs button{font:500 13px var(--sans)!important;background:none!important;box-shadow:none!important;border:none!important;color:var(--sub)!important;position:relative}
-html body.writing-footer:not([data-navigator=float]) .rail .tabs button.on{color:var(--ink)!important;font-weight:650!important}
-html body.writing-footer:not([data-navigator=float]) .rail .tabs button.on:after{content:'';position:absolute;bottom:-1px;left:10px;right:10px;height:2px;border-radius:2px;background:currentColor}
-html body.writing-footer:not([data-navigator=float]) .rail .scene-item{padding:11px 14px!important;border-radius:14px!important;gap:3px 9px!important}
-html body.writing-footer:not([data-navigator=float]) .rail .scene-item .h{font-size:14px!important;font-weight:470!important}
-html body.writing-footer:not([data-navigator=float]) .rail .scene-item.cur .h{font-weight:610!important}
-html body.writing-footer:not([data-navigator=float]) .rail .scene-item.cur{background:var(--active)!important}
-html body.writing-footer:not([data-navigator=float]) .rail .scene-item .n{font:400 11px/17px var(--mono)!important}
-html body.writing-footer:not([data-navigator=float]) .rail .scene-item .p{position:absolute;right:14px;top:13px;font:400 11px var(--mono)!important}
-html body.writing-footer:not([data-navigator=float]) .rail .scene-item .h{margin-right:39px}
-html body.writing-footer:not([data-navigator=float]) .rail .scene-item .tag{font-size:11px!important;letter-spacing:.02em!important}
+html body.writing-footer[data-navigator] .rail .tabs.seg{background:none!important;padding:0 4px!important;margin-bottom:16px!important;gap:0!important;box-shadow:none!important}
+html body.writing-footer[data-navigator] .rail .tabs .seg-glider{display:none!important}
+html body.writing-footer[data-navigator] .rail .tabs button{font:500 13px var(--sans)!important;background:none!important;box-shadow:none!important;border:none!important;color:var(--sub)!important;position:relative}
+html body.writing-footer[data-navigator] .rail .tabs button.on{color:var(--ink)!important;font-weight:650!important}
+html body.writing-footer[data-navigator] .rail .tabs button.on:after{content:'';position:absolute;bottom:-1px;left:10px;right:10px;height:2px;border-radius:2px;background:currentColor}
+html body.writing-footer[data-navigator] .rail .scene-item{padding:11px 14px!important;border-radius:14px!important;gap:3px 9px!important}
+html body.writing-footer[data-navigator] .rail .scene-item .h{font-size:14px!important;font-weight:470!important}
+html body.writing-footer[data-navigator] .rail .scene-item.cur .h{font-weight:610!important}
+html body.writing-footer[data-navigator] .rail .scene-item.cur{background:var(--active)!important}
+html body.writing-footer[data-navigator] .rail .scene-item .n{font:400 11px/17px var(--mono)!important}
+html body.writing-footer[data-navigator] .rail .scene-item .p{position:absolute;right:14px;top:13px;font:400 11px var(--mono)!important}
+html body.writing-footer[data-navigator] .rail .scene-item .h{margin-right:39px}
+html body.writing-footer[data-navigator] .rail .scene-item .tag{font-size:11px!important;letter-spacing:.02em!important}
 html body.writing-footer .rail .stats{border:0!important}
 html body.writing-footer #summary-line{white-space:pre-wrap;text-align:center;color:var(--quiet)!important;font-size:11.5px}
 html body.writer-layout #main{clip-path:inset(111px 0 77px round 0px);background:transparent!important}
@@ -106,16 +106,16 @@ html body.writer-layout .top .brand .toolbar-wordmark{background:var(--ink)!impo
 html body.writer-layout .top #docName{font-size:13px!important;letter-spacing:.02em!important}
 html body.writer-layout .top .tools svg{color:var(--ink)!important}
 html body.writer-layout .hud:before,html body.writer-layout .hud:after{display:none!important}
-html body.writing-footer:not([data-navigator=float]) .rail .scene-item .p{top:31px!important}
-html body.writing-footer:not([data-navigator=float]) .rail .scene-item .meta{min-height:15px}
-html body.writing-footer:not([data-navigator=float]) .rail .scene-item .h{margin-right:0}
-html body.writing-footer:not([data-navigator=float]) .rail .scene-item{padding:10px 14px!important}
+html body.writing-footer[data-navigator] .rail .scene-item .p{top:31px!important}
+html body.writing-footer[data-navigator] .rail .scene-item .meta{min-height:15px}
+html body.writing-footer[data-navigator] .rail .scene-item .h{margin-right:0}
+html body.writing-footer[data-navigator] .rail .scene-item{padding:10px 14px!important}
 html body.writer-layout #main{clip-path:inset(111px 0 70px)}
 html body.writer-layout:nth-of-type(1) #main{clip-path:inset(111px 0 0)!important}html body.writing-footer:nth-of-type(1) #dock.hud{bottom:29px!important;height:35px!important;padding:3px!important;box-shadow:0 3px 15px #12223622,0 0 0 1px #19232e12!important}html body.writing-footer:nth-of-type(1) #dock .chip{height:27px!important;font:400 11px var(--sans)!important;padding:0 9px!important}html body.writing-footer:nth-of-type(1) #dock .chip.on{background:#8793a330!important;color:var(--ink)!important;font-weight:500!important}html body.writing-footer:nth-of-type(1) #position{bottom:27px!important;padding:0!important;right:11px!important;backdrop-filter:none!important;gap:6px!important}html body.writing-footer:nth-of-type(1) #position :is(b,span,label,s,#deskZoom){font:400 11px var(--sans)!important;letter-spacing:0!important;color:var(--sub)!important}html body.writing-footer:nth-of-type(1) #position label{font-size:9px!important}html body.writing-footer #position #deskZoom{width:48px!important} html body.writing-footer #position .readout{gap:7px!important}html body.writing-footer #position .readout{min-width:0!important;width:auto!important}html body.writing-footer #position .readout span{gap:2px!important}html body.writing-footer #position #deskZoom{min-width:0!important;width:80px!important}html body.writing-footer #position{transform:scale(.93);transform-origin:right center}
 html body.writer-layout .top .tools svg{}
 html body.writer-layout .hud.top.glass .tools #desk-mode{display:block!important;background:transparent;color:var(--ink);font:500 13px var(--sans);border:0;field-sizing:content;cursor:pointer}
 html body.writer-layout .top [data-act=library]{display:grid!important;place-items:center;color:var(--ink);background:none!important}
-html body.writing-footer:not([data-navigator=float]) .rail .tabs.seg{margin-right:22px!important}
+html body.writing-footer[data-navigator] .rail .tabs.seg{margin-right:22px!important}
 #collapse-nav{position:fixed;top:115px;left:265px;width:29px;height:29px;z-index:20;background:none;border:0;color:var(--sub);cursor:pointer;display:grid;place-items:center}
 #collapse-nav svg{width:16px}
 #collapse-nav.closed{left:20px;transform:rotate(180deg)}
@@ -125,7 +125,7 @@ html body.writer-layout #collapse-nav:is(:hover,:focus-visible){opacity:1}
 #collapse-nav svg{background:var(--active);border-radius:12px;width:18px;height:48px;position:relative}
 html body.writer-layout #collapse-nav.closed{transform:none}
 #collapse-nav.closed svg{transform:rotate(180deg)}
-html body.writing-footer:not([data-navigator=float]) .rail .tabs.seg{margin-right:0!important}
+html body.writing-footer[data-navigator] .rail .tabs.seg{margin-right:0!important}
 html body.writer-layout #collapse-nav.closed{left:0!important}html body.writer-layout #collapse-nav{z-index:49!important}
 html body.writer-layout .hud.top.glass .tools .appearance-trigger[data-act=theme]{display:flex!important;background:none!important;box-shadow:none!important;color:var(--ink)!important}
 html body.writer-layout .top .tools #appearanceChoice{display:block!important;visibility:visible!important}
@@ -140,7 +140,7 @@ body.writer-layout .tools :is([data-act=library],[data-act=print]){display:grid;
 html body.writing-footer #dock.hud:not(.workspace-positioned){left:clamp(230px,var(--workspace-center),calc(100vw - 230px))!important}
 body.writer-layout #doc-actions button{color:#191b20}
 body.writer-layout .top .tools .on[data-act=focus]{background:var(--active)!important}
-body.writing-footer:not([data-navigator=float]) .rail .scene-item .tag:empty{display:inline}
+body.writing-footer[data-navigator] .rail .scene-item .tag:empty{display:inline}
 body.writing-footer #position{pointer-events:auto}
 @media(max-width:1280px){html body.writing-footer:nth-of-type(1) #position{bottom:2px!important}html body.writing-footer:nth-of-type(1) #dock.hud{bottom:41px!important}}
 @media(max-width:880px){html body.writer-layout .top .tools [data-act=print]{display:none!important} html body.writer-layout .hud.top .tools{gap:2px!important}}
@@ -202,14 +202,6 @@ body.writer-layout #doc-actions{top:94px}
   html body.writer-layout .hud.top .document-tabs button{min-width:0!important;padding:0 6px!important}
 }
 
-/* A custom control list should still use the screenplay title face. */
-@media screen and (min-width:601px){
-  body:not(.mac) .top.tb-custom #docName {
-    font:italic 400 28px/1.15 'Cormorant Infant',serif;
-    letter-spacing:-.015em;
-    text-overflow:ellipsis;
-  }
-}
 @media screen {
   body.writer-layout #film-name {flex:0 0 auto;text-align:left;padding-right:4px}
   body.writer-layout #film-name.two-lines {white-space:normal;overflow-wrap:anywhere;line-height:1.1;text-wrap:balance}
@@ -335,4 +327,18 @@ body.writer-layout #doc-actions{top:94px}
 }
 @media screen {
   html body.seamless-focus.focus:not(.board-open,.ins-dash-on) #main {clip-path:none!important}
+}
+
+/* A toolbar the writer put together: their buttons, same bar. */
+@media screen and (min-width:601px){
+  html body.writer-layout:not(#a):not(#b):not(.maker,.actor) .top.tb-custom .tools>:not(.tb-off,.sep,[hidden],.workspace-control-hidden){display:flex!important;align-items:center}
+  html body.writer-layout:not(#a):not(#b):not(.maker,.actor) .top.tb-custom .tools>.sep:not(.tb-off){display:block!important}
+  html body.writer-layout:not(#a):not(#b) .top.tb-custom .tools{gap:2px!important;flex:0 1 auto!important;min-width:0!important;overflow-x:auto!important;scrollbar-width:none}
+  html body.writer-layout:not(#a):not(#b) .top.tb-custom .tools>*{flex:none!important}
+  html body.writer-layout:not(#a):not(#b) .top.tb-custom .tools>:is(.document-tabs,.writing-view){position:static!important;transform:none!important;margin:0 4px!important;background:none!important;border:0!important}
+  html body.writer-layout:not(#a):not(#b) .top.tb-custom #all-tools kbd{display:none!important}
+  html body.writer-layout:not(#a):not(#b) .top.tb-custom #workspace-button{position:sticky;right:0;z-index:1;background:var(--paper-desk)!important}
+  /* Arrange panels: the grips appear in place and the settings button says how to finish */
+  body.writer-layout #workspace-button.ws-arranging::after{content:'Done';font:600 13px var(--sans);color:var(--ink)}
+  body.writer-layout[data-navigator=float] .rail.hud.glass{background:var(--tool-surface)!important;border:1px solid var(--rim)!important;box-shadow:var(--depth)!important;padding-top:8px!important}
 }

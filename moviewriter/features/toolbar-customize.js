@@ -53,15 +53,9 @@
   const newSep = () => 'sep:' + Math.random().toString(36).slice(2, 8);
   const ws = () => mw.workspace.state();
 
-  function defaults() {
-    const hidden = ws().hiddenControls || [], order = ws().toolbarOrder || [];
-    const acts = builtinEls().filter(([id]) => id.startsWith('act:') && !hidden.includes('tool:' + id.slice(4))).map(([id]) => id);
-    if (order.length) acts.sort((a, b) => ((order.indexOf(a.slice(4)) + 1) || 99) - ((order.indexOf(b.slice(4)) + 1) || 99));
-    const list = ['tabs', 'view', ...acts.filter(id => id !== 'act:palette')];
-    const split = list.indexOf('act:focus'); if (split > 0) list.splice(split, 0, newSep());
-    list.push('workspace'); if (acts.includes('act:palette')) list.push('act:palette');
-    if (builtinEls().some(([id]) => id === 'help')) list.push('help');
-    return list;
+  function defaults() { // exactly what the plain toolbar shows
+    const have = new Set(builtinEls().map(([id]) => id));
+    return ['tabs', 'act:library', 'act:palette', 'workspace'].filter(id => have.has(id));
   }
   const current = () => ws().toolbarCustom ? (ws().toolbarItems || []) : defaults();
   function commit(items) { mw.workspace.set({ toolbarCustom: true, toolbarItems: items }); }

@@ -1,7 +1,7 @@
 (()=>{
 const $=s=>document.querySelector(s),icon=paths=>'<svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>';
 const btn=(name,svg)=>{const b=document.createElement('button');b.title=name;b.setAttribute('aria-label',name);b.className='ic';b.innerHTML=icon(svg);return b};
-const side=btn('Hide navigator',MW.NATIVE?'<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9.5 5v14"/>':'<path d="m14 6-6 6 6 6"/>');side.id='collapse-nav';document.body.append(side);
+const side=btn('Hide navigator','<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9.5 5v14"/>');side.id='collapse-nav';document.body.append(side);
 side.onclick=()=>{let a=MW.workspace.state(),hide=!a.hidden.rail;MW.workspace.set({hidden:{...a.hidden,rail:hide}});side.classList.toggle('closed',hide);side.title=hide?'Show navigator':'Hide navigator';side.setAttribute('aria-label',side.title)};
 const doc=btn('Document menu','<path d="m6 9 6 6 6-6"/>');doc.id='doc-menu';$('#docName').after(doc)
 const menu=document.createElement('div');menu.id='doc-actions';menu.popover='auto';document.body.append(menu);doc.popoverTargetElement=menu;
@@ -16,7 +16,7 @@ function scheduleTitleFit(){
   cancelAnimationFrame(fitFrame);
   fitFrame=requestAnimationFrame(()=>{
     if(!film.offsetWidth)return;
-    const thin=MW.NATIVE&&document.body.classList.contains('writer-layout'); // the Mac's bar is one line tall
+    const thin=document.body.classList.contains('writer-layout'); // the bar is one line tall
     if(thin)film.style.maxWidth='0px'; // the words after it slide to their own place first
     const tabs=[...document.querySelectorAll('.document-tabs')].find(el=>el.offsetWidth)||document.querySelector('.document-tabs');
     const end=tabs.offsetWidth?tabs.getBoundingClientRect().left:search.getBoundingClientRect().left;
@@ -44,7 +44,8 @@ function scheduleTitleFit(){
 }
 window.addEventListener('resize',scheduleTitleFit);
 const refit=new ResizeObserver(scheduleTitleFit);refit.observe($('.document-tabs'));
-if(MW.NATIVE){for(const s of ['.top .tools','#co-writing'])if($(s))refit.observe($(s));window.addEventListener('workspacechange',scheduleTitleFit)}
+for(const s of ['.top .tools','#co-writing'])if($(s))refit.observe($(s));
+window.addEventListener('workspacechange',scheduleTitleFit);
 document.fonts.ready.then(scheduleTitleFit);
 document.fonts.addEventListener('loadingdone',scheduleTitleFit);
 function syncTitle(){
@@ -82,24 +83,20 @@ const search=$('#all-tools'),settings=$('#workspace-button');
 const original=[search.innerHTML,settings.innerHTML];
 const chips=[...document.querySelectorAll('.chip .l')],short=chips.map(el=>el.textContent);
 function layout(){
- const footer=wide.matches&&!document.body.classList.contains('workspace-arranging');
- if(footer!==document.body.classList.contains('writing-footer')){
-   document.body.classList.toggle('writing-footer',footer);
-   if(footer)corner.append(readout,zoom);
-   else $('#ftType').before(readout,zoom);
-   format();
-   const labels=footer?['Scene','Action','Character','Parenthetical','Dialogue','Transition','Shot']:short;
-   chips.forEach((el,i)=>el.textContent=labels[i]);
- }
- const use=footer&&(MW.NATIVE||!top.classList.contains('tb-custom'));
- if(use===document.body.classList.contains('writer-layout'))return;
- document.body.classList.toggle('writer-layout',use);scheduleTitleFit();
- if(use){icons()}else{search.innerHTML=original[0];settings.innerHTML=original[1];menu.hidePopover()}
- format();
+ const on=wide.matches; // any window wider than a phone; no setting may turn this off
+ if(on===document.body.classList.contains('writer-layout'))return;
+ document.body.classList.toggle('writing-footer',on);
+ document.body.classList.toggle('writer-layout',on);
+ if(on)corner.append(readout,zoom);
+ else $('#ftType').before(readout,zoom);
+ const labels=on?['Scene','Action','Character','Parenthetical','Dialogue','Transition','Shot']:short;
+ chips.forEach((el,i)=>el.textContent=labels[i]);
+ if(on)icons();else{search.innerHTML=original[0];settings.innerHTML=original[1];menu.hidePopover()}
+ scheduleTitleFit();format();
 }
 wide.addEventListener('change',layout);
-new MutationObserver(layout).observe(top,{attributes:true,attributeFilter:['class']});
-window.addEventListener('workspacechange',()=>{layout();side.classList.toggle('closed',$('.rail').classList.contains('workspace-hidden'))});
+new MutationObserver(scheduleTitleFit).observe(top,{attributes:true,attributeFilter:['class']});
+window.addEventListener('workspacechange',()=>{side.classList.toggle('closed',$('.rail').classList.contains('workspace-hidden'))});
 function format(){
 for(let el of document.querySelectorAll('.scene-item')){
 let h=el.querySelector('.h'),raw=h.dataset.original||h.textContent,label=raw.replace(/\s+[-–—]\s+(?:(?:LATE|EARLY|NEXT|SAME|MOMENTS|A FEW|MINUTES|SECONDS|SHORTLY|MUCH)\s+)*(?:DAY|NIGHT|DUSK|DAWN|SUNSET|SUNRISE|MORNING|EVENING|AFTERNOON|NOON|MIDNIGHT|CONTINUOUS|CONT'D|LATER|TIME|MOMENT|DAYS|NIGHTS|PRESENT|FLASHBACK)\b.*$/i,'').replace(/\s*\([^)]*\)?\s*$/,'').toLowerCase().replace(/\b[a-z]/g,(m,i,s)=>s[i-1]==="'"?m:m.toUpperCase()).replace(/(\d)([a-z])\b/g,(m,d,c)=>d+c.toUpperCase()).replace(/\bSri\b/g,'SRI');
