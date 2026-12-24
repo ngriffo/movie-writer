@@ -1,8 +1,8 @@
 'use strict';
 /* =========================================================
    MOVIE WRITER feature module: insights
-   1. Table read  (⌘⇧R)  speechSynthesis read-through with cast voices
-   2. Insights    (⌘⇧I)  full-screen script telemetry dashboard
+   1. Insights  (⌘⇧I)  full-screen script telemetry dashboard
+   2. Voices for Movie Actor: a fitting voice for each character, and the Cast voices window
    ========================================================= */
 (function(){
   const MW = window.MW;
@@ -24,19 +24,10 @@
     if(!ex.insights || typeof ex.insights !== 'object') ex.insights = {};
     const s = ex.insights;
     if(!s.voices) s.voices = {};
-    if(s.rate == null) s.rate = 1;
     return s;
   }
   function persist(){ try { MW.scheduleSave(); } catch(e){} }
   function cmd(group, label, fn, kbd){ try { MW.addMenuItem(group, label, fn, kbd); } catch(e){ /* command bar not available */ } }
-  const mainEl = () => $('#main');
-  function scrollToBlock(b, smooth){
-    const m = mainEl(); if(!m || !b) return;
-    const r = b.getBoundingClientRect(), mr = m.getBoundingClientRect();
-    const target = m.scrollTop + r.top - mr.top - mr.height * 0.38;
-    if(Math.abs(r.top - (mr.top + mr.height * 0.38)) < mr.height * 0.18) return;
-    m.scrollTo({top: target, behavior: smooth ? 'smooth' : 'auto'});
-  }
 
   /* =========================================================
      ANALYSIS (pure: items = [{t, x, y, h}], unit = px per page)
@@ -193,10 +184,9 @@
   }
 
   /* =========================================================
-     TABLE READ
+     VOICES
      ========================================================= */
   const NOVELTY = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Pipe Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Deranged|Hysterical)\b/i;
-  const TR = {on: false, playing: false, cur: null, tok: 0, timer: null, watch: null, silent: false, misses: 0, sayTok: 0};
   const hasTTS = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function';
   let voiceCache = [];
   function allVoices(){
@@ -234,13 +224,6 @@
     return [...seen.values()].sort((a, b) => voiceScore(b) - voiceScore(a));
   }
   if(hasTTS){ try { speechSynthesis.addEventListener('voiceschanged', () => { allVoices(); if(castPop && castPop.classList.contains('open')) renderCast(); }); } catch(e){} allVoices(); }
-  function waitVoices(ms){
-    return new Promise(res => {
-      if(!hasTTS || allVoices().length) return res(allVoices());
-      const t = setTimeout(() => res(allVoices()), ms);
-      try { speechSynthesis.addEventListener('voiceschanged', function h(){ clearTimeout(t); speechSynthesis.removeEventListener('voiceschanged', h); res(allVoices()); }); } catch(e){ res([]); }
-    });
-  }
   const NARR = '__narrator';
 
   /* who sounds like a man and who like a woman. The script says so: a title (MRS. HUDSON), he and she beside
@@ -354,43 +337,6 @@
     while(p && (p.dataset.t === 'dialogue' || p.dataset.t === 'parenthetical')) p = p.previousElementSibling;
     return p && p.dataset.t === 'character' ? cleanName(textOf(p)) || null : null;
   }
-  // Practice mode: the writer plays one character. Their lines are not read aloud; the read waits for them.
-  function ownerOf(b){
-    const t = b.dataset.t;
-    if(t !== 'dialogue' && t !== 'parenthetical') return null;
-    let p = b.previousElementSibling;
-    while(p && (p.dataset.t === 'dialogue' || p.dataset.t === 'parenthetical')) p = p.previousElementSibling;
-    return p && p.dataset.t === 'character' ? cleanName(textOf(p)) || null : null;
-  }
-  function isMine(b){ const me = settings().me; return !!me && ownerOf(b) === me; }
-  function mapScenes(){
-    const me = settings().me; TR.outside = null;
-    if(!me || !settings().onlyMine) return;
-    const outside = new Set(); let group = [], hasMe = false;
-    const flush = () => { if(!hasMe) group.forEach(x => outside.add(x)); group = []; hasMe = false; };
-    for(const b of MW.blocks()){
-      if(b.dataset.t === 'scene') flush();
-      group.push(b);
-      if(b.dataset.t === 'character' && cleanName(textOf(b)) === me) hasMe = true;
-    }
-    flush();
-    TR.outside = outside;
-  }
-  function readable(b){
-    if(!b || !b.classList || !b.classList.contains('b')) return false;
-    const x = textOf(b).trim(); if(!x) return false;
-    const s = settings(), t = b.dataset.t;
-    if(t === 'character') return false;
-    if(TR.outside && TR.outside.has(b)) return false;
-    if(t === 'parenthetical') return !s.skipParen;
-    if(t === 'action' || t === 'shot' || t === 'transition') return !s.skipAction;
-    return true;
-  }
-  function nextReadable(b, dir){
-    let x = b ? (dir < 0 ? b.previousElementSibling : b.nextElementSibling) : null;
-    while(x && !readable(x)) x = dir < 0 ? x.previousElementSibling : x.nextElementSibling;
-    return x;
-  }
   function spoken(b){
     let x = textOf(b).trim(); const t = b.dataset.t;
     if(t === 'scene'){
@@ -414,257 +360,18 @@
     return out.length ? out : [text];
   }
 
-  /* ---------- transport UI ---------- */
-  let bar = null, castPop = null;
+  let castPop = null;
   const ICON = {
-    prev: '<svg viewBox="0 0 24 24"><path d="M7 6v12"/><path d="M18 6.5v11L9.5 12z" class="f"/></svg>',
-    next: '<svg viewBox="0 0 24 24"><path d="M17 6v12"/><path d="M6 6.5v11L14.5 12z" class="f"/></svg>',
     play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13L19 12z" class="f"/></svg>',
-    pause: '<svg viewBox="0 0 24 24"><rect x="7" y="5.5" width="3.4" height="13" rx="1" class="f"/><rect x="13.6" y="5.5" width="3.4" height="13" rx="1" class="f"/></svg>',
     close: '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg>',
-    cast: '<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.5 6.2a3 3 0 0 1 0 5.6M17.5 14.3c1.7.6 2.7 2.2 3 4.7"/></svg>',
   };
-  function buildBar(){
-    if(bar) return bar;
-    bar = document.createElement('div');
-    bar.className = 'ins-tr glass';
-    bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Table read');
-    bar.innerHTML = `
-      <div class="ins-tr-tag"><i></i><span>Table read</span></div>
-      <div class="ins-tr-ctl">
-        <button class="ins-ib" data-k="prev" title="Previous line  ⇧←">${ICON.prev}</button>
-        <button class="ins-ib ins-play" data-k="play" title="Play / pause">${ICON.pause}</button>
-        <button class="ins-ib" data-k="next" title="Next line  ⇧→">${ICON.next}</button>
-      </div>
-      <div class="ins-tr-who">
-        <span class="ins-tr-av"></span>
-        <div class="ins-tr-meta"><b class="ins-tr-name">—</b><em class="ins-tr-voice"></em></div>
-        <div class="ins-wave" aria-hidden="true">${'<i></i>'.repeat(18)}</div>
-      </div>
-      <div class="ins-tr-opts">
-        <label class="ins-spd" title="Speed"><span>SPD</span><select data-k="rate">
-          ${[0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2].map(v => `<option value="${v}">${v}×</option>`).join('')}
-        </select></label>
-        <button class="ins-tg" data-k="skipAction" title="Skip action, shots and transitions">Action</button>
-        <button class="ins-tg" data-k="skipParen" title="Skip parentheticals">Parens</button>
-        <button class="ins-ib" data-k="cast" title="Cast voices">${ICON.cast}</button>
-        <button class="ins-ib" data-k="stop" title="Stop  Esc">${ICON.close}</button>
-      </div>
-      <div class="ins-tr-prog"><i></i></div>
-      <div class="ins-tr-silent" hidden>No voice · silent read-along</div>`;
-    document.body.appendChild(bar);
-    bar.addEventListener('mousedown', e => { if(!e.target.closest('select')) e.preventDefault(); });
-    bar.addEventListener('click', e => {
-      const k = e.target.closest('[data-k]'); if(!k) return;
-      const s = settings();
-      switch(k.dataset.k){
-        case 'prev': step(-1); break;
-        case 'next': step(1); break;
-        case 'play': TR.playing ? pause() : resume(); break;
-        case 'stop': stop(); break;
-        case 'cast': toggleCast(); break;
-        case 'skipAction': case 'skipParen':
-          s[k.dataset.k] = !s[k.dataset.k]; persist(); syncBar();
-          if(TR.cur && !readable(TR.cur) && TR.playing){ const nb = nextReadable(TR.cur, 1); nb ? speakBlock(nb) : finish(); }
-          break;
-      }
-    });
-    bar.querySelector('select[data-k=rate]').addEventListener('change', e => {
-      settings().rate = +e.target.value; persist();
-      if(TR.playing && TR.cur) speakBlock(TR.cur);
-    });
-    return bar;
-  }
-  function syncBar(){
-    if(!bar) return;
-    const s = settings();
-    bar.querySelector('select[data-k=rate]').value = String(s.rate);
-    // toggles show what is *read*: lit = included
-    bar.querySelector('[data-k=skipAction]').classList.toggle('on', !s.skipAction);
-    bar.querySelector('[data-k=skipParen]').classList.toggle('on', !s.skipParen);
-    bar.querySelector('.ins-play').innerHTML = TR.playing ? ICON.pause : ICON.play;
-    bar.classList.toggle('playing', TR.playing);
-    bar.querySelector('.ins-tr-silent').hidden = !TR.silent;
-  }
-  function setWho(name, cfg, isNarr){
-    if(!bar) return;
-    const av = bar.querySelector('.ins-tr-av');
-    if(isNarr){ av.style.removeProperty('--h'); av.classList.add('narr'); av.textContent = 'N'; }
-    else { av.classList.remove('narr'); av.style.setProperty('--h', hue(name)); av.textContent = name.charAt(0); }
-    bar.style.setProperty('--h', isNarr ? '' : hue(name));
-    bar.classList.toggle('narr', !!isNarr);
-    bar.querySelector('.ins-tr-name').textContent = isNarr ? 'Narrator' : name;
-    bar.querySelector('.ins-tr-voice').textContent = TR.silent ? 'silent' : (cfg && cfg.voice ? cfg.voice.name.replace(/\s*\(.*\)$/, '') : 'system voice');
-  }
-  function setProgress(b){
-    if(!bar) return;
-    const bl = MW.blocks(); const i = bl.indexOf(b);
-    bar.querySelector('.ins-tr-prog i').style.width = (bl.length ? (i + 1) / bl.length * 100 : 0) + '%';
-  }
-  let liveT = null;
-  function live(on){ if(bar) bar.classList.toggle('live', on); }
-  function kick(){
-    if(!bar) return;
-    const w = bar.querySelector('.ins-wave');
-    w.style.setProperty('--amp', (0.55 + Math.random() * 0.45).toFixed(2));
-    w.classList.remove('kick'); void w.offsetWidth; w.classList.add('kick');
-    clearTimeout(liveT);
-  }
-
-  /* ---------- highlight ---------- */
-  function mark(b){
-    document.querySelectorAll('#editor .b.ins-reading').forEach(x => { if(x !== b){ x.classList.remove('ins-reading'); x.style.removeProperty('--ins-h'); } });
-    if(b){ b.classList.add('ins-reading'); }
-  }
-
   /* ---------- engine ---------- */
   // Safari drops a line that starts right after another was cut off, so give it a moment
   let cutAt = -1e9;
   function cut(){ if(!hasTTS) return; try { if(speechSynthesis.speaking || speechSynthesis.pending) cutAt = performance.now(); speechSynthesis.cancel(); } catch(e){} }
   const breath = () => Math.max(0, 150 - (performance.now() - cutAt));
-  function clearTimers(){ clearTimeout(TR.timer); clearTimeout(TR.watch); clearTimeout(TR.endWatch); TR.timer = TR.watch = TR.endWatch = null; }
-  function hush(){ if(TR.waitMine){ TR.waitMine.classList.remove('ins-hidden-line', 'ins-mine'); TR.waitMine = null; } TR.tok++; clearTimers(); cut(); live(false); }
-  function startBlock(){
-    let b = MW.curBlock && MW.curBlock();
-    if(!b) b = document.querySelector('#editor .b.active');
-    if(!b) b = MW.blocks()[0];
-    if(b && b.dataset.t === 'character'){ const n = b.nextElementSibling; if(n) b = n; }
-    if(b && !readable(b)) b = nextReadable(b, 1) || b;
-    return b;
-  }
-  async function startRead(){
-    if(TR.on){ stop(); return; }
-    if(document.body.classList.contains('phone') && MW.actor){ MW.actor.show('read'); return; } // the phone has one table read, in Movie Actor
-    const b = startBlock();
-    if(!b || !textOf(b).trim() && !nextReadable(b, 1)){ MW.toast('Nothing to read yet'); return; }
-    buildBar();
-    TR.on = true; TR.misses = 0; TR.ever = false; mapScenes();
-    document.body.classList.add('ins-reading-on');
-    requestAnimationFrame(() => bar.classList.add('open'));
-    const v = await waitVoices(900);
-    if(!TR.on) return;
-    TR.silent = !hasTTS || !v.length;
-    if(TR.silent) MW.toast('No speech voices available. Running a silent read-along', 2600);
-    else if(basicVoicesOnly() && !sessionStorage.getItem('mw.voiceTip')){ sessionStorage.setItem('mw.voiceTip', '1'); MW.toast('Voices sound robotic? Open the cast list (people button) for how to get better ones.', 5000); }
-    syncBar();
-    speakBlock(readable(b) ? b : (nextReadable(b, 1) || b));
-  }
-  function speakBlock(b){
-    hush();
-    if(!TR.on) return;
-    if(!b || !b.isConnected){ stop(); return; }
-    const tok = TR.tok;
-    TR.cur = b; TR.playing = true; syncBar();
-    mark(b); scrollToBlock(b, true); setProgress(b);
-    const t = b.dataset.t;
-    if(isMine(b)){ waitForMe(b); return; }
-    const who = t === 'dialogue' ? speakerOf(b) : null;
-    const cfg = cfgFor(who || NARR);
-    b.style.setProperty('--ins-h', who ? hue(who) : '');
-    b.classList.toggle('ins-narr', !who);
-    setWho(who || NARR, cfg, !who);
-    const text = spoken(b);
-    const rate = clamp(settings().rate * (cfg.rate || 1), 0.3, 3);
-    if(TR.silent || !text){ silentLine(b, text, rate, tok); return; }
-    const parts = chunks(text);
-    let started = false;
-    const sayPart = k => {
-      if(tok !== TR.tok) return;
-      const u = new SpeechSynthesisUtterance(parts[k]);
-      if(cfg.voice){ u.voice = cfg.voice; u.lang = cfg.voice.lang; }
-      u.pitch = clamp(cfg.pitch || 1, 0, 2); u.rate = rate;
-      u.volume = t === 'parenthetical' ? 0.75 : 1;
-      u.onstart = () => { if(tok !== TR.tok) return; started = true; TR.misses = 0; TR.ever = true; clearTimeout(TR.watch); live(true); };
-      u.onboundary = () => { if(tok === TR.tok) kick(); };
-      u.onend = () => {
-        if(tok !== TR.tok) return;
-        clearTimeout(TR.endWatch);
-        if(k + 1 < parts.length) sayPart(k + 1);
-        else { live(false); advance(b, tok); }
-      };
-      u.onerror = e => {
-        if(tok !== TR.tok) return;
-        if(e && (e.error === 'interrupted' || e.error === 'canceled')) return;
-        clearTimeout(TR.watch); silentLine(b, parts.slice(k).join(' '), rate, tok);
-      };
-      TR.utt = u;
-      try { speechSynthesis.speak(u); } catch(err){ silentLine(b, text, rate, tok); return; }
-      // guard against engines that drop onend: move on after ~2.5x the expected duration
-      clearTimeout(TR.endWatch);
-      TR.endWatch = setTimeout(() => { if(tok === TR.tok){ try { speechSynthesis.cancel(); } catch(e){} live(false); advance(b, tok); } },
-        4000 + words(parts.slice(k).join(' ')) * 60000 / (165 * rate) * 2.5);
-      if(!started){
-        clearTimeout(TR.watch);
-        TR.watch = setTimeout(() => {
-          if(tok !== TR.tok || started) return;
-          // engine never started: fall back to timed read-along for this line
-          try { speechSynthesis.cancel(); } catch(e){}
-          TR.misses++;
-          if((TR.misses >= 2 || !TR.ever) && !TR.silent){ TR.silent = true; syncBar(); MW.toast('Speech engine is not responding. Switched to silent read-along', 2600); }
-          silentLine(b, text, rate, tok);
-        }, 2600);
-      }
-    };
-    const gap = breath(); gap ? TR.timer = setTimeout(() => sayPart(0), gap) : sayPart(0);
-  }
-  function waitForMe(b){
-    const me = settings().me;
-    TR.waitMine = b; TR.revealed = !settings().hideMine;
-    b.style.setProperty('--ins-h', hue(me)); b.classList.remove('ins-narr'); b.classList.add('ins-mine');
-    if(!TR.revealed) b.classList.add('ins-hidden-line');
-    setWho(me, null, false);
-    if(bar) bar.querySelector('.ins-tr-voice').textContent = TR.revealed ? 'your line · Space to go on' : 'your line · Space to check, Space to go on';
-    live(false);
-  }
-  function continueMine(){
-    const b = TR.waitMine; if(!b) return;
-    if(!TR.revealed){ TR.revealed = true; b.classList.remove('ins-hidden-line'); if(bar) bar.querySelector('.ins-tr-voice').textContent = 'your line · Space to go on'; return; }
-    TR.waitMine = null; b.classList.remove('ins-mine');
-    advance(b, TR.tok);
-  }
-  window.addEventListener('keydown', e => {
-    if(!TR.on || !TR.waitMine || e.key !== ' ' || e.metaKey || e.ctrlKey || e.altKey) return;
-    e.preventDefault(); e.stopImmediatePropagation(); continueMine();
-  }, true);
-  function silentLine(b, text, rate, tok){
-    if(tok !== TR.tok) return;
-    live(true);
-    const w = Math.max(1, words(text));
-    const ms = Math.max(850, w * 60000 / (175 * rate));
-    let left = Math.ceil(ms / 240);
-    const pulse = () => { if(tok !== TR.tok) return; kick(); if(--left > 0) TR.watch = setTimeout(pulse, 240); };
-    pulse();
-    TR.timer = setTimeout(() => { if(tok !== TR.tok) return; live(false); advance(b, tok); }, ms);
-  }
-  function advance(b, tok){
-    if(tok !== TR.tok || !TR.on) return;
-    if(!b.isConnected){ stop(true); return; }
-    const nb = nextReadable(b, 1);
-    if(!nb){ finish(); return; }
-    const pause = nb.dataset.t === 'scene' ? 650 : (b.dataset.t === 'dialogue' && nb.dataset.t === 'dialogue' ? 140 : 260);
-    TR.timer = setTimeout(() => { if(tok === TR.tok) speakBlock(nb); }, pause / Math.max(0.5, settings().rate));
-  }
-  function step(dir){
-    if(!TR.on) return;
-    const nb = nextReadable(TR.cur, dir);
-    if(nb) speakBlock(nb); else if(dir > 0) finish();
-  }
-  function pause(){ if(!TR.on) return; hush(); TR.playing = false; syncBar(); }
-  function resume(){ if(!TR.on) return; if(TR.cur && TR.cur.isConnected) speakBlock(TR.cur); else stop(); }
-  function finish(){ stop(); MW.toast('Table read complete. That’s a wrap'); }
-  function stop(keepCaret){
-    if(!TR.on) return;
-    hush();
-    TR.on = false; TR.playing = false;
-    mark(null);
-    document.querySelectorAll('#editor .b.ins-narr').forEach(x => x.classList.remove('ins-narr'));
-    document.body.classList.remove('ins-reading-on');
-    if(castPop) castPop.classList.remove('open');
-    if(bar){ bar.classList.remove('open', 'live', 'playing'); }
-    const b = TR.cur; TR.cur = null;
-    // leave the caret where the read stopped
-    if(!keepCaret && b && b.isConnected){ try { MW.ed.focus({preventScroll: true}); MW.setCaret(b, 0); } catch(e){} }
-  }
+  // ⌘⇧R: Movie Actor's table read, at the scene the cursor is in
+  function startRead(){ const b = MW.curBlock() || document.querySelector('#editor .b.active'); MW.actor.show('read', b); }
 
   /* ---------- cast voice panel ---------- */
   function toggleCast(force){
@@ -697,17 +404,15 @@
       if(a.dataset.a === 'test') audition(nm);
       if(a.dataset.a === 'reset'){ delete settings().voices[nm]; persist(); renderCast(); }
       if(a.dataset.a === 'resetall'){ settings().voices = {}; persist(); renderCast(); }
-      if(a.dataset.a === 'me'){ const st = settings(); st.me = st.me === nm ? undefined : nm; if(!st.me){ delete st.me; } persist(); mapScenes(); renderCast(); }
-      if(a.dataset.a === 'hideMine' || a.dataset.a === 'onlyMine'){ const st = settings(); st[a.dataset.a] = !st[a.dataset.a]; persist(); mapScenes(); renderCast(); }
     });
   }
   // Movie Actor: one speech in its character's voice (no name: the narrator), then done(). Works silently, in time, with no voices.
   let sayId = 0, sayTimer = null, sayUtt = null;
-  function sayStop(){ sayId++; clearTimeout(sayTimer); if(!TR.on) cut(); }
+  function sayStop(){ sayId++; clearTimeout(sayTimer); cut(); }
   function sayWake(){ if(hasTTS) try { speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch(e){} } // inside a tap, when the first words come a moment later
   function say(who, line, done){
     sayStop();
-    const id = sayId, cfg = cfgFor(who || NARR), rate = clamp(settings().rate * (cfg.rate || 1), 0.3, 3);
+    const id = sayId, cfg = cfgFor(who || NARR), rate = clamp(cfg.rate || 1, 0.3, 3);
     const parts = chunks(line.replace(/\b([A-Z]{4,})\b/g, w => w.charAt(0) + w.slice(1).toLowerCase()));
     const quiet = k => { if(id !== sayId) return; clearTimeout(sayTimer); sayTimer = setTimeout(() => { if(id === sayId) done(); }, Math.max(850, words(parts.slice(k).join(' ')) * 60000 / (175 * rate))); };
     const part = (k, tries = 0) => {
@@ -728,7 +433,6 @@
   }
   function audition(nm){
     if(!hasTTS || !allVoices().length){ MW.toast('No speech voices on this computer'); return; }
-    if(TR.on && TR.playing) pause();
     const cfg = cfgFor(nm);
     let line = 'Every story needs a voice.';
     if(nm === NARR) line = 'Interior. Projection booth. Night.';
@@ -739,7 +443,7 @@
     try { speechSynthesis.cancel(); } catch(e){}
     const u = new SpeechSynthesisUtterance(line);
     if(cfg.voice){ u.voice = cfg.voice; u.lang = cfg.voice.lang; }
-    u.pitch = cfg.pitch; u.rate = clamp(cfg.rate * settings().rate, 0.3, 3);
+    u.pitch = cfg.pitch; u.rate = clamp(cfg.rate, 0.3, 3);
     speechSynthesis.speak(u);
   }
   function renderCast(){
@@ -749,13 +453,8 @@
       `<option value="${escH(v.voiceURI)}"${v.voiceURI === sel ? ' selected' : ''}>${escH(v.name.replace(/\s*\(.*\)$/, ''))} · ${escH(v.lang || '')}</option>`).join('');
     const s = settings();
     castPop.innerHTML = `
-      <div class="ins-cast-h"><div><label>Table read</label><h3>Cast voices</h3></div>
+      <div class="ins-cast-h"><h3>Cast voices</h3>
         <span class="spacer"></span><button class="ins-lnk" data-a="resetall">Reset all</button><button class="ins-ib" data-a="close" title="Close">${ICON.close}</button></div>
-      <div class="ins-cast-practice">${s.me
-        ? `<p><b>You're reading ${escH(s.me)}.</b> The table read skips ${escH(s.me)}'s lines and waits for you. Press Space to go on.</p>
-           <button class="ins-tg${s.hideMine ? ' on' : ''}" data-a="hideMine">Hide my lines until I say them</button>
-           <button class="ins-tg${s.onlyMine ? ' on' : ''}" data-a="onlyMine">Only scenes with ${escH(s.me)}</button>`
-        : '<p>Practice your part: press <b>Me</b> next to your character and the table read will read everyone else.</p>'}</div>
       ${all.length && basicVoicesOnly() ? `<div class="ins-cast-tip">${escH(VOICE_TIP)}</div>` : ''}
       ${!all.length ? '<div class="ins-cast-empty">No speech voices were found on this computer. Table read runs as a silent, timed read-along.</div>' : ''}
       <div class="ins-cast-list">${names.map(nm => {
@@ -767,21 +466,12 @@
           <select data-f="v" ${all.length ? '' : 'disabled'}>${opts(o.v)}</select>
           <label class="ins-rng"><span>PIT <i data-o="p">${(+c.pitch).toFixed(2)}</i></span><input type="range" data-f="p" min="0.5" max="1.8" step="0.02" value="${c.pitch}"></label>
           <label class="ins-rng"><span>RATE <i data-o="r">${(+c.rate).toFixed(2)}</i></span><input type="range" data-f="r" min="0.6" max="1.6" step="0.02" value="${c.rate}"></label>
-          ${narr ? '<span></span>' : `<button class="ins-tg ins-me${s.me === nm ? ' on' : ''}" data-a="me" title="I'm reading this part">Me</button>`}
           <button class="ins-ib sm" data-a="test" title="Audition">${ICON.play}</button>
           <button class="ins-lnk" data-a="reset" title="Back to auto">Auto</button>
         </div>`; }).join('')}</div>`;
   }
 
-  /* ---------- table read input handling ---------- */
-  MW.on('editorKeydown', e => {
-    if(!TR.on) return false;
-    if(e.metaKey || e.ctrlKey || e.altKey) return false;
-    if(e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Enter' || e.key === 'Tab') stop(true);
-    return false;
-  });
-  MW.ed.addEventListener('beforeinput', () => { if(TR.on) stop(true); }, true);
-  MW.on('load', () => { stop(true); if(dash && dash.classList.contains('open')) closeDash(); });
+  MW.on('load', () => { if(dash && dash.classList.contains('open')) closeDash(); });
 
   /* =========================================================
      INSIGHTS DASHBOARD
@@ -813,10 +503,9 @@
     dash.addEventListener('click', e => {
       if(e.target.closest('[data-x=board]')){ closeDash(); MW.board.open('cards'); return; }
       if(e.target.closest('[data-x=close]')){ closeDash(); return; }
-      if(e.target.closest('[data-x=read]')){ closeDash(); setTimeout(startRead, 60); return; }
+      if(e.target.closest('[data-x=read]')){ startRead(); return; }
       const pr=e.target.closest('[data-ch=practice]');
-      if(pr && MW.actor){ closeDash(); MW.actor.enter(pr.dataset.value); return; }
-      if(pr){ const st=settings(); st.me=pr.dataset.value; persist(); mapScenes(); closeDash(); MW.toast('You’re reading '+st.me+'. The read waits for you on their lines. Press Space to go on.',4500); setTimeout(startRead, 60); return; }
+      if(pr){ MW.actor.enter(pr.dataset.value); return; }
       const all=e.target.closest('[data-ch=all]');
       if(all){ const open=all.dataset.open!=='1'; dash.querySelectorAll('.ch-sc').forEach(d=>d.open=open); all.dataset.open=open?'1':'0'; all.textContent=open?'Close all':'Open all'; return; }
       const nearest=e.target.closest('[data-bi],[data-report]');
@@ -871,7 +560,6 @@
   document.getElementById('docName').addEventListener('input',invalidate);
   function openDash(focusPanel=true){
     MW.board.close();
-    if(TR.on) pause();
     buildDash();
     MW.closeModals();
     MW.refreshIfPending();
@@ -1234,7 +922,7 @@
       <span class="ins-live"><i></i>Snapshot · ${new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</span>
       ${MW.STOCKS_ON ? `<label class="ins-stock" title="Film stock: the colors for characters and times of day in this script"><span>Film stock</span><select class="ins-stock-sel">${Object.entries(MW.FILM_STOCKS).map(([id, s]) => `<option value="${id}"${id === MW.stockId() ? ' selected' : ''}>${s.name}</option>`).join('')}</select></label>` : ''}
       <button class="btn" data-report="locations">Locations</button><button class="btn" data-report="export" data-value="summary">Export Insights</button>
-      <button class="btn" data-x="read" title="Table read from caret">Table read <kbd>⌘⇧R</kbd></button>
+      <button class="btn" data-x="read" title="Open the table read at this scene">Table read <kbd>⌘⇧R</kbd></button>
       </header>`;
   }
   function kpi(l, v, sub, unit){ return `<div class="ins-kpi"><label>${l}</label><b>${escH(String(v))}${unit ? `<small>${unit}</small>` : ''}</b><span>${escH(sub || '')}</span></div>`; }
@@ -1327,16 +1015,15 @@
   /* =========================================================
      Commands + shortcuts
      ========================================================= */
-  cmd('tools', 'Table read from caret', () => startRead(), '⌘⇧R');
-  cmd('tools', 'Table read: cast voices', () => { toggleCast(true); });
-  cmd('view', 'Insights dashboard', () => openDash(), '⌘⇧I');
+  cmd('tools', 'Table Read', startRead, '⌘⇧R');
+  cmd('tools', 'Cast Voices…', () => { MW.actor.show('voices'); toggleCast(true); });
+  cmd('view', 'Insights', () => openDash(), '⌘⇧I');
 
   document.addEventListener('keydown', e => {
     const mod = e.metaKey || e.ctrlKey;
     if(mod && e.shiftKey && !e.altKey && (e.code === 'KeyR' || e.key.toLowerCase() === 'r')){
       e.preventDefault(); e.stopPropagation();
-      if(dash && dash.classList.contains('open')) closeDash();
-      TR.on ? stop() : startRead(); return;
+      startRead(); return;
     }
     if(mod && e.shiftKey && !e.altKey && (e.code === 'KeyI' || e.key.toLowerCase() === 'i')){
       e.preventDefault(); e.stopPropagation(); toggleDash(); return;
@@ -1344,17 +1031,10 @@
     if(document.querySelector('dialog[open]')) return;
     if(e.key === 'Escape'){
       if(dash && dash.classList.contains('open')){ e.preventDefault(); e.stopPropagation(); closeDash(); return; }
-      if(castPop && castPop.classList.contains('open') && !TR.on){ castPop.classList.remove('open'); return; }
-      if(TR.on){ e.preventDefault(); stop(); return; }
-    }
-    if(TR.on && !mod && e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.target.closest('input,select,textarea')){
-      e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); return;
-    }
-    if(TR.on && e.key === ' ' && document.activeElement !== MW.ed && !e.target.closest('input,select,textarea,button')){
-      e.preventDefault(); TR.playing ? pause() : resume();
+      if(castPop && castPop.classList.contains('open') ){ castPop.classList.remove('open'); return; }
     }
   }, true);
   window.addEventListener('beforeunload', () => { if(hasTTS) try { speechSynthesis.cancel(); } catch(e){} });
 
-  MW.insights = {sexes, cfgFor, say, sayWake, sayStop, sidesList, sides: (name, day) => { fresh(); return exportSides(name, day); }, location:head=>{openDash();detail={type:'location',value:siteFor({head}).name};renderDash();},character:name=>{openDash();detail={type:'character',value:name};renderDash();},analyze, collect, open: openDash, close: closeDash, toggle: toggleDash, read: startRead, stop, pause, resume, step, castVoices: () => toggleCast(true), get reading(){ return TR.on; }, get state(){ return TR; }};
+  MW.insights = {sexes, cfgFor, say, sayWake, sayStop, sidesList, sides: (name, day) => { fresh(); return exportSides(name, day); }, location:head=>{openDash();detail={type:'location',value:siteFor({head}).name};renderDash();},character:name=>{openDash();detail={type:'character',value:name};renderDash();},analyze, collect, open: openDash, close: closeDash, toggle: toggleDash, read: startRead, castVoices: () => toggleCast(true)};
 })();

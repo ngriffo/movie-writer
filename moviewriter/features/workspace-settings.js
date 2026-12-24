@@ -354,6 +354,6 @@
   }
   adoptCinemaToolbar();
   mw.workspaceSettings={open};
-  mw.addCommand('Workspace settings',open,'','View');
+  mw.addCommand('Workspace Settings…',open,'','View');
   sync();
 })();

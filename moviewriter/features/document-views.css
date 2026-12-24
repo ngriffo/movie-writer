@@ -4,7 +4,6 @@
 .sample-attribution { font:italic 13px/1.45 var(--sans); color:var(--muted); margin:0}
 #sample-credit { text-align:center; padding:8px 0}
 #welcome-card { box-sizing:border-box; width:min(440px,calc(100vw - 24px)); padding:clamp(16px,5vw,32px); border:1px solid var(--hair2); border-radius:18px; background:var(--panel-solid); color:var(--text); box-shadow:0 16px 64px #0003; margin:auto}
-#welcome-card::backdrop { background:#14151850}
 #welcome-card h1 { margin:0 0 12px}
 .welcome-wordmark {
   display:block; width:142px; aspect-ratio:300/125; background:currentColor;

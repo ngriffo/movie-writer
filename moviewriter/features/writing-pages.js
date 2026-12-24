@@ -97,7 +97,7 @@
     main.scrollTop+=paper.getBoundingClientRect().top-main.getBoundingClientRect().top-offset;
     return true;
   }
-  mw.addCommand('Go to writing page…',()=>{
+  mw.addCommand('Go to Page…',()=>{
     const answer=prompt('Go to screenplay page',String(mw.pagination.last?.pageOf.get(mw.curBlock()) || 1));
     if(answer && !go(Number(answer))) mw.toast('Enter a page from 1 to '+mw.pages);
   },'','Navigation');

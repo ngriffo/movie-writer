@@ -408,7 +408,7 @@ const commands = {
 const add = (label, fn) => MW.addCommand(label, fn, '', 'Production');
 add('Revisions…', commands.revisions);
 const cMark = add('Start Revision', commands.startRevision);
-add('Issue Revision / Next Color', commands.issueRevision);
+add('Next Revision Color', commands.issueRevision);
 add('Print Revised Pages…', commands.printRevisedPages);
 add('Clear Revision Marks', commands.clearRevisionMarks);
 function updateLabels(){

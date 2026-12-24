@@ -1863,24 +1863,24 @@ $('#palIn').addEventListener('keydown', e => {
   else if(e.key === 'Enter'){ e.preventDefault(); runPal(palIdx); }
 });
 [
-  ['file','Library',() => ACTIONS.library(),NATIVE?'⌘⇧O':''], ['file','New script',() => ACTIONS.new()], ['file','Import Fountain / FDX / FadeIn…',() => ACTIONS.import(),'⌘O'],
-  ['file','Save screenplay',() => ACTIONS.save(),'⌘S'], ['file','Export Fountain',() => ACTIONS.exportFountain()], ['file','Export Final Draft (.fdx)',() => ACTIONS.exportFdx()], ['file','Print / PDF',() => ACTIONS.print(),'⌘P'],
-  ['file','Edit title page',() => ACTIONS.titlepage()],
+  ['file','Scripts…',() => ACTIONS.library(),NATIVE?'⌘⇧O':''], ['file','New Script',() => ACTIONS.new()], ['file','Open…',() => ACTIONS.import(),'⌘O'],
+  ['file','Save',() => ACTIONS.save(),'⌘S'], ['file','Save as Fountain…',() => ACTIONS.exportFountain()], ['file','Save as Final Draft…',() => ACTIONS.exportFdx()], ['file','Print…',() => ACTIONS.print(),'⌘P'],
+  ['file','Title Page…',() => ACTIONS.titlepage()],
 ].forEach(([g, l, f, k]) => addCommand(l, f, k, GROUPS[g]));
-addCommand('Light, dark or Black Desk', () => ACTIONS.theme(), '⌘⇧D', 'View');
-addCommand('Shuffle character colors', () => shuffleCastColors(), '', 'View');
+addCommand('Light, Dark or Black Desk', () => ACTIONS.theme(), '⌘⇧D', 'View');
+addCommand('Shuffle Character Colors', () => shuffleCastColors(), '', 'View');
 if (STOCKS_ON) Object.entries(FILM_STOCKS).forEach(([id, s]) => addCommand('Film stock: ' + s.name, () => { setFilmStock(id); toast('Film stock: ' + s.name); }, '', 'View'));
-addCommand('Frosted glass (off = Liquid Glass)', () => ACTIONS.glass(), '⌘⇧G', 'View', 'frosted');
+addCommand('Frosted Glass', () => ACTIONS.glass(), '⌘⇧G', 'View', 'frosted');
 addCommand('Bold', () => ACTIONS.bold(), '⌘B', 'Format');
 addCommand('Italic', () => ACTIONS.italic(), '⌘I', 'Format');
 addCommand('Underline', () => ACTIONS.underline(), '⌘U', 'Format');
 
 addCommand('Focus', () => ACTIONS.focus(), '⌘⇧F', 'View', 'focus');
-addCommand('Toggle sidebar', () => ACTIONS.sidebar(), '⌘\\', 'View');
-addCommand('Spotlight current line', () => ACTIONS.dim(), '', 'View', 'dim');
-addCommand('Typewriter scrolling', () => ACTIONS.typewriter(), '', 'View', 'typewriter');
-addCommand('Scene numbers', () => ACTIONS.numbers(), '', 'View', 'numbers');
-addCommand('Keyboard shortcuts', () => ACTIONS.keys(), '⌘/', 'View');
+addCommand('Sidebar', () => ACTIONS.sidebar(), '⌘\\', 'View');
+addCommand('Spotlight Current Line', () => ACTIONS.dim(), '', 'View', 'dim');
+addCommand('Typewriter Scrolling', () => ACTIONS.typewriter(), '', 'View', 'typewriter');
+addCommand('Scene Numbers', () => ACTIONS.numbers(), '', 'View', 'numbers');
+addCommand('Keyboard Shortcuts', () => ACTIONS.keys(), '⌘/', 'View');
 TYPES.forEach((t, i) => addCommand('Element: ' + LABEL[t], () => { const b = curBlock() || lastActive; if(b){ commit(); setType(b, t); commit(); } }, '⌘' + (i+1), 'Elements'));
 
 /* ---------- fit page to window ---------- */
@@ -2055,7 +2055,13 @@ function boot(){
   placeGlider();
   emit('ready');
 }
-function runCommand(label){ const c = COMMANDS.find(x => x.label === label) || COMMANDS.find(x => x.label.toLowerCase() === label.toLowerCase()); if(c){ c.run(); return true; } toast('Not available: ' + label); return false; }
+// commands that were renamed: a toolbar someone made with the old name keeps working
+const RENAMED = {'Library':'Scripts…', 'Import Fountain / FDX / FadeIn…':'Open…', 'Save screenplay':'Save', 'Export Fountain':'Save as Fountain…', 'Export Final Draft (.fdx)':'Save as Final Draft…', 'Print / PDF':'Print…', 'Edit title page':'Title Page…',
+  'Save Movie Writer Project…':'Save as Project…', 'Frosted glass (off = Liquid Glass)':'Frosted Glass', 'Toggle sidebar':'Sidebar', 'Go to writing page…':'Go to Page…', "Auto (CONT'D) in print":"Automatic (CONT'D)", 'Tag selection for breakdown…':'Tag for Breakdown…',
+  'Breakdown highlights · hide':'Show Breakdown Tags', 'Breakdown highlights · show':'Show Breakdown Tags', 'Reports':'Reports…', 'Add note to current line':'Add Note…', 'Save draft snapshot':'Save Draft…', 'Drafts: compare & restore':'Compare Drafts…', 'Find':'Find…', 'Find & replace':'Find & Replace…',
+  'Issue Revision / Next Color':'Next Revision Color', 'Table read from caret':'Table Read', 'Table read: cast voices':'Cast Voices…', 'Insights dashboard':'Insights', 'Workspace settings':'Workspace Settings…'};
+function commandName(label){ const now = RENAMED[label] || label; return (COMMANDS.find(c => c.label === now) || COMMANDS.find(c => c.label.toLowerCase() === now.toLowerCase()))?.label || now; }
+function runCommand(label){ const now = commandName(label), c = COMMANDS.find(x => x.label === now); if(c){ c.run(); return true; } toast('Not available: ' + label); return false; }
 function commandList(){ return COMMANDS.map(c => ({label: c.label, group: c.group, kbd: c.kbd || ''})); }
 function addMenuItem(menu, label, fn, kbd=''){ return addCommand(label, fn, kbd, GROUPS[menu] || menu || 'Commands'); }
 window.MW = {
@@ -2065,7 +2071,7 @@ window.MW = {
   commit, doUndo, doRedo, resetUndo(){ undo = []; redo = []; commit(); }, refresh, refreshNow, refreshIfPending, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
   parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, shutToast, jumpTo, keepInView,
   characters, locations, cleanChar, sceneRange, openModal, closeModals, closeMenus, ACTIONS, on, emit,
-  addMenuItem, addCommand, runCommand, commandList, NATIVE, setOpt, fullScreen, leftFullScreen, todOf, sceneTime, sceneName, tidyCase, hueOf, colorOf, shuffleCastColors, FILM_STOCKS, STOCKS_ON, stockId, setFilmStock, applyStock, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, saveWithSnapshot, boot,
+  addMenuItem, addCommand, runCommand, commandName, commandList, NATIVE, setOpt, fullScreen, leftFullScreen, todOf, sceneTime, sceneName, tidyCase, hueOf, colorOf, shuffleCastColors, FILM_STOCKS, STOCKS_ON, stockId, setFilmStock, applyStock, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, saveWithSnapshot, boot,
   get pageMetrics(){ return refreshNow.metrics; }, get pageOf(){ return refreshNow.pageOf; }, get pages(){ return refreshNow.pages; },
 };
 

@@ -16,22 +16,22 @@
     'Italic': '<span class="tb-glyph" style="font-style:italic;font-family:var(--serif);font-size:17px">I</span>',
     'Underline': '<span class="tb-glyph" style="text-decoration:underline;text-underline-offset:3px">U</span>',
     'Dual Dialogue': svg('<path d="M4 6h6M4 10h6M4 14h5M14 8h6M14 12h6M14 16h5"/>'),
-    'Find': svg('<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>'),
-    'Find & replace': svg('<circle cx="10" cy="10" r="5"/><path d="m14 14 3 3M14 20h6M17 17v6"/>'),
-    'Add note to current line': svg('<path d="M5 5h14v10H10l-4 4v-4H5z"/>'),
-    'Table read from caret': svg('<path d="M8 6v12l10-6z"/>'),
-    'Insights dashboard': svg('<path d="M5 19V11M10 19V6M15 19v-9M20 19v-5"/>'),
+    'Find…': svg('<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>'),
+    'Find & Replace…': svg('<circle cx="10" cy="10" r="5"/><path d="m14 14 3 3M14 20h6M17 17v6"/>'),
+    'Add Note…': svg('<path d="M5 5h14v10H10l-4 4v-4H5z"/>'),
+    'Table Read': svg('<path d="M8 6v12l10-6z"/>'),
+    'Insights': svg('<path d="M5 19V11M10 19V6M15 19v-9M20 19v-5"/>'),
     'Board': svg('<rect x="4" y="5" width="7" height="6"/><rect x="13" y="5" width="7" height="6"/><rect x="4" y="13" width="7" height="6"/><rect x="13" y="13" width="7" height="6"/>'),
-    'Scene numbers': '<span class="tb-glyph" style="font-family:var(--mono);font-size:13px">#</span>',
-    'Typewriter scrolling': svg('<path d="M4 7h16M4 12h16M4 17h16" opacity=".35"/><path d="M4 12h16"/>'),
-    'Spotlight current line': svg('<path d="M4 12h16"/><path d="M4 7h16M4 17h16" opacity=".25"/>'),
+    'Scene Numbers': '<span class="tb-glyph" style="font-family:var(--mono);font-size:13px">#</span>',
+    'Typewriter Scrolling': svg('<path d="M4 7h16M4 12h16M4 17h16" opacity=".35"/><path d="M4 12h16"/>'),
+    'Spotlight Current Line': svg('<path d="M4 12h16"/><path d="M4 7h16M4 17h16" opacity=".25"/>'),
     'Zoom In': svg('<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4M8.5 11h5M11 8.5v5"/>'),
     'Zoom Out': svg('<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4M8.5 11h5"/>'),
-    'Save draft snapshot': svg('<path d="M6 4h9l3 3v13H6z"/><path d="M9 4v5h6"/>'),
+    'Save Draft…': svg('<path d="M6 4h9l3 3v13H6z"/><path d="M9 4v5h6"/>'),
     'Undo': svg('<path d="M9 7 5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-2"/>'),
   };
-  const TOGGLE = { 'Scene numbers': 'numbers', 'Typewriter scrolling': 'typewriter', 'Spotlight current line': 'dim' };
-  const TEXT = ['cmd:Bold', 'cmd:Italic', 'cmd:Underline', 'element', 'cmd:Dual Dialogue', 'cmd:Find', 'cmd:Find & replace', 'cmd:Add note to current line'];
+  const TOGGLE = { 'Scene Numbers': 'numbers', 'Typewriter Scrolling': 'typewriter', 'Spotlight Current Line': 'dim' };
+  const TEXT = ['cmd:Bold', 'cmd:Italic', 'cmd:Underline', 'element', 'cmd:Dual Dialogue', 'cmd:Find…', 'cmd:Find & Replace…', 'cmd:Add Note…'];
   const homeOfTabs = tabs?.nextElementSibling, BUILTIN = [
     ['tabs', 'Script · Board · Insights', () => tabs],
     ['view', 'Continuous · Pages', () => view],
@@ -57,12 +57,14 @@
     const have = new Set(builtinEls().map(([id]) => id));
     return ['tabs', 'act:library', 'act:palette', 'workspace'].filter(id => have.has(id));
   }
-  const current = () => ws().toolbarCustom ? (ws().toolbarItems || []) : defaults();
+  const now = items => (items || []).map(id => id.startsWith('cmd:') ? 'cmd:' + mw.commandName(id.slice(4)) : id);
+  const current = () => ws().toolbarCustom ? now(ws().toolbarItems) : defaults();
   function commit(items) { mw.workspace.set({ toolbarCustom: true, toolbarItems: items }); }
 
   // ---------- render the real toolbar from the model ----------
   function apply(model) {
-    nav.querySelectorAll(':scope>.tb-made').forEach(el => { if (!model.toolbarCustom || !model.toolbarItems.includes(el.dataset.tb)) el.remove(); });
+    const list = now(model.toolbarItems);
+    nav.querySelectorAll(':scope>.tb-made').forEach(el => { if (!model.toolbarCustom || !list.includes(el.dataset.tb)) el.remove(); });
     if (!model.toolbarCustom) {
       if (tabs && tabs.parentNode === nav) top.insertBefore(tabs, homeOfTabs);
       if (view && view.parentNode === nav) top.insertBefore(view, homeOfTabs);
@@ -76,7 +78,6 @@
     nav.classList.remove('workspace-reordered');
     if (tabs && tabs.parentNode !== nav) nav.prepend(tabs);
     if (view && view.parentNode !== nav) nav.prepend(view);
-    const list = model.toolbarItems;
     for (const [id, , el] of builtinEls()) { const i = list.indexOf(id); el.classList.toggle('tb-off', i < 0); el.style.order = String(i); }
     nav.querySelectorAll(':scope>.sep:not(.tb-made)').forEach(s => s.classList.add('tb-off'));
     const labels = new Set(mw.commandList().map(c => c.label));

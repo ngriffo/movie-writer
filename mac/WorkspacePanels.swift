@@ -14,7 +14,6 @@ final class WorkspacePanels:NSObject, NSWindowDelegate, NSTableViewDataSource, N
     private var frameNotificationPending=false
 
     private let table=NSTableView(), search=NSSearchField()
-    private let read=NSButton()
     private let scenesTitle=NSTextField(labelWithString:""),toolsTitle=NSTextField(labelWithString:"")
     init(_ owner:AppDelegate){
         self.owner=owner;super.init()
@@ -142,7 +141,7 @@ final class WorkspacePanels:NSObject, NSWindowDelegate, NSTableViewDataSource, N
             let controls=[("note","Margin Note","note.text.badge.plus"),("proof","Page Proof","doc.text.magnifyingglass"),("read","Table Read","speaker.wave.2")]
             let stack=NSStackView();stack.orientation = .vertical;stack.alignment = .leading;stack.spacing=6
             for (key,label,symbol) in controls{
-                let button=key=="read" ? read:NSButton()
+                let button=NSButton()
                 button.identifier=NSUserInterfaceItemIdentifier(key);button.target=self;button.action=#selector(tool(_:))
                 button.title=label;button.bezelStyle = .rounded;button.image=NSImage(systemSymbolName:symbol,accessibilityDescription:nil)
                 button.imagePosition = .imageLeading;button.alignment = .left;button.setAccessibilityLabel(label)
@@ -184,9 +183,6 @@ final class WorkspacePanels:NSObject, NSWindowDelegate, NSTableViewDataSource, N
         scenesTitle.stringValue=title;toolsTitle.stringValue=title
         if let rows=message["rows"] as? [[String:String]]{
             sceneRows=rows;selected=message["current"] as? String ?? "";filter()
-        }
-        if windows["tools"] != nil {
-            read.title=message["reading"] as? Bool == true ? "Stop Table Read":"Table Read"
         }
     }
     private func filter(){

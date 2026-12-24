@@ -180,8 +180,8 @@ const finish=()=>{
   mw.refreshNow();mw.commit();mw.saveNow();
 };
 handle.addEventListener('pointerup',finish);handle.addEventListener('pointercancel',finish);
-mw.addCommand('Insert picture…',()=>{insertion=mw.curBlock();scriptID=mw.state.id;picker.click();},'','Pictures');
-mw.addCommand('Format picture…',()=>show(mw.curBlock()),'','Pictures');
+mw.addCommand('Insert Picture…',()=>{insertion=mw.curBlock();scriptID=mw.state.id;picker.click();},'','Pictures');
+mw.addCommand('Format Picture…',()=>show(mw.curBlock()),'','Pictures');
 mw.on('refresh',paint);
 mw.pictures={arrange,show};
 })();

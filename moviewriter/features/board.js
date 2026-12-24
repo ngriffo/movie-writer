@@ -964,11 +964,11 @@ function hookEditor(){
 function addCommands(){
   const add = (g, label, fn, kbd) => { try { MW.addMenuItem(g, label, fn, kbd || ''); } catch(err){ /* command bar unavailable */ } };
   add('view', 'Board', toggleBoard, '⌘⇧B');
-  add('view', 'Board: Index cards', () => openBoard('cards'));
+  add('view', 'Board: Index Cards', () => openBoard('cards'));
   add('view', 'Board: Outline', () => openBoard('outline'));
-  add('view', 'Board: Beat canvas', () => openBoard('beats'));
-  add('tools', 'Board: Apply three-act structure', () => { openBoard(); applyThreeAct(); });
-  add('tools', 'Board: New beat', () => { openBoard('beats'); requestAnimationFrame(() => { const r = canvas && canvas.getBoundingClientRect(); const p = store().pan; if(r) addBeat(r.width / 2 - 110 - p.x, r.height / 2 - 50 - p.y); }); });
+  add('view', 'Board: Beat Canvas', () => openBoard('beats'));
+  add('tools', 'Board: Three-Act Structure', () => { openBoard(); applyThreeAct(); });
+  add('tools', 'Board: New Beat', () => { openBoard('beats'); requestAnimationFrame(() => { const r = canvas && canvas.getBoundingClientRect(); const p = store().pan; if(r) addBeat(r.width / 2 - 110 - p.x, r.height / 2 - 50 - p.y); }); });
 }
 
 let inited = false;

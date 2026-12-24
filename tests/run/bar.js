@@ -17,7 +17,7 @@ const foot=()=>{const a=['#dock','#position','.rail .stats','.rail #scenesPanel'
 MW.together.open();await W(2500);$('.tw-x')?.click();await W(600);const hb=$('#tw-button');ok('heads button made',!!hb);hb.hidden=false;clash('waiting for partner');
 document.body.classList.add('tw-two');MW.maker.logo();await W(1900);clash('two writers');MW.workspace.set({hidden:{rail:true}});await W(600);clash('two writers, sidebar hidden');MW.workspace.set({hidden:{rail:false}});await W(500);document.body.classList.remove('tw-two');MW.maker.logo();await W(1900);hb.hidden=true;$('#tw-line').hidden=true;window.dispatchEvent(new Event('resize'));await W(300);
 // every row of the title menu does something on the Mac
-const rows=$$('#doc-actions button').map(b=>b.textContent);ok('menu rows',rows.length>=8,rows);
+const rows=$$('#doc-actions button').map(b=>b.textContent);ok('menu rows',rows.join()==='Rename…,Scripts…,Open…,Save,Print or PDF…,Workspace Settings…,Help',rows);
 $('#film-name').click();await W(300);ok('title menu opens',$('#doc-actions').matches(':popover-open'));
 $$('#doc-actions button').find(b=>b.textContent==='Help').click();await W(500);ok('Help opens',!!$('dialog[open]'),'none');$$('dialog[open]').forEach(d=>d.close());
 $('#film-name').click();await W(200);$$('#doc-actions button').find(b=>b.textContent==='Rename…').click();await W(200);ok('Rename puts the cursor in the name',document.activeElement===$('#docName')&&vis($('#docName')));document.activeElement.blur();await W(200);ok('name back',vis($('#film-name')));

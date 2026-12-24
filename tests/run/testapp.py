@@ -59,6 +59,10 @@ s=s.replace('app.run()','DispatchQueue.main.asyncAfter(deadline: .now() + 100) {
 # menu items can be pressed from the page
 s=s.replace('case "grab":','case "grab": print("GRAB", body["twice"] ?? ""); ',1)
 s=s.replace('        default: break\n        }\n    }\n\n    // MARK: Library on disk','''        case "greenButton": window.toggleFullScreen(nil)
+        case "listMenus": // [[menu, [[row, ticked]]]], a line is null
+            func rows(_ m: NSMenu) -> [Any] { m.items.filter { !$0.isHidden }.map { $0.isSeparatorItem ? NSNull() as Any : [$0.title, $0.state == .on] as [Any] } }
+            let all = NSApp.mainMenu!.items.compactMap { $0.submenu }.map { [$0.title, rows($0)] as [Any] }
+            web.evaluateJavaScript("window.__menus=" + String(data: try! JSONSerialization.data(withJSONObject: all), encoding: .utf8)!)
         case "press":
             func find(_ m: NSMenu) -> NSMenuItem? { for i in m.items { if i.title == body["title"] as? String, i.submenu == nil { return i }; if let x = i.submenu.flatMap(find) { return x } }; return nil }
             if let i = find(NSApp.mainMenu!), let a = i.action { NSApp.sendAction(a, to: i.target, from: i) } else { print("NO MENU ITEM", body["title"] ?? "") }

@@ -5,7 +5,7 @@
   el.className='scene-takes-dialog';
   el.setAttribute('aria-labelledby','takes-title');
   el.innerHTML=`
-    <header><div><div class="takes-eyebrow">Scene takes</div><h2 id="takes-title"></h2></div><button data-action="close" aria-label="Close scene takes">×</button></header>
+    <header><div><h2 id="takes-title">Scene takes</h2><p class="takes-scene"></p></div><button class="takes-x" data-action="close" aria-label="Close scene takes">×</button></header>
     <div class="takes-toolbar">
       <label for="takes-choice">Take</label><select id="takes-choice"></select>
       <button data-action="create">New take…</button>
@@ -58,7 +58,7 @@
     select.value=scene.takes.some(t=>t.id===requested)?requested:scene.activeId;
     const active=scene.takes.find(t=>t.id===scene.activeId), chosen=scene.takes.find(t=>t.id===select.value);
     const alternative=chosen.id!==active.id;
-    $('#takes-title').textContent=scene.heading;
+    $('.takes-scene').textContent=mw.tidyCase(scene.heading,true);
     compare.disabled=!alternative;
     const sideBySide=compare.checked && alternative;
     el.classList.toggle('takes-comparing',sideBySide);
@@ -126,5 +126,5 @@
   mw.on('takes',()=>{if(el.open)render();});
   mw.on('load',()=>{if(el.open)el.close();});
   mw.sceneTakesUI={open};
-  mw.addCommand('Scene takes…',open,'','Scenes');
+  mw.addCommand('Scene Takes…',open,'','Scenes');
 })();

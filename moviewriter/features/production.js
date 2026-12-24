@@ -396,7 +396,7 @@
       const closed = open[c.id] === false;
       html += '<section class="prod-bd-cat' + (closed ? ' closed' : '') + '" style="--cc:' + c.c + '"><header data-cat="' + c.id + '"><i></i><span>' + c.label + '</span><em>' + list.length + '</em><svg viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></svg></header><div class="prod-bd-list">';
       list.forEach(e => {
-        html += '<div class="prod-bd-item" data-cat="' + c.id + '" data-key="' + h(e.key) + '"><span class="nm">' + h(e.label) + '</span><span class="ct">' + e.scenes.size + ' SC</span>' +
+        html += '<div class="prod-bd-item" data-cat="' + c.id + '" data-key="' + h(e.key) + '"><span class="nm">' + h(e.label) + '</span><span class="ct">' + e.scenes.size + (e.scenes.size === 1 ? ' scene</span>' : ' scenes</span>') +
           (e.auto ? '' : '<button class="x" title="Remove tag everywhere">×</button>') + '</div>';
       });
       html += '</div></section>';
@@ -615,19 +615,19 @@
 
   /* ================= commands ================= */
   const add = (label, fn, kbd) => MW.addCommand ? MW.addCommand(label, fn, kbd || '', 'Production') : MW.addMenuItem('Production', label, fn, kbd || '');
-  const cLock = add('Lock scene numbers', () => prod().locked ? unlockNumbers() : lockNumbers());
-  add('Omit scene', omitScene);
-  add('Restore omitted scene', restoreScene);
-  add('Tag selection for breakdown…', () => openPicker(), '⌥T');
-  const cHl = add('Breakdown highlights', () => { const p = prod(); p.hl = p.hl === false; drawHighlights(); updateLabels(); MW.scheduleSave(); MW.toast('Breakdown highlights ' + (p.hl === false ? 'off' : 'on')); });
-  add('Reports', () => openReports());
+  const cLock = add('Lock Scene Numbers', () => prod().locked ? unlockNumbers() : lockNumbers());
+  add('Omit Scene', omitScene);
+  add('Restore Omitted Scene', restoreScene);
+  add('Tag for Breakdown…', () => openPicker(), '⌥T');
+  add('Show Breakdown Tags', () => { const p = prod(); p.hl = p.hl === false; drawHighlights(); updateLabels(); MW.scheduleSave(); MW.toast('Breakdown tags ' + (p.hl === false ? 'hidden' : 'shown')); });
+  add('Reports…', () => openReports());
   add('Reports: Characters', () => openReports('chars'));
-  add('Reports: Breakdown sheets', () => openReports('sheets'));
-  add('Export stripboard CSV', exportStrip);
+  add('Reports: Breakdown Sheets', () => openReports('sheets'));
+  add('Export Stripboard CSV', exportStrip);
   function updateLabels(){
     const p = prod();
-    if(cLock && 'label' in cLock) cLock.label = p.locked ? 'Unlock scene numbers' : 'Lock scene numbers';
-    if(cHl && 'label' in cHl) cHl.label = 'Breakdown highlights · ' + (p.hl === false ? 'show' : 'hide');
+    if(cLock && 'label' in cLock) cLock.label = p.locked ? 'Unlock Scene Numbers' : 'Lock Scene Numbers';
+    MW.emit('menus');
   }
 
   /* ================= lifecycle ================= */
@@ -639,5 +639,5 @@
   MW.on('load', () => { closePicker(); updateLabels(); renderHud(); });
   updateLabels();
 
-  MW.production = {analyze, stripCsv, tabCsv, openReports, openPicker, toggleTag, lockNumbers, unlockNumbers, omitScene, restoreScene, setRevision, clearRevisions, sceneLabels, CATS, REV};
+  MW.production = {get tagsShown(){ return prod().hl !== false; }, get numbersLocked(){ return !!prod().locked; }, analyze, stripCsv, tabCsv, openReports, openPicker, toggleTag, lockNumbers, unlockNumbers, omitScene, restoreScene, setRevision, clearRevisions, sceneLabels, CATS, REV};
 })();

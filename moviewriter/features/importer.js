@@ -869,7 +869,7 @@ async function saveProject(saveAs=true){
   }
 }
 MW.saveProject=saveProject;
-MW.addCommand('Save Movie Writer Project…',saveProject,'','File');
+MW.addCommand('Save as Project…',saveProject,'','File');
 const $ = s => document.querySelector(s);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if(cls) e.className = cls; if(txt !== undefined) e.textContent = txt; return e; };
 const b64 = s => { const bin = atob(s); const u = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };

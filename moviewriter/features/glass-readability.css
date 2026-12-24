@@ -24,7 +24,7 @@
     --dim: var(--chrome-secondary);
     --faint: var(--chrome-caption);
     color: var(--text)}
-  body:not(.frosted) :is(.glass:not(.modal,.palette,.prod-console), #workspace-settings, .room-pop, .room-gp) {
+  body:not(.frosted) :is(.glass:not(.modal,.palette,.prod-console), #workspace-settings, .room-gp) {
     background: rgba(var(--chrome-rgb),var(--chrome-alpha));
     border-color: var(--chrome-edge);
     box-shadow: inset 0 1px 0 var(--chrome-line), 0 3px 13px rgba(0,0,0,.12);

@@ -89,7 +89,6 @@
     }
     if(detached.has('tools')){
       state.progress=document.querySelector('.room-goal-n')?.textContent || '';
-      state.reading=!!m.insights.reading;
     }
     const json=JSON.stringify(state);
     if(json!==last){last=json;post(state)}

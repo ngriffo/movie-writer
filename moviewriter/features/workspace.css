@@ -1,6 +1,6 @@
 @media screen {
   body[data-navigator] main{padding-left:var(--workspace-left,24px);padding-right:var(--workspace-right,24px)}
-  body[data-navigator] .dock:not(.workspace-positioned),body[data-navigator] .room-find,body[data-navigator] .ins-tr,body[data-navigator] .ins-cast{left:var(--workspace-center,50%)}
+  body[data-navigator] .dock:not(.workspace-positioned),body[data-navigator] .room-find{left:var(--workspace-center,50%)}
   body[data-navigator=right] .rail{left:auto;right:12px}
   body[data-navigator=right] .floating-tools:not(.workspace-positioned){right:auto;left:12px;align-items:flex-start}
   body[data-navigator=right] .room-gp{left:12px;right:auto}

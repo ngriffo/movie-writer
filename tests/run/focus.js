@@ -15,7 +15,7 @@ esc();await W(1000);at('Esc comes back',false,false);
 MW.ACTIONS.focus();await W(1000);green();await W(1000);at('leaving full screen leaves Focus',false,false);
 if(mac){green();await W(1000);MW.ACTIONS.focus();await W(800);at('Focus in a full screen window',true,true);MW.ACTIONS.focus();await W(1000);at('and that window stays full screen',false,true);green();await W(1000);}
 MW.ACTIONS.focus();MW.ACTIONS.focus();await W(2200);at('on and off fast settles',false,false);
-MW.ACTIONS.focus();await W(1000);MW.runCommand('Library');await W(300);esc(document.activeElement);await W(500);ok('Esc closes a window first',!$('.modal-bg.open')&&MW.state.opts.focus,MW.state.opts.focus);
+MW.ACTIONS.focus();await W(1000);MW.runCommand('Scripts…');await W(300);esc(document.activeElement);await W(500);ok('Esc closes a window first',!$('.modal-bg.open')&&MW.state.opts.focus,MW.state.opts.focus);
 MW.workspace.set({seamlessFocus:false});MW.setOpt('focus',false);await W(1000);MW.ACTIONS.focus();await W(800);at('switched off: Focus stays in the window',true,false);esc();await W(800);at('and Esc still comes back',false,false);
 MW.workspace.set({seamlessFocus:true});MW.setOpt('focus',true);await W(1000);ok('no errors',!errs.filter(e=>!/ResizeObserver/.test(e)).length,errs);
 return R.join('\n');

@@ -4,7 +4,9 @@ const side=$('#collapse-nav');
 side.onclick=()=>{let a=MW.workspace.state(),hide=!a.hidden.rail;MW.workspace.set({hidden:{...a.hidden,rail:hide}});side.classList.toggle('closed',hide);side.title=hide?'Show navigator':'Hide navigator';side.setAttribute('aria-label',side.title)};
 const doc=$('#doc-menu');
 const menu=document.createElement('div');menu.id='doc-actions';menu.popover='auto';document.body.append(menu);doc.popoverTargetElement=menu;
-for(let [key,label] of Object.entries({library:'Scripts…',import:'Open…',glass:'Switch glass style',save:'Save',print:'Print / PDF',help:'Help'})){let b=document.createElement('button');b.textContent=label;b.onclick=()=>{menu.hidePopover();$(key==='help'?'.browser-help':'.tools [data-act='+key+']').click()};menu.append(b)}
+const row=(label,run)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{menu.hidePopover();run()};return b};
+const press=key=>()=>$('.tools [data-act='+key+']').click();
+menu.append(row('Rename…',()=>rename()),row('Scripts…',press('library')),document.createElement('hr'),row('Open…',press('import')),row('Save',press('save')),row('Print or PDF…',press('print')),document.createElement('hr'),row('Workspace Settings…',()=>MW.runCommand('Workspace Settings…')),row('Help',()=>$('.browser-help').click()));
 const field=$('#docName'),film=$('#film-name');
 film.popoverTargetElement=menu;
 // Measure only when the title, font or toolbar geometry changes.
@@ -55,25 +57,18 @@ function syncTitle(){
 syncTitle();
 MW.on('load',syncTitle);
 field.addEventListener('input',syncTitle);
-const rename=document.createElement('button');
-rename.textContent='Rename…';
-rename.onclick=()=>{
-  menu.hidePopover();
+function rename(){
   field.classList.add('renaming');
   film.hidden=true;
   field.focus();
   field.select();
-};
-menu.prepend(rename);
+}
 field.addEventListener('blur',()=>{
   field.classList.remove('renaming');
   film.hidden=false;
   syncTitle();
 });
 menu.onbeforetoggle=()=>{menu.style.left=film.getBoundingClientRect().left+'px'};
-for(const [value,label] of [['false','Continuous'],['true','Pages']]){
- const b=document.createElement('button');b.textContent=label;b.onclick=()=>{menu.hidePopover();$('.writing-view [data-pages="'+value+'"]').click()};menu.append(b)
-}
 const corner=$('#position');
 const wide=matchMedia('(min-width:601px)'), top=$('.top'), readout=$('.readout'), zoom=$('#deskZoom');
 const search=$('#all-tools');

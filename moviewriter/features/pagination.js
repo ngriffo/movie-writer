@@ -514,7 +514,7 @@ function buildView(){
   view = el('div', 'pagination-view'); view.id = 'paginationView'; view.tabIndex = -1;
   view.innerHTML = `
   <div class="pagination-bar glass">
-    <div class="pagination-brand"><i></i><span>Page view</span><em class="pagination-doc"></em></div>
+    <div class="pagination-brand"><i></i><span>Page View</span><em class="pagination-doc"></em></div>
     <span class="sep"></span>
     <div class="pagination-read">
       <label>PG</label><input class="pagination-jump" inputmode="numeric" aria-label="Jump to page"><s>/</s><b class="pagination-total">0</b>
@@ -693,21 +693,22 @@ window.addEventListener('keydown', e => {
 function setContd(on){
   localStorage.setItem(LS_CONTD, on ? '1' : '0');
   if(MW.state.opts) MW.state.opts.contd = on;
+  MW.emit('menus');
 }
 function toggleContd(){
   setContd(!getContd());
-  MW.toast("Auto (CONT'D) " + (getContd() ? 'on' : 'off') + ' · print and page view');
+  MW.toast("Automatic (CONT'D) " + (getContd() ? 'on' : 'off'));
   if(viewOpen()) renderView(true);
 }
 
 /* ---------- registration ---------- */
 const reg = () => {
   if(MW.addCommand){
-    MW.addCommand('Page view', openView, '⌘⇧P', 'View');
-    MW.addCommand("Auto (CONT'D) in print", toggleContd, '', 'View', 'contd');
+    MW.addCommand('Page View', openView, '⌘⇧P', 'View');
+    MW.addCommand("Automatic (CONT'D)", toggleContd, '', 'View', 'contd');
   } else if(MW.addMenuItem){
-    MW.addMenuItem('view', 'Page view', openView, '⌘⇧P');
-    MW.addMenuItem('view', "Auto (CONT'D) in print", toggleContd);
+    MW.addMenuItem('view', 'Page View', openView, '⌘⇧P');
+    MW.addMenuItem('view', "Automatic (CONT'D)", toggleContd);
   }
 };
 try { reg(); } catch(err){ MW.on && MW.on('ready', () => { try { reg(); } catch(e2){ console.error('[pagination]', e2); } }); }

@@ -27,7 +27,7 @@
   }
   button('note','Margin note','Add a note to the current line',() => mw.room.noteForCurrent());
   button('proof','Page proof','Open the paginated screenplay',() => mw.pagination.openView());
-  button('read','Table read','Start or stop reading from the current line',() => mw.insights.read());
+  button('read','Table read','Open the table read at this scene',() => mw.insights.read());
   function apply() {
     shelf.hidden = !choices.visible;
     for(const [id, el] of Object.entries(tools)) el.hidden = !choices[id];
@@ -47,8 +47,8 @@
   });
   mw.floatingTools = {toggle,get visible(){return choices.visible;},get:id=>!!choices[id]&&choices.visible,
     set(id,on){ if(on && !choices.visible){ choices.visible=true; } choices[id]=!!on; try { localStorage.setItem(key, JSON.stringify(choices)); } catch {} apply(); }};
-  for(const [id, label] of Object.entries({visible:'all floating tools',note:'floating margin note',proof:'floating page proof',read:'floating table read'})) {
-    mw.addCommand('Show / hide '+label, () => toggle(id), '', 'View');
+  for(const [id, label] of Object.entries({visible:'Floating Tools',note:'Floating Tools: Margin Note',proof:'Floating Tools: Page Proof',read:'Floating Tools: Table Read'})) {
+    mw.addCommand(label, () => toggle(id), '', 'View');
   }
   apply();
 })();

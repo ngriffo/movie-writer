@@ -312,7 +312,7 @@ function hideTip(){ tip.classList.remove('show'); }
 function pulseMark(b){ [...marks.children].forEach(m => { if(m._b === b){ m.classList.remove('pulse'); void m.offsetWidth; m.classList.add('pulse'); } }); }
 
 /* note popover */
-const pop = h('div', 'room-pop glass'); pop.setAttribute('role', 'dialog');
+const pop = h('div', 'room-pop'); pop.setAttribute('role', 'dialog');
 document.body.appendChild(pop);
 let popBlock = null, popCaret = null;
 function blockLabel(b){
@@ -799,12 +799,12 @@ window.addEventListener('keydown', e => {
   else if(k === 'm' && e.shiftKey && !e.altKey){ stop(); noteForCurrent(); }
 }, true);
 
-cmd('Writers’ room', 'Find', () => openFind(false), '⌘F');
-cmd('Writers’ room', 'Find & replace', () => openFind(true), '⌥⌘F');
-cmd('Writers’ room', 'Add note to current line', noteForCurrent, '⌘⇧M');
-cmd('Writers’ room', 'Show notes', () => { const t = document.querySelector('.tabs button[data-tab=notes]'); if(t) t.click(); });
-cmd('Writers’ room', 'Save draft snapshot', openSnap, '⌘⇧S');
-cmd('Writers’ room', 'Drafts: compare & restore', openDrafts);
+cmd('Writers’ room', 'Find…', () => openFind(false), '⌘F');
+cmd('Writers’ room', 'Find & Replace…', () => openFind(true), '⌥⌘F');
+cmd('Writers’ room', 'Add Note…', noteForCurrent, '⌘⇧M');
+cmd('Writers’ room', 'Show Notes', () => { const t = document.querySelector('.tabs button[data-tab=notes]'); if(t) t.click(); });
+cmd('Writers’ room', 'Save Draft…', openSnap, '⌘⇧S');
+cmd('Writers’ room', 'Compare Drafts…', openDrafts);
 
 MW.room = {openFind, closeFind, openDrafts, openSnap, takeSnapshot, restoreSnapshot, diffScripts, noteForCurrent, openNotePop, notesOf, setNotes, pulseMark, ago, renderMarks, goals:() => G};
 })();

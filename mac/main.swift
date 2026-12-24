@@ -200,7 +200,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             }
         case "viewStates":
             if let values=body["values"] as? [String:Bool] {
-                for (key,item) in viewToggles {item.state=values[key]==true ? .on : .off}
+                for (key,on) in values {viewToggles[key]?.state=on ? .on : .off}
+            }
+        case "menus": // the page says what the Tools menu holds and what is ticked
+            for (key,on) in body["ticks"] as? [String:Bool] ?? [:] {viewToggles[key]?.state=on ? .on : .off}
+            toolsMenu.removeAllItems()
+            for row in body["tools"] as? [[String:Any]] ?? [] {
+                guard let label=row["label"] as? String else { toolsMenu.addItem(.separator()); continue }
+                let entry=cmd(label,label); entry.state=row["on"] as? Bool == true ? .on : .off
+                toolsMenu.addItem(entry) // shortcuts stay handled by the page
             }
         case "floatingState":
             if let choices = body["choices"] as? [String:Bool] {
@@ -524,14 +532,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             .separator(),
             item("Save", "MW.ACTIONS.save()", "s"),
             item("Save As…", "MW.ACTIONS.save(true)", "s", [.command, .option]),
-            item("Export Fountain…", "MW.ACTIONS.exportFountain()"),
-            item("Save as Final Draft (.fdx)…", "MW.ACTIONS.exportFdx()", "e", [.command, .shift]),
+            item("Save as Final Draft…", "MW.ACTIONS.exportFdx()", "e", [.command, .shift]),
+            item("Save as Fountain…", "MW.ACTIONS.exportFountain()"),
             .separator(),
-            { let i=NSMenuItem(title:"Use Original PDF Page Breaks…",action:#selector(useReferencePDF(_:)),keyEquivalent:"");i.target=self;return i }(),
-            { let i=NSMenuItem(title:"Compare with Original PDF…",action:#selector(compareOriginal(_:)),keyEquivalent:"");i.target=self;return i }(),
-            toggle("printColors","Print in color","MW.setOpt('printColors',!MW.state.opts.printColors)"),
+            item("Print or Export PDF…", "MW.maker?.on?MW.maker.makePdf():MW.actor?.on?MW.actor.pdf():MW.ACTIONS.print()", "p"),
             cmd("Print Revised Pages…","Print Revised Pages…"),
-            item("Print / Export PDF…", "MW.maker?.on?MW.maker.makePdf():MW.actor?.on?MW.actor.pdf():MW.ACTIONS.print()", "p"),
+            toggle("printColors","Print in Color","MW.setOpt('printColors',!MW.state.opts.printColors)"),
+            .separator(),
+            { let i=NSMenuItem(title:"Compare with Original PDF…",action:#selector(compareOriginal(_:)),keyEquivalent:"");i.target=self;return i }(),
+            { let i=NSMenuItem(title:"Use Original PDF Page Breaks…",action:#selector(useReferencePDF(_:)),keyEquivalent:"");i.target=self;return i }(),
         ])
         let edit = NSMenu(title: "Edit")
         edit.addItem(item("Undo", "MW.actor?.on||MW.maker?.undo(false)||MW.doUndo()", "z"))
@@ -544,23 +553,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         edit.addItem(pp)
         edit.addItem(NSMenuItem(title: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
         edit.addItem(.separator())
-        edit.addItem(cmd("Find & Replace…", "Find & replace"))
+        edit.addItem(cmd("Find…", "Find…"))
+        edit.addItem(cmd("Find & Replace…", "Find & Replace…"))
         let emi = NSMenuItem(); emi.submenu = edit; main.addItem(emi)
 
         _ = top("Format", [
             item("Title Page…", "MW.ACTIONS.titlepage()"),
-            toggle("boldHeadings","Bold scene headings","MW.setOpt('plainHeadings',!MW.state.opts.plainHeadings)"),
-            toggle("underlineHeadings","Underline scene headings","MW.setOpt('underlineHeadings',!MW.state.opts.underlineHeadings)"),
-            toggle("numbers","Scene numbers","MW.ACTIONS.numbers()"),
-            .separator(),
-            writing(cmd("Dual Dialogue","Dual Dialogue","d")),
-            writing(cmd("Insert Picture…","Insert picture…")),
-            writing(cmd("Format Picture…","Format picture…")),
             .separator(),
             writing(item("Bold", "MW.ACTIONS.bold && MW.ACTIONS.bold()", "b")),
             writing(item("Italic", "MW.ACTIONS.italic && MW.ACTIONS.italic()", "i")),
             writing(item("Underline", "MW.ACTIONS.underline && MW.ACTIONS.underline()", "u")),
             writing(item("Strikethrough", "MW.ACTIONS.strike && MW.ACTIONS.strike()", "x", [.command, .shift])),
+            .separator(),
+            writing(cmd("Dual Dialogue","Dual Dialogue","d")),
+            .separator(),
+            writing(cmd("Insert Picture…","Insert Picture…")),
+            writing(cmd("Format Picture…","Format Picture…")),
+            .separator(),
+            toggle("boldHeadings","Bold Scene Headings","MW.setOpt('plainHeadings',!MW.state.opts.plainHeadings)"),
+            toggle("underlineHeadings","Underline Scene Headings","MW.setOpt('underlineHeadings',!MW.state.opts.underlineHeadings)"),
+            toggle("numbers","Scene Numbers","MW.ACTIONS.numbers()"),
+            toggle("contd","Automatic (CONT'D)","MW.runCommand('Automatic (CONT\\'D)')"),
         ])
         _ = top("Script", [
             writing(item("Scene Heading", "MW.runCommand('Element: Scene Heading')", "1")),
@@ -584,27 +597,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         appearances.addItem(item("Cycle Appearance","MW.ACTIONS.theme()","d",[.command,.shift]))
         appearances.addItem(item("Customize…","MW.workspaceSettings.open()"))
         appearanceEntry.submenu=appearances
+        let sidebar=item("Sidebar","MW.ACTIONS.sidebar()","\\"); viewToggles["sidebar"]=sidebar
         let view = top("View", [
+            item("Scene Board","MW.board.open('cards')"),
+            item("Insights", "MW.insights.toggle()", "i", [.command, .shift]),
+            toggle("vision","Vision","MW.vision.toggle()"),
+            .separator(),
             item("Movie Writer", "MW.maker?.leave();MW.actor?.leave()"),
             item("Movie Maker", "MW.maker?.enter()"),
             item("Movie Actor", "MW.actor?.enter()"),
             .separator(),
-            item("Insights", "MW.insights.toggle()", "i", [.command, .shift]),
-            item("Workspace Settings…","MW.workspaceSettings.open()"),
-            item("Scene Board","MW.board.open('cards')"),
-            cmd("Customize Toolbar…","Customize Toolbar…"),
-            item("Search Commands…", "MW.ACTIONS.palette()", "k"),
-            .separator(),
-            toggle("writingPages","Separate Writing Pages","MW.writingPages.choose(!MW.state.opts.writingPages)"),
             toggle("focus","Focus", "MW.ACTIONS.focus()", "f"),
-            appearanceEntry,
-            toggle("liquid","Liquid Glass","MW.setOpt('frosted', false)"),
-            toggle("frosted","Frosted Glass","MW.setOpt('frosted', true)"),
-            item("Switch Glass Material","MW.ACTIONS.glass()", "g", [.command,.shift]),
+            sidebar,
+            toggle("writingPages","Separate Pages","MW.writingPages.choose(!MW.state.opts.writingPages)"),
+            item("Page View","MW.pagination.openView()", "p", [.command, .shift]),
+            .separator(),
             toggle("dim","Spotlight Current Line", "MW.ACTIONS.dim()"),
             toggle("typewriter","Typewriter Scrolling", "MW.ACTIONS.typewriter()"),
-            toggle("sceneColors","Color scene headings by time of day","MW.setOpt('sceneColors',!MW.state.opts.sceneColors)"),
-            toggle("characterColors","Color character names","MW.setOpt('characterColors',!MW.state.opts.characterColors)"),
+            toggle("sceneColors","Color Scene Headings","MW.setOpt('sceneColors',!MW.state.opts.sceneColors)"),
+            toggle("characterColors","Color Character Names","MW.setOpt('characterColors',!MW.state.opts.characterColors)"),
+            .separator(),
+            item("Zoom In", "MW.zoomWritingPage('in')", "="),
+            item("Zoom Out", "MW.zoomWritingPage('out')", "-"),
+            item("Actual Size", "MW.zoomWritingPage('100')", "0"),
+            item("Fit to Width", "MW.zoomWritingPage('fit')", "0", [.command,.shift]),
+            .separator(),
+            appearanceEntry,
+            cmd("Customize Toolbar…","Customize Toolbar…"),
+            item("Workspace Settings…","MW.workspaceSettings.open()"),
+            item("Search…", "MW.ACTIONS.palette()", "k"),
             .separator(),
         ])
         for (id, title) in [("visible","Show Floating Tools"), ("note","Margin Note"), ("proof","Page Proof"), ("read","Table Read")] {
@@ -613,18 +634,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             floatingItems[id] = entry
             if id == "visible" { floatingMenu.addItem(.separator()) }
         }
-        let floatingEntry = NSMenuItem(title:"Floating Tools", action:nil, keyEquivalent:"")
-        floatingEntry.submenu = floatingMenu
-        view.addItem(floatingEntry)
-        view.addItem(.separator())
-        view.addItem(item("Zoom In", "MW.zoomWritingPage('in')", "="))
-        view.addItem(item("Zoom Out", "MW.zoomWritingPage('out')", "-"))
-        view.addItem(item("Actual Size", "MW.zoomWritingPage('100')", "0"))
-        view.addItem(item("Fit to Width", "MW.zoomWritingPage('fit')", "0", [.command,.shift]))
-        view.addItem(.separator())
         view.addItem(NSMenuItem(title: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f"))
         view.items.last!.keyEquivalentModifierMask = [.command, .control]
-        // Feature commands appended at launch once the page reports them.
         let tools = top("Tools", [])
         toolsMenu = tools
 
@@ -683,21 +694,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             }
         }
         if !pendingImports.isEmpty { let p = pendingImports; pendingImports = []; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.importURLs(p) } }
-        // Mirror the page's feature commands into the native Tools menu.
-        w.evaluateJavaScript("window.MW && MW.commandList ? JSON.stringify(MW.commandList()) : '[]'") { res, _ in
-            guard let s = res as? String, let d = s.data(using: .utf8),
-                  let arr = try? JSONSerialization.jsonObject(with: d) as? [[String: String]] else { return }
-            self.toolsMenu.removeAllItems()
-            var lastGroup = ""
-            for c in arr {
-                let g = c["group"] ?? "", label = c["label"] ?? ""
-                if ["File", "View", "Elements", "Commands", "Format"].contains(g) { continue }
-                if !lastGroup.isEmpty && g != lastGroup { self.toolsMenu.addItem(.separator()) }
-                lastGroup = g
-                self.toolsMenu.addItem(self.cmd(label, label)) // shortcuts stay handled by the page
-            }
-            if self.toolsMenu.items.isEmpty { self.toolsMenu.addItem(NSMenuItem(title: "No tools installed", action: nil, keyEquivalent: "")) }
-        }
     }
 }
 

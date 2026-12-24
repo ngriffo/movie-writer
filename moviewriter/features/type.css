@@ -4,7 +4,7 @@
 .ins-title h2,.ins-char .ch-name h2,.vz-bhead h2,.prod-c-title h2{font-size:26px;font-weight:400}
 .ins-card>header h3,.ins-cast-h h3{margin:0;font:500 16px/1.3 var(--sans);letter-spacing:-.005em;color:var(--text)}
 .prod-sheet header>b,.prod-bd-head b{font-weight:500;letter-spacing:-.04em}
-.ins-tr-name,.board-act-label,.board-act-input,.lib-gname,.imp-gname,.ins-empty b,.board-empty b,.board-canvas-hint b,.vz-empty b{font-family:var(--sans);font-weight:500;letter-spacing:-.01em}
+.board-act-label,.board-act-input,.lib-gname,.imp-gname,.ins-empty b,.board-empty b,.board-canvas-hint b,.vz-empty b{font-family:var(--sans);font-weight:500;letter-spacing:-.01em}
 .ins-kpi b,.ins-mk-f,.ins-sh-v,.ins-sp-w,.ins-gap-v,.stats b,.board-act-idx,.board-card .board-num,.pagination-read,.prod-kpis b,.room-np-stat b,.room-goal-n b,.room-gp-pct b,.room-gp-stats b,.vz-lbp,.vz-lbn{font-weight:500;letter-spacing:-.04em}
 .ins-title h2{
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden
@@ -32,7 +32,7 @@
   .browser-menu-popup button,.vz-mi,#sugg div,.pal-item {
     min-height:var(--ui-row); padding:6px 9px; border-radius:6px; font:var(--ui-action)}
   .browser-menu-popup button {
-    display:grid; grid-template-columns:14px 1fr auto; gap:6px; align-items:center}
+    display:grid; grid-template-columns:14px 1fr auto; gap:6px; align-items:center; min-height:27px; padding-block:4px; font-weight:450}
   .browser-menu-popup button::before { content:""}
   .browser-menu-popup button[aria-checked=true]::before { content:"✓"}
   .browser-menu-popup button span { overflow-wrap:anywhere}
@@ -46,10 +46,12 @@
   .modal,.palette,.scene-takes-dialog,#toolbar-customize,#workspace-settings,.room-pop,.room-find {
     border-radius:var(--ui-panel)}
   .prod-bd-head b { font-size:22px; line-height:1.1}
-  .field label,.pal-group,.lib-gcount,.tbc-sec label,.tbc-gh,.rev-row>label:not(.prod-switch),.takes-eyebrow,.room-lbl,.room-switch,.vz-only,
+  .field label,.pal-group,.lib-gcount,.tbc-sec label,.tbc-gh,.rev-row>label:not(.prod-switch),.room-lbl,.room-switch,.vz-only,
   .board-stats em,.lib-item .meta,#workspace-settings legend,#title-inspector label:not(:has(>input[type=checkbox])) {
     font:400 12.5px/1.3 var(--sans); color:var(--dim)}
-  .room-np-stat span,.prod-bd-head label,.prod-bd-cat header span,
+  .prod-bd-head label,.prod-bd-cat header :is(span,em),.prod-bd-item .ct,.takes-headings,.takes-line small,.takes-scene,.room-pop-where {
+    font:400 12px/1.3 var(--sans); letter-spacing:normal; text-transform:none; color:var(--dim)}
+  .room-np-stat span,
   .rail .stats label,.dock .readout label,.board-tip-k,.ins-tip b {
     font:var(--ui-caption); letter-spacing:.12em; color:var(--dim); text-transform:uppercase}
   .modal .btn,.tbc-head .btn,.floating-action,.room-btn,.scene-takes-dialog button:not(.takes-line),
@@ -121,4 +123,4 @@
 .ins-char .ch-name>i,.ins-char .ch-chip i,.ins-sp-who i,.ins-gap-n i,
 .ins-brand i,.ins-live i,.pagination-brand i,.prod-tagchip i,.prod-bd-tag i,
 .prod-bd-cat header i,.prod-pk-item i,.prod-cell label i{display:none!important}
-.ins-cast-row .ins-av,.ins-tr-av.narr,.ins-rng input::-webkit-slider-thumb,.rev-set.on{box-shadow:none!important}
+.ins-cast-row .ins-av,.ins-rng input::-webkit-slider-thumb,.rev-set.on{box-shadow:none!important}

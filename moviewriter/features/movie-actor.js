@@ -138,7 +138,7 @@
   }
   function start(s, only){ load(s, only); play(); }
   function play(){
-    MW.insights.stop(true); awake(true); session(hands && tab === 'lines' || !usingRecorded() ? 'auto' : 'playback'); if (usingRecorded()) V?.wake();
+    awake(true); session(hands && tab === 'lines' || !usingRecorded() ? 'auto' : 'playback'); if (usingRecorded()) V?.wake();
     run.going = true; const mineNow = ++tok;
     if (tab === 'read'){
       const next = () => {
@@ -304,12 +304,14 @@
   }
   function aim(want){ // a scene ready to go
     if (tab === 'sides' || tab === 'voices' || (tab !== 'read' && !me)){ run = null; return; }
-    const L = listed(), s = L.includes(want) ? want : L[0]; if (s) load(s); else run = null;
+    const L = listed(), s = L.includes(want) ? want : L.find(s => s.b || s.lines.length) || L[0]; // not a page with only FADE IN:
+    if (s) load(s); else run = null;
   }
-  function show(k){
-    if (!on) enter(); if (!on || k === tab && run || V && !V.free() || T?.rolling) return;
+  function sceneOf(b){ for (; b; b = b.previousElementSibling){ const s = data.scenes.find(s => s.b === b); if (s) return s; } }
+  function show(k, from){ // from: a line of the script; its scene opens
+    if (!on) enter(); if (!on || k === tab && run && !from || V && !V.free() || T?.rolling) return;
     if (k === 'tape') fetchTape();
-    noted(true); const was = run?.s; hush(); awake(false); seeing = false; tab = k; found = null; if (stale) read(); aim(was); draw(); page.scrollTop = 0;
+    noted(true); const was = run?.s; hush(); awake(false); seeing = false; tab = k; found = null; if (stale) read(); aim(sceneOf(from) || was); draw(); page.scrollTop = 0;
   }
   function pdf(){ if (!me){ show('sides'); return; } const d = tab === 'sides' && sideDay(); MW.insights.sides(me, d && d.scenes.length ? {heads:d.scenes.map(s => s.b), short:'Day ' + d.n, label:'Day ' + d.n + (d.date ? ', ' + dated(d, true) : '') + (d.times.length ? ' · ' + d.times.map(t => t.join(' ')).join(' · ') : d.call ? ' · Crew call ' + d.call : '')} : null); }
   tabs.onclick = e => { const b = e.target.closest('[data-ac]'); if (b) show(b.dataset.ac); };
@@ -360,7 +362,7 @@
   /* ================= changing sides ================= */
   function enter(part){
     if (on){ if (part) choose(part); return; }
-    MW.maker.leave(); MW.board.close(); MW.insights.close(); MW.insights.stop(true); MW.closeModals();
+    MW.maker.leave(); MW.board.close(); MW.insights.close(); MW.closeModals();
     if (body.classList.contains('focus')) MW.ACTIONS.focus();
     document.activeElement?.blur?.();
     on = true; tab = 'lines'; me = part || kept().parts?.[MW.state.id] || '';

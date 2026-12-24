@@ -26,7 +26,7 @@
       <p>${k('⌘S')} saves right away and keeps a draft snapshot you can return to later.</p>
       <p>To keep a copy as a file:</p>
       <ul>
-        <li>${menu('File → Save Movie Writer Project…')} saves this script as one .moviewriter file, with everything in it.</li>
+        <li>${menu('File → Save as Project…')} saves this script as one .moviewriter file, with everything in it.</li>
         <li>${menu('File → Back Up All Scripts…')} saves every script in one file.</li>
         <li>${menu('File → Restore from Backup…')} brings a backup back in.</li>
       </ul>
@@ -50,35 +50,35 @@
       <ul>
         <li>${k('⌘F')} finds text. ${k('⌥⌘F')} finds and replaces.</li>
         <li>${k('⌘K')} opens Search. Type to find any command or scene by name. Try “title page” or a location.</li>
-        <li>${k('⌘⇧M')} adds a note to the current line. On a phone, tap a line, then tap Note at the top. Tap the page beside a line to read its note. Choose ${menu('Show notes')} to see them all.</li>
-        <li>${k('⌘⇧S')} saves a draft snapshot. ${menu('Drafts: compare & restore')} shows what changed and lets you go back.</li>
-        <li>${menu('Scene takes…')} keeps other versions of a scene. Try a take, then choose Use in script for the one you want.</li>
+        <li>${k('⌘⇧M')} adds a note to the current line. On a phone, tap a line, then tap Note at the top. Tap the page beside a line to read its note. Choose ${menu('Show Notes')} to see them all.</li>
+        <li>${k('⌘⇧S')} saves a draft. ${menu('Compare Drafts…')} shows what changed and lets you go back.</li>
+        <li>${menu('Scene Takes…')} keeps other versions of a scene. Try a take, then choose Use in script for the one you want.</li>
       </ul>
       <p>Find is in the ${menu('Edit')} menu. Notes, drafts and takes are in the ${menu('Tools')} menu. Search finds them all.</p>`,
-      actions: [['Search commands', mw.ACTIONS.palette], ['Find & replace', () => mw.runCommand('Find & replace')], ['Drafts', () => mw.runCommand('Drafts: compare & restore')]]},
+      actions: [['Search commands', mw.ACTIONS.palette], ['Find & replace', () => mw.runCommand('Find & Replace…')], ['Drafts', () => mw.runCommand('Compare Drafts…')]]},
 
     {id: 'pages', title: 'Pages, PDF and Final Draft files', body: `
-      <p>At the top of the window, ${menu('Continuous')} shows the script as one long page for writing. ${menu('Pages')} shows real pages with page breaks, exactly as they will print.</p>
-      <p>Zoom with ${k('⌘+')} and ${k('⌘−')}. ${k('⌘0')} is actual size and ${k('⌘⇧0')} fits the page to the window. The zoom menu is also at the bottom right. ${menu('Go to writing page…')} jumps to a page number.</p>
+      <p>The script is one long page for writing. Turn on ${menu('View → Separate Pages')} to see real pages with page breaks, exactly as they will print.</p>
+      <p>Zoom with ${k('⌘+')} and ${k('⌘−')}. ${k('⌘0')} is actual size and ${k('⌘⇧0')} fits the page to the window. The zoom menu is also at the bottom right. ${menu('Tools → Go to Page…')} jumps to a page number.</p>
       <p>To send a script:</p>
       <ul>
         <li>${menu('File → Export PDF…')} makes a PDF.</li>
-        <li>${menu('File → Save as Final Draft (.fdx)…')} makes a file that opens in Final Draft.</li>
-        <li>${menu('File → Export Fountain…')} makes a plain text Fountain file.</li>
-        <li>${k('⌘P')} prints. Turn on ${menu('File → Print in color')} to keep colors on paper.</li>
+        <li>${menu('File → Save as Final Draft…')} makes a file that opens in Final Draft.</li>
+        <li>${menu('File → Save as Fountain…')} makes a plain text Fountain file.</li>
+        <li>${k('⌘P')} prints. Turn on ${menu('File → Print in Color')} to keep colors on paper.</li>
       </ul>
-      <p>Scene numbers are in the ${menu('Format')} menu. ${menu('Auto (CONT\'D) in print')} turns automatic (CONT'D) on or off in print and Page view.</p>
+      <p>Scene numbers are in the ${menu('Format')} menu. ${menu('Automatic (CONT\'D)')} is there too, for print and Page View.</p>
       <p>If you opened a Final Draft script and also have its PDF, ${menu('File → Use Original PDF Page Breaks…')} matches your pages to that PDF. ${menu('File → Compare with Original PDF…')} shows the two side by side.</p>`,
       actions: [['Export PDF', mw.ACTIONS.exportPdf], ['Save as Final Draft', mw.ACTIONS.exportFdx], ['Export Fountain', mw.ACTIONS.exportFountain], ['Print', mw.ACTIONS.print]]},
 
     {id: 'title', title: 'Title page', body: `
-      <p>Choose ${menu('File → Title Page…')} to write the title, credit, author and contact details. Click a line on the page to change it.</p>
+      <p>Choose ${menu('Format → Title Page…')} to write the title, credit, author and contact details. Click a line on the page to change it.</p>
       <p>The title page is saved with the script and prints before page one.</p>`,
       actions: [['Edit title page', mw.ACTIONS.titlepage]]},
 
     {id: 'pictures', title: 'Pictures', body: `
-      <p>Choose ${menu('Format → Insert picture…')} to place a PNG, JPEG or GIF at the cursor. You can also drop a picture on the page.</p>
-      <p>Select a picture and choose ${menu('Format → Format picture…')} to change its alignment and size.</p>`},
+      <p>Choose ${menu('Format → Insert Picture…')} to place a PNG, JPEG or GIF at the cursor. You can also drop a picture on the page.</p>
+      <p>Select a picture and choose ${menu('Format → Format Picture…')} to change its alignment and size.</p>`},
 
     {id: 'dual', title: 'Dual dialogue', body: `
       <p>Dual dialogue puts two speeches side by side, for characters talking at the same time.</p>
@@ -90,12 +90,12 @@
       <p>Do the same again to put them back.</p>`},
 
     {id: 'revisions', title: 'Revisions and locked pages', body: `
-      <p>Once a script goes out, use revisions so everyone can see what changed. These commands use Final Draft's names and are in the ${menu('Tools')} menu.</p>
+      <p>Once a script goes out, use revisions so everyone can see what changed. These commands are in the ${menu('Tools')} menu.</p>
       <ul>
         <li>${menu('Lock Pages')} keeps page numbers fixed. New material gets A pages, such as 12A, instead of pushing every page down.</li>
-        <li>${menu('Lock scene numbers')} does the same for scenes. ${menu('Omit scene')} marks a cut scene as OMITTED and keeps its number.</li>
+        <li>${menu('Lock Scene Numbers')} does the same for scenes. ${menu('Omit Scene')} marks a cut scene as OMITTED and keeps its number.</li>
         <li>${menu('Start Revision')} begins marking changes in the first color, Blue. Changed lines get a mark in the margin.</li>
-        <li>${menu('Issue Revision / Next Color')} finishes the current color and starts the next one.</li>
+        <li>${menu('Next Revision Color')} finishes the current color and starts the next one.</li>
         <li>${menu('Print Revised Pages…')} prints only the pages that changed.</li>
         <li>${menu('Revisions…')} shows every revision, its color and its date.</li>
       </ul>`,
@@ -107,7 +107,7 @@
         <li>Drag a card to move the scene in the script.</li>
         <li>Double-click a card to open that scene in the script.</li>
         <li>Switch between Cards, Outline and Beats at the top of the Board. Beats is a free canvas for story beats.</li>
-        <li>${menu('Board: Apply three-act structure')} splits the scenes into acts. ${menu('Board: New beat')} adds a story beat.</li>
+        <li>${menu('Board: Three-Act Structure')} splits the scenes into acts. ${menu('Board: New Beat')} adds a story beat.</li>
       </ul>`,
       actions: [['Open the Board', () => mw.board.open('cards')]]},
 
@@ -122,11 +122,11 @@
     {id: 'tableread', title: 'Table read', body: `
       <p>A table read plays the script aloud with your computer's voices. If no voices are available, it follows along silently so you can read at speed.</p>
       <ul>
-        <li>${k('⌘⇧R')} starts reading from the cursor.</li>
-        <li>${menu('Table read: cast voices')} lets you choose a voice for each character. Men and women get a fitting voice when the script makes it clear.</li>
+        <li>${k('⌘⇧R')} opens Movie Actor's table read at the scene you are in. Press Start.</li>
+        <li>${menu('Voices')} lets you choose a voice for each character. Men and women get a fitting voice when the script makes it clear.</li>
       </ul>
-      <p>To practice your lines, open ${menu('Table read: cast voices')} and press ${menu('Me')} next to your character. The table read voices everyone else and waits for you on your lines. Press Space to go on.</p>`,
-      actions: [['Table read', () => mw.insights.read()], ['Cast voices', () => mw.runCommand('Table read: cast voices')]]},
+      <p>To practice your lines, choose your part in ${menu('Lines')}. Everyone else is read aloud, and it waits for you on your lines.</p>`,
+      actions: [['Table read', () => mw.insights.read()], ['Cast voices', () => mw.runCommand('Cast Voices…')]]},
 
     {id: 'maker', title: 'Movie Maker', body: `
       <p>Click the logo to go from Movie Writer to Movie Maker, then Movie Actor, then back. Movie Maker opens the breakdown of the same script: every set, scene, prop and cast member.</p>
@@ -176,8 +176,8 @@
 
     {id: 'production', title: 'Breakdown and reports', body: `
       <p>Select a word such as a prop or a costume and press ${k('⌥T')} to tag it for the breakdown.</p>
-      <p>${menu('Reports')} lists scenes, characters and locations, with breakdown sheets for each scene. ${menu('Export stripboard CSV')} saves a file you can open in a scheduling program or spreadsheet.</p>`,
-      actions: [['Reports', () => mw.runCommand('Reports')]]},
+      <p>${menu('Reports…')} lists scenes, characters and locations, with breakdown sheets for each scene. ${menu('Export Stripboard CSV')} saves a file you can open in a scheduling program or spreadsheet.</p>`,
+      actions: [['Reports', () => mw.runCommand('Reports…')]]},
 
     {id: 'workspace', title: 'Workspace and appearance', body: `
       <ul>
@@ -190,7 +190,7 @@
         <li>In Workspace settings, under Layouts and sidebar tabs, you can save a layout, reorder sidebar tabs, or open a panel in its own window.</li>
         <li>In Safari on a Mac, choose ${menu('File → Add to Dock')} to use Movie Writer in its own app window.</li>
       </ul>`,
-      actions: [['Workspace settings', () => mw.runCommand('Workspace settings')], ['Customize toolbar', () => mw.runCommand('Customize Toolbar…')]]},
+      actions: [['Workspace settings', () => mw.runCommand('Workspace Settings…')], ['Customize toolbar', () => mw.runCommand('Customize Toolbar…')]]},
 
     {id: 'cowrite', title: 'Write Together', cowrite: true, body: `
       <p>Two people can write in one script at the same time, from anywhere. No account.</p>
@@ -214,7 +214,7 @@
         <dt>${k('⌘\\')}</dt><dd>Show or hide the sidebar</dd>
         <dt>${k('⌘+')} ${k('⌘−')}</dt><dd>Zoom in, zoom out</dd>
         <dt>${k('⌘0')} ${k('⌘⇧0')}</dt><dd>Actual size, fit to width</dd>
-        <dt>${k('⌘⇧P')}</dt><dd>Page view</dd>
+        <dt>${k('⌘⇧P')}</dt><dd>Page View</dd>
       </dl>
       <h4>While you write</h4>
       <dl class="help-keys">
@@ -234,7 +234,7 @@
         <dt>${k('⌘K')}</dt><dd>Search every command and scene</dd>
         <dt>${k('⌘F')} ${k('⌥⌘F')}</dt><dd>Find, find and replace</dd>
         <dt>${k('⌘⇧M')}</dt><dd>Add a note to this line</dd>
-        <dt>${k('⌘⇧S')}</dt><dd>Save a draft snapshot</dd>
+        <dt>${k('⌘⇧S')}</dt><dd>Save a draft</dd>
         <dt>${k('⌥T')}</dt><dd>Tag the selected words for breakdown</dd>
       </dl>
       <h4>Go to</h4>
@@ -289,7 +289,6 @@
   style.textContent = `
     #browser-help-dialog{position:fixed;z-index:110;inset:auto;top:var(--drop-y,70px);left:var(--drop-x,auto);right:auto;background:var(--panel-solid);color:var(--text);font-family:var(--sans);border:1px solid var(--hair2);border-radius:14px;padding:0;width:var(--drop-w,420px);height:min(calc(100vh - var(--drop-y,70px) - 16px),640px);margin:0;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.2),0 2px 6px rgba(0,0,0,.06)}
     #browser-help-dialog[open]{display:flex;flex-direction:column}
-    #browser-help-dialog::backdrop{background:rgba(0,0,0,.45)}
     #browser-help-dialog .help-head{padding:16px 18px 12px;border-bottom:1px solid var(--hair2)}
     #browser-help-dialog .help-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
     #browser-help-dialog .help-search{display:block;width:100%;box-sizing:border-box;margin:10px 0 0;padding:6px 10px;border:1px solid var(--hair2);border-radius:8px;background:transparent;color:var(--text);font:14px var(--sans);outline:none}
