@@ -60,6 +60,15 @@ const veil=css($('#libModal'),'backgroundColor'),off=$$('dialog:not(.tw-card)').
 const h=MW.blocks().filter(b=>MW.isSceneHeading(b))[3];MW.jumpTo(h.nextElementSibling);MW.setCaret(h.nextElementSibling,0);await W(200);
 document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'r',code:'KeyR',metaKey:true,shiftKey:true,bubbles:true,cancelable:true}));await W(1800);
 ok('table read is Movie Actor’s',MW.actor.on&&MW.actor.tab==='read'&&!$('.ins-tr'));const at=$('#movie-actor').querySelector('.mk-row.on,.mk-row[aria-current=true],.mk-row[aria-pressed=true]');ok('at the scene the cursor was in',/^\s*0?4/.test(at?.textContent),at?.outerHTML?.slice(0,200));
-MW.runCommand('Cast Voices…');await W(400);ok('cast voices open',$('.ins-cast')?.classList.contains('open')&&!$('.ins-me'));$('.ins-cast [data-a=close]')?.click();
+MW.runCommand('Cast Voices…');await W(900);{const c=$('.ins-cast'),r=c.getBoundingClientRect();ok('cast voices open, and can be seen',css(c,'opacity')==='1'&&c.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))&&!$('.ins-me'),css(c,'opacity'))}$('.ins-cast [data-a=close]')?.click();
 MW.actor.leave();await W(1500);MW.insights.open();await W(700);$('[data-x=read]').click();await W(1200);ok('Insights opens it too',MW.actor.on&&MW.actor.tab==='read');MW.actor.leave();await W(1200);
+// Help, and the menus in Movie Maker and Movie Actor
+ok('Help rows',mac||names('Help').join()==='Movie Writer Help,Keyboard Shortcuts,Send Feedback…',mac||names('Help'));
+if(!mac)for(const [name,app,views] of [['Movie Maker',MW.maker,{Breakdown:'breakdown',Schedule:'schedule',Shots:'shots','Call Sheets':'sheets'}],['Movie Actor',MW.actor,{Lines:'lines','Table Read':'read',Sides:'sides','Self Tape':'tape'}]]){
+  await press('View',name);await W(1500);ok(name+' opens from View',app.on);m=await read();
+  for(const k of Object.keys(m)){const L=m[k];ok(name+' '+k+': lines only between rows',L[0]&&L.at(-1)&&!L.some((r,i)=>!r&&!L[i+1]),L)}
+  ok(name+' has its own menus',!m.Tools&&!m.Script&&names('File').length>2,Object.keys(m));
+  for(const [row,key] of Object.entries(views)){await press('View',row);await W(300);m=await read();ok(name+': '+row+' opens, ticked',(app.side||app.tab)===key&&tick('View',row),[app.side,app.tab])}
+  await press('View','Movie Writer');await W(1500);ok(name+' leaves from View',!app.on);
+}
 const real=errs.filter(e=>!/ResizeObserver/.test(e));ok('no errors',!real.length,real);return R.join('\n');
