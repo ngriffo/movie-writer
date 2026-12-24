@@ -1,5 +1,5 @@
-// Run in the served app. Opens it with settings saved by older versions and lists the toolbar each time.
-const W=ms=>new Promise(r=>setTimeout(r,ms)),K='moviewriter.workspace.v1',out=[];
+// Settings saved by older versions must open with today's toolbar. Website: a real reload for each. Mac: restored in the page, since the app can't be reloaded.
+const W=ms=>new Promise(r=>setTimeout(r,ms)),K='moviewriter.workspace.v1',out=[],judge=(n,want,custom,modern,h,vis)=>out.push((custom===(want!=='plain')&&modern&&h===48&&vis.length>4?'ok   ':'FAIL ')+n+' -> '+[want,custom?'custom':'plain',modern?'new layout':'OLD LAYOUT','bar '+h,vis.join(' | ')].join(', '));
 const all=['tabs','view','act:library','act:import','act:save','act:print','sep:a','act:focus','act:glass','act:theme','workspace','act:palette','help'];
 const his=['tabs','act:palette','view','workspace','sep:a','act:library','act:import','act:save','act:print','sep:b','act:focus','act:glass','act:theme','help'];
 const text=['tabs','view','sep:q','cmd:Bold','cmd:Italic','cmd:Underline','element','cmd:Dual Dialogue',...all.slice(2)];
@@ -11,6 +11,9 @@ const run=async([n,v,want])=>{ if(v)localStorage.setItem(K,JSON.stringify({...ba
  const f=document.createElement('iframe');f.style.cssText='position:fixed;left:0;top:0;width:'+innerWidth+'px;height:'+innerHeight+'px;border:0;z-index:99999';f.src='/?sample=hound&legacy='+encodeURIComponent(n);document.body.append(f);
  await new Promise(r=>f.onload=r);await W(2200);const w=f.contentWindow,d=w.document;d.querySelectorAll('dialog[open]').forEach(x=>x.close());await W(300);
  const vis=[...d.querySelectorAll('.top button,.top select,.top a')].filter(e=>e.getClientRects().length&&w.getComputedStyle(e).visibility!=='hidden'&&!e.closest('[hidden]')).map(e=>(e.textContent.trim()||e.getAttribute('aria-label')||e.title||e.id||e.dataset.act||'?').replace(/\s+/g,' ').slice(0,18));
- const it=w.MW.workspace.state(),r=d.querySelector('.top').getBoundingClientRect();
- out.push([n,want,it.toolbarCustom?'custom':'plain',d.body.classList.contains('writer-layout')?'new layout':'OLD LAYOUT','bar '+Math.round(r.height),vis.join(' | ')].join('\t'));f.remove()};
-await W(800);const P=/*P*/0;for(const c of C.filter((_,i)=>i%2===P))await run(c);localStorage.removeItem(K);return out.join('\n');
+ judge(n,want,!!w.MW.workspace.state().toolbarCustom,d.body.classList.contains('writer-layout'),Math.round(d.querySelector('.top').getBoundingClientRect().height),vis);f.remove()};
+const inPage=async([n,v,want])=>{MW.workspace.restore({...base,...(v||{})});await W(700);const vis=[...document.querySelectorAll('.top button,.top select')].filter(e=>e.getClientRects().length&&!e.closest('[hidden]')).map(e=>(e.textContent.trim()||e.title||e.id).slice(0,18));
+ judge(n,want,!!MW.workspace.state().toolbarCustom,document.body.classList.contains('writer-layout'),Math.round(document.querySelector('.top').getBoundingClientRect().height),vis)};
+await W(2000);document.querySelectorAll('dialog[open]').forEach(d=>d.close());const P=/*P*/0;
+if(MW.NATIVE){MW.showSample();await W(1000);for(const c of C)await inPage(c)}else{for(const c of C.filter((_,i)=>i%2===P))await run(c);localStorage.removeItem(K)}
+return out.join('\n');

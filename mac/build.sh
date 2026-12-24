@@ -19,7 +19,7 @@ fi
 echo "34940e60a4f8a0b1c3bcbb8a6ecc15a0708b55d0b667e9a3bfc732df354bb89e  $ARCHIVE" | shasum -a 256 -c -
 tar -xf "$ARCHIVE" -C "$SPARKLE" ./Sparkle.framework ./LICENSE
 ditto "$SPARKLE/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
-swiftc -F "$SPARKLE" -framework Sparkle -Xlinker -rpath -Xlinker '@executable_path/../Frameworks' -module-cache-path "$BUILD/module-cache" -O -swift-version 5 main.swift Updates.swift StartupLibrary.swift WorkspacePanels.swift ReferenceLayouts.swift OriginalPDF.swift ProofComparison.swift Collaboration.swift NearbyWriting.swift -o "$APP/Contents/MacOS/MOVIE WRITER" -framework Cocoa -framework WebKit -target arm64-apple-macos13.0
+swiftc -F "$SPARKLE" -framework Sparkle -Xlinker -rpath -Xlinker '@executable_path/../Frameworks' -module-cache-path "$BUILD/module-cache" -O -swift-version 5 main.swift Updates.swift StartupLibrary.swift WorkspacePanels.swift ReferenceLayouts.swift OriginalPDF.swift ProofComparison.swift -o "$APP/Contents/MacOS/MOVIE WRITER" -framework Cocoa -framework WebKit -target arm64-apple-macos13.0
 cp AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 mkdir -p "$APP/Contents/Resources/Notices"
 cp "$SPARKLE/LICENSE" "$APP/Contents/Resources/Notices/Sparkle.txt"
@@ -43,8 +43,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>66</string>
   <key>NSMicrophoneUsageDescription</key><string>Movie Actor listens for when you stop talking, and records the parts and self tapes you choose to record. Recordings stay on this Mac.</string>
   <key>NSCameraUsageDescription</key><string>Movie Actor films a self tape when you choose to record one. Takes stay on this Mac.</string>
-  <key>NSLocalNetworkUsageDescription</key><string>Discover nearby Macs when you choose to host or join a shared writing session.</string>
-  <key>NSBonjourServices</key><array><string>_mw-cowrite-v1._tcp</string><string>_mw-cowrite-v1._udp</string></array>
+  <key>NSLocalNetworkUsageDescription</key><string>Write Together connects straight to your partner’s computer when you are on the same network.</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
   <key>NSHighResolutionCapable</key><true/>

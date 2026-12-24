@@ -1,0 +1,5 @@
+// The logo changes sides four times: each change moves, ends, and lands on the right side.
+const W=ms=>new Promise(r=>setTimeout(r,ms)),R=[],E=[],ok=(n,v,x)=>R.push((v?'ok   ':'FAIL ')+n+(v?'':' -> '+JSON.stringify(x)));addEventListener('error',e=>{if(!/ResizeObserver/.test(e.message))E.push(e.message)});await W(3600);document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+const L=document.querySelector('#side-switch'),want=['Actor','Writer','Maker','Actor'];for(const next of want){const t=performance.now();L.click();let n=0;while(performance.now()-t<3000){await new Promise(r=>requestAnimationFrame(r));if(L.classList.contains('morph'))n++;else if(n)break}
+ ok('logo moves, next is '+next,n>20&&L.title==='Switch to Movie '+next&&!L.classList.contains('morph'),[n,L.title]);await W(250)}
+ok('no errors',!E.length,E);return R.join('\n')

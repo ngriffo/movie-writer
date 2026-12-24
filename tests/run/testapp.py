@@ -1,0 +1,71 @@
+"""Makes a test copy of the Mac app: separate id and data folder, off screen, no updater, save panel answers itself."""
+import os,shutil,subprocess,sys,glob,re
+S=sys.argv[1].rstrip("/")+"/"
+B=S+"src/"; T=S+"mac/"; APP=T+"MWTest.app"
+shutil.rmtree(T+"swift",ignore_errors=True); os.makedirs(T+"swift",exist_ok=True)
+for f in glob.glob(B+"mac/*.swift"):
+    if not f.endswith("icon.swift"): shutil.copy(f,T+"swift/")
+p=T+"swift/main.swift"; s=open(p,encoding='utf-8').read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)>=1,a
+    s=s.replace(a,b)
+r('FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Movie Writer Studio", isDirectory: true)','URL(fileURLWithPath: ProcessInfo.processInfo.environment["MWT_DATA"]!)')
+r('updateController.startUpdater()','')
+r('NSApp.activate(ignoringOtherApps: true)','')
+r('app.setActivationPolicy(.regular)','app.setActivationPolicy(.prohibited)')
+r('window.setFrameAutosaveName("MovieWriterMain")','')
+r('if !window.setFrameUsingName("MovieWriterMain") { window.center() }','')
+r('window.makeKeyAndOrderFront(nil)','window.setFrameOrigin(NSPoint(x:-20000,y:0)); window.orderBack(nil)')
+r('let direct = !pendingImports.isEmpty','let direct = true || !pendingImports.isEmpty')
+r('NSWorkspace.shared.open(u)','print("OPEN",u)')
+r('cfg.websiteDataStore = .default()','cfg.websiteDataStore = ProcessInfo.processInfo.environment["MWT_KEEP"] == nil ? .nonPersistent() : .default()')
+r('web.uiDelegate = self','web.perform(NSSelectorFromString("_setWindowOcclusionDetectionEnabled:"), with: nil); web.uiDelegate = self')
+r('window = NSWindow(contentRect','window = OffWindow(contentRect')
+r('final class AppDelegate:','final class OffWindow: NSWindow { override func constrainFrameRect(_ f: NSRect, to s: NSScreen?) -> NSRect { f } }\nfinal class AppDelegate:')
+# downloads: same code, but the panel answers by itself
+a=s.index('func download(_ d: WKDownload, decideDestinationUsing'); b=s.index('var parts: [ObjectIdentifier: URL]')
+seg=s[a:b].replace('panel.beginSheetModal(for: window) { r in\n            guard r == .OK, let url = panel.url else { return done(nil) }',
+ 'do {\n            let url = URL(fileURLWithPath: ProcessInfo.processInfo.environment["MWT_DATA"]!).appendingPathComponent(panel.nameFieldStringValue)')
+assert 'do {' in seg; s=s[:a]+seg+s[b:]
+# the page is tested by a script, then the app quits the normal way
+s=s.replace('        pageReady = true\n','''        pageReady = true
+        let env = ProcessInfo.processInfo.environment
+        let code = try! String(contentsOfFile: env["MWT_JS"]!, encoding: .utf8)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            self.window.ignoresMouseEvents = true; if let z = env["MWT_SIZE"]?.split(separator: "x").compactMap({ Double($0) }), z.count == 2 { self.window.setContentSize(NSSize(width: z[0], height: z[1])) }; self.window.orderFrontRegardless(); print("WINDOW", self.window.isVisible, self.window.frame, self.window.occlusionState.rawValue)
+            w.callAsyncJavaScript(code, arguments: [:], in: nil, in: .page) { res in
+                switch res { case .success(let x): print(x); case .failure(let e): print("ERR", (e as NSError).userInfo) }
+                let tf = self.window.contentView!.superview! // themeframe
+                func at(_ w: String) { let b = self.window.standardWindowButton(.closeButton)!; print("BUTTONS after", w, b.convert(b.bounds, to: tf).minX) }
+                at("start"); if env["MWT_RESIZE"] != nil { let was = self.window.frame.size; self.window.setContentSize(NSSize(width: 900, height: 600)); at("resize"); self.window.setContentSize(was); at("back"); let ap = self.window.appearance; self.window.appearance = NSAppearance(named: .darkAqua); self.window.layoutIfNeeded(); self.window.update(); at("dark"); self.window.appearance = ap; self.window.update(); at("day") }
+                for k in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] { if let b = self.window.standardWindowButton(k) { let r = b.convert(b.bounds, to: tf); print("LIGHT", r.minX, tf.bounds.height - r.maxY, r.width, r.height) } }
+                w.takeSnapshot(with: nil) { i, _ in
+                    if let i, let t = i.tiffRepresentation, let b = NSBitmapImageRep(data: t) { try? b.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: env["MWT_PNG"]!)) }
+                    fflush(stdout); NSApp.terminate(nil)
+                }
+            }
+        }
+''',1)
+s=s.replace('app.run()','DispatchQueue.main.asyncAfter(deadline: .now() + 100) { print("TIMEOUT"); fflush(stdout); exit(1) }\napp.run()')
+# menu items can be pressed from the page
+s=s.replace('case "grab":','case "grab": print("GRAB", body["twice"] ?? ""); ',1)
+s=s.replace('        default: break\n        }\n    }\n\n    // MARK: Library on disk','''        case "press":
+            func find(_ m: NSMenu) -> NSMenuItem? { for i in m.items { if i.title == body["title"] as? String, i.submenu == nil { return i }; if let x = i.submenu.flatMap(find) { return x } }; return nil }
+            if let i = find(NSApp.mainMenu!), let a = i.action { NSApp.sendAction(a, to: i.target, from: i) } else { print("NO MENU ITEM", body["title"] ?? "") }
+        default: break
+        }
+    }
+
+    // MARK: Library on disk''',1)
+assert '"press"' in s
+r('NSPasteboard.general.clearContents(); NSPasteboard.general.setString(t, forType: .string)','print("COPIED", t)')
+r('NSApp.requestUserAttention(.informationalRequest)','print("ATTENTION")')
+open(p,'w',encoding='utf-8').write(s)
+shutil.rmtree(APP,ignore_errors=True); shutil.copytree(B+"dist/MOVIE WRITER.app",APP,symlinks=True)
+SP=B+".build/sparkle-2.11.0"
+subprocess.check_call(["swiftc","-suppress-warnings","-F",SP,"-framework","Sparkle","-Xlinker","-rpath","-Xlinker","@executable_path/../Frameworks","-Onone","-swift-version","5"]+sorted(glob.glob(T+"swift/*.swift"))+["-o",APP+"/Contents/MacOS/MOVIE WRITER","-framework","Cocoa","-framework","WebKit","-target","arm64-apple-macos13.0"])
+subprocess.check_call(["plutil","-replace","CFBundleIdentifier","-string","studio.moviewriter.offscreentogether",APP+"/Contents/Info.plist"])
+for k in ("SUEnableAutomaticChecks","SUAutomaticallyUpdate"): subprocess.check_call(["plutil","-replace",k,"-bool","NO",APP+"/Contents/Info.plist"])
+subprocess.check_call(["codesign","--force","--deep","-s","-",APP],stderr=subprocess.DEVNULL)
+print("ok")

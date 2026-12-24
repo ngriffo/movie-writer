@@ -44,7 +44,7 @@ function scheduleTitleFit(){
 }
 window.addEventListener('resize',scheduleTitleFit);
 const refit=new ResizeObserver(scheduleTitleFit);refit.observe($('.document-tabs'));
-for(const s of ['.top .tools','#co-writing'])if($(s))refit.observe($(s));
+if($('.top .tools'))refit.observe($('.top .tools'));
 window.addEventListener('workspacechange',scheduleTitleFit);
 document.fonts.ready.then(scheduleTitleFit);
 document.fonts.addEventListener('loadingdone',scheduleTitleFit);

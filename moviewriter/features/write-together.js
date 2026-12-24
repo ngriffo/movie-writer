@@ -1,7 +1,7 @@
 /* Write Together: two people, one script, live. This small part is always here; the rest loads when it is used. */
 (() => {
 const MW = window.MW;
-if(!MW || MW.together || MW.NATIVE) return;
+if(!MW || MW.together) return;
 if(!window.RTCPeerConnection || !window.indexedDB){
   const sorry = () => MW.toast('Live writing is turned off on this device. Try another browser or computer.', 7000);
   MW.addCommand('Write Together…', sorry, '', 'File'); MW.on('document-ready', () => { if(/^#(write=|[a-z2-9]{4}-)/i.test(location.hash)) sorry(); }); return;
@@ -11,6 +11,7 @@ const parts = ['write-together.mjs', 'together-doc.mjs', 'together-link.mjs', '.
 const pause = ms => new Promise(ok => setTimeout(ok, ms));
 // make sure every part really arrives before starting it: one bad download must not stop someone from joining
 async function arrives(file){
+  if(MW.NATIVE) return; // the Mac app carries every part inside it
   for(let n = 0; ; n++){
     try { const r = await fetch(at(file), n ? {cache: 'reload'} : {}); if(r.ok && /javascript/.test(r.headers.get('content-type'))){ await r.arrayBuffer(); return; } } catch {}
     if(n === 4) throw Error('could not load ' + file);

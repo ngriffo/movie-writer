@@ -15,11 +15,10 @@ html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-ca
   html body:is(.maker,.actor):not(#x) .browser-menubar button[data-writing]{display:none!important}
   body:is(.maker,.actor) #main{opacity:0;pointer-events:none}
   body:is(.maker,.actor):not(#x) :is(.rail,.floating-tools,.dock,#dock){visibility:hidden!important}
-  :is(#mk-pdf,#mk-display,#ac-voices,#co-writing){flex:none;height:32px;padding:0 14px;margin-right:12px;border-radius:9px;border:1px solid var(--hair2);background:none;color:var(--ink,var(--text));font:500 13px var(--sans);cursor:pointer}
+  :is(#mk-pdf,#mk-display,#ac-voices){flex:none;height:32px;padding:0 14px;margin-right:12px;border-radius:9px;border:1px solid var(--hair2);background:none;color:var(--ink,var(--text));font:500 13px var(--sans);cursor:pointer}
   #mk-display{margin-right:8px!important}
-  #co-writing[hidden]{display:none}
   @media(min-width:1051px){html body.writer-layout:not(#x) .hud.top .mk-tabs button{min-width:0!important;padding:0 14px!important}}
-  :is(#mk-pdf,#mk-display,#ac-voices,#co-writing):hover,#mk-display[aria-expanded=true]{background:var(--active,var(--hover))}
+  :is(#mk-pdf,#mk-display,#ac-voices):hover,#mk-display[aria-expanded=true]{background:var(--active,var(--hover))}
   #mk-pdf:disabled{opacity:.4;cursor:default}
   :is(#movie-maker,#movie-actor){--mi:var(--ink,var(--text));--ms:var(--sub,var(--dim));--ma:var(--active,var(--hover));position:fixed;inset:98px 0 0;z-index:19;display:grid;grid-template-columns:300px minmax(0,1fr);color:var(--mi)}
   body.mac-app:is(.maker,.actor) #document-workspace > #main{visibility:hidden} /* the Mac app keeps the script drawn, see document-views.css */

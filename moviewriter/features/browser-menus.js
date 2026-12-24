@@ -27,7 +27,7 @@
   },'','File');
   // already in another menu under its own name
   const VIEW_ELSEWHERE = new Set(['Insights dashboard','Board','Board: Index cards','Workspace settings','Scene numbers','Keyboard shortcuts']);
-  const TOOL_GROUPS = new Set(['production','writers’ room',"writers' room",'tools','collaboration','scenes','navigation']);
+  const TOOL_GROUPS = new Set(['production','writers’ room',"writers' room",'tools','scenes','navigation']);
   const TOOLS_ELSEWHERE = new Set(['Find','Find & replace','Print Revised Pages…']);
   const menus = {
     File: () => [act('New Script','new'),act('Open…  ⌘O','import'),act('Scripts…','library'),command('Import Folder…'),...(mw.together?[['Write Together…',()=>mw.together.open()]]:[]),

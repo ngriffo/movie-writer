@@ -56,7 +56,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     var floatingItems: [String:NSMenuItem] = [:]
     var viewToggles:[String:NSMenuItem]=[:]
     var appearanceItems:[String:NSMenuItem]=[:]
-    let collaboration=Collaboration()
     let proofComparison=ProofComparison()
     @objc func compareOriginal(_ sender:Any?){proofComparison.begin(web:web,parent:window)}
     lazy var workspacePanels=WorkspacePanels(self)
@@ -192,7 +191,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         switch type {
         case "openedScript":
             if let id=body["id"] as? String {UserDefaults.standard.set(id,forKey:"lastScriptID");UserDefaults.standard.set(true,forKey:"didLaunchEditor")}
-        case "coWrite": collaboration.handle(body,owner:self)
+        case "copy":
+            if let t = body["text"] as? String { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(t, forType: .string) }
+        case "attention": NSApp.requestUserAttention(.informationalRequest) // does nothing when the app is in front
         case "appearanceState":
             if let mode=body["mode"] as? String {
                 for (key,entry) in appearanceItems { entry.state=key==mode ? .on : .off }
@@ -503,6 +504,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             item("Open…", "MW.ACTIONS.import()", "o"),
             item("Scripts…", "MW.ACTIONS.library()", "o", [.command, .shift]),
             { let i = NSMenuItem(title: "Import Folder…", action: #selector(importFolder(_:)), keyEquivalent: "o"); i.keyEquivalentModifierMask = [.command, .option, .shift]; i.target = self; return i }(),
+            .separator(),
+            item("Write Together…", "MW.together.open()"),
             .separator(),
             item("Save", "MW.ACTIONS.save()", "s"),
             item("Save As…", "MW.ACTIONS.save(true)", "s", [.command, .option]),

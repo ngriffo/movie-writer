@@ -7,10 +7,12 @@ const MW = window.MW, $ = s => document.querySelector(s), body = document.body;
 const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('write-together.css', import.meta.url).href; document.head.append(css);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text) e.textContent = text; return e; };
 const cleanName = n => String(n ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, 40);
+const toMac = m => webkit.messageHandlers.mw.postMessage(m);
 const VERSION = 2; // both sides must speak the same one
 const NAME = 'moviewriter.writerName', FLAG = 'moviewriter.together';
 const myName = () => cleanName(localStorage.getItem(NAME));
-const linkOf = r => location.origin + (r.key.length === 12 ? '/write#' + r.key.match(/.{4}/g).join('-') : '/#write=' + r.key + '.' + r.host.slice(0, 16));
+const SITE = MW.NATIVE ? 'https://movie-writer.vercel.app' : location.origin; // an invite from the Mac app opens the website
+const linkOf = r => SITE + (r.key.length === 12 ? '/write#' + r.key.match(/.{4}/g).join('-') : '/#write=' + r.key + '.' + r.host.slice(0, 16));
 const INVITE = /^#(write=|[a-z2-9]{4}-)/i;
 // #k7mq-2xrb-9tfl, or the long links made before 12-22
 // the script's name, for the invitation. It goes in the writer's own message and straight to the partner, never to the site.
@@ -20,6 +22,8 @@ function readLink(hash){
   const long = /^#write=([\w-]{44})\.([\w-]{16})$/.exec(hash); if(long) return {key: long[1], host: long[2]};
   const code = /^#([a-hjkmnp-z2-9]{4})-([a-hjkmnp-z2-9]{4})-([a-hjkmnp-z2-9]{4})[^a-z0-9]*$/.exec(hash.toLowerCase()); return code && {key: code[1] + code[2] + code[3], host: ''};
 }
+// the whole message, just the link, or the code read out loud
+const inviteIn = t => (/#write=[\w-]{44}\.[\w-]{16}/.exec(t) || /#[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}/i.exec(t) || ['#' + t.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^(.{4})(.{4})(.{4})$/, '$1-$2-$3')])[0];
 function newCode(){ // no i, l, o, 0 or 1, so it can be read out loud
   const set = 'abcdefghjkmnpqrstuvwxyz23456789'; let out = '';
   while(out.length < 12) for(const n of crypto.getRandomValues(new Uint8Array(24))) if(n < 248 && out.length < 12) out += set[n % 31];
@@ -422,7 +426,7 @@ function code(){
 }
 async function copyLink(b){
   const text = inviteOf(S.record); let ok = true;
-  try { await navigator.clipboard.writeText(text); } catch { const c = box?.querySelector('.tw-code'); if(c){ c.nextSibling.remove(); c.replaceWith(linkField()); b = box.querySelector('.tw-field button'); } const i = box?.querySelector('input[readonly]'); i?.select(); ok = !!i && document.execCommand('copy'); }
+  if(MW.NATIVE) toMac({type: 'copy', text}); else try { await navigator.clipboard.writeText(text); } catch { const c = box?.querySelector('.tw-code'); if(c){ c.nextSibling.remove(); c.replaceWith(linkField()); b = box.querySelector('.tw-field button'); } const i = box?.querySelector('input[readonly]'); i?.select(); ok = !!i && document.execCommand('copy'); }
   if(b) b.textContent = ok ? 'Link copied' : 'Copy it by hand'; return ok;
 }
 const VIEWS = { // where the heads stand, then what is under them
@@ -431,13 +435,17 @@ const VIEWS = { // where the heads stand, then what is under them
     const go = async (i, b) => {
       const name = cleanName(i.value); if(!name){ i.focus(); return; } localStorage.setItem(NAME, name); b.disabled = true; b.textContent = 'Making the link';
       // Safari only lets a page copy during the click itself, so hand it the link as a promise
-      const made = host(notes), text = made.then(r => new Blob([inviteOf(r)], {type: 'text/plain'}));
-      let copied = false; try { await navigator.clipboard.write([new ClipboardItem({'text/plain': text})]); copied = true; } catch {}
+      const made = host(notes), text = made.then(r => new Blob([inviteOf(r)], {type: 'text/plain'})); text.catch(() => {});
+      let copied = MW.NATIVE; if(!copied) try { await navigator.clipboard.write([new ClipboardItem({'text/plain': text})]); copied = true; } catch {}
       try { await made; } catch(e){ console.warn('Write Together', e); shut(); MW.toast('Write Together could not start. Your script is safe on this computer.', 5000); return; }
-      if(!copied) try { await navigator.clipboard.writeText(inviteOf(S.record)); copied = true; } catch {}
+      if(MW.NATIVE) toMac({type: 'copy', text: inviteOf(S.record)}); else if(!copied) try { await navigator.clipboard.writeText(inviteOf(S.record)); copied = true; } catch {}
       card('link'); if(copied) box.querySelector('.tw-b.main').textContent = 'Link copied';
     };
-    return ['one', big('Write together'), field(myName(), 'Your name', ['Copy invite link', go]), l, dim('encrypted.')];
+    return ['one', big('Write together'), field(myName(), 'Your name', ['Copy invite link', go]), l, quiet('I have an invite', () => card('paste')), dim('encrypted.')];
+  },
+  paste(){
+    const f = field('', 'Paste the invite', ['Join', i => { const t = i.value.trim(); if(t) join(inviteIn(t)); else i.focus(); }]), i = f.firstChild; i.removeAttribute('maxlength'); i.autocomplete = 'off';
+    return ['wait', big('Join a script'), f];
   },
   link: () => ['wait', big('Send the link, keep this open'), ...code(), quiet('Cancel invite', leave)],
   ask: () => ['ask', big(S.asking.name + ' wants to write with you'), sub(film() + (S.record.notes ? ', with your drafts and notes' : '')), row(btn('Not now', () => { const p = S?.asking; if(p){ S.asking = null; S.turned.set(p.user, (S.turned.get(p.user) || 0) + 1); S.link.send(p.id, 'no'); } shut(); }), btn('Let in', letIn, true))],
@@ -446,7 +454,7 @@ const VIEWS = { // where the heads stand, then what is under them
   away: () => ['wait', big('Your partner isn’t here yet'), dim('Ask them to open the script in Movie Writer. You’ll connect by yourself when they do.'), row(btn('Try again', again, true))],
   no: () => ['wait', big('Not right now'), dim('Your partner didn’t let you in. You can ask again.'), row(btn('Ask again', () => ask(myName()), true))],
   full: () => ['here', big('Two people are already writing this script'), row(btn('Close', cancel, true))],
-  old: () => ['wait', big('One of you has an older Movie Writer'), dim('Reload the page on both computers, then open the link again.'), row(btn('Reload', () => location.reload(), true))],
+  old: () => ['wait', big('One of you has an older Movie Writer'), ...MW.NATIVE ? [dim('Choose Check for Updates in the app. On the website, reload the page. Then open the link again.'), row(btn('Close', shut, true))] : [dim('Reload the page on both computers, then open the link again.'), row(btn('Reload', () => location.reload(), true))]],
   bad: () => ['wait', big('This link is incomplete'), dim('Ask your partner to copy it again.'), row(btn('Close', shut, true))],
   failed: () => ['wait', big('Couldn’t connect'), dim(S.failed === 'relay-failed' ? 'Movie Writer can’t get online. Check your connection. Your script is safe on this computer.' : 'One of your networks blocks direct connections. Try home Wi-Fi or a phone hotspot. Your script is safe on this computer.'), row(btn('Try again', again, true))],
   here: () => live() ? ['here', big('You’re writing with ' + who()), sub(film()), row(btn('Leave', leave), btn('Keep writing', shut, true))]
@@ -459,6 +467,7 @@ function card(name){
   // the invitation is redrawn when the host's name arrives: only its title changes, so a name being typed stays
   if(name === 'join' && open === 'join' && box){ const [, a, b] = VIEWS.join(); box.querySelector('.big').replaceWith(a); box.querySelector('.sub').replaceWith(b); return; }
   const [state, ...parts] = VIEWS[name]();
+  if(name === 'ask' && MW.NATIVE) toMac({type: 'attention'}); // the Dock icon bounces once if you are in another app
   if(name === 'ask' && document.hidden && !titleWas){ titleWas = document.title; document.title = S.asking.name + ' wants to write'; }
   const inner = el('div', 'tw-in'), x = el('button', 'tw-x'), tall = had?.offsetHeight; if(!had) faces = makeHeads(190, 1.3, dark, '#161616');
   x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = out; inner.append(faces.el, ...parts); if(name !== 'ask') inner.append(x);
