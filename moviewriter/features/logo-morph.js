@@ -7,7 +7,7 @@
   const MW = window.MW;
   if (!MW) return;
   MW.logoMorph = (logo, word, load) => {
-    const W = 496, H = 176, OX = 123, OY = 8, SIDE = 27.75, TIME = 640, SETTLE = 420, ROUND = [0, 2.5, 6, 11]; // four units to a pixel; the 2 stands left of Writer
+    const W = 496, H = 176, OX = 123, OY = 8, SIDE = 27.75, TIME = 600, SETTLE = 320, ROUND = [0, 2.5, 6, 11]; // four units to a pixel; the 2 stands left of Writer
     const calm = matchMedia('(prefers-reduced-motion:reduce)'), soft = u => { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * (3 - 2 * u); };
     const art = document.createElement('canvas'), ink = art.getContext('2d', {willReadFrequently:true}), seen = new Float32Array(W * H);
     art.width = W; art.height = H; art.setAttribute('aria-hidden', 'true'); logo.append(art);
@@ -45,9 +45,9 @@
 
     function moment(){
       const {from:A, to:B, ms, x0, x1, rgb:[r, g, b]} = run, s = ms / 1000, p = ms / TIME, t = soft((p - .2) / .6), goo = soft(p / .45) * (1 - soft((p - .5) / .5)), free = s - TIME * .00074;
-      const press = soft(s / .08) * (1 - soft((s - .08) / .12)), give = free > 0 ? Math.exp(-7.5 * free) * Math.sin(21 * free) : 0, wave = 1.1 * (goo + (free > 0 ? 1.1 * Math.min(1, free * 9) * Math.exp(-6 * free) : 0));
-      const sx = 1 + .04 * press + .041 * give, sy = 1 - .08 * press - .075 * give, cx = (A.left + A.right) / 2 * (1 - t) + (B.left + B.right) / 2 * t, foot = Math.max(A.foot, B.foot), fat = 4.3 * goo + 1.2 * t * (1 - t);
-      const m = goo * .62 * 3, k = Math.min(2, Math.floor(m)), f = m - k, a0 = A.melt[k], a1 = A.melt[k + 1], b0 = B.melt[k], b1 = B.melt[k + 1], wa0 = (1 - t) * (1 - f), wa1 = (1 - t) * f, wb0 = t * (1 - f), wb1 = t * f;
+      const press = soft(s / .08) * (1 - soft((s - .08) / .12)), give = free > 0 ? Math.exp(-7.5 * free) * Math.sin(21 * free) : 0, wave = .5 * (goo + (free > 0 ? 1.1 * Math.min(1, free * 9) * Math.exp(-6 * free) : 0));
+      const sx = 1 + .0225 * press + .022 * give, sy = 1 - .045 * press - .04 * give, cx = (A.left + A.right) / 2 * (1 - t) + (B.left + B.right) / 2 * t, foot = Math.max(A.foot, B.foot), fat = 3.2 * goo + 1.2 * t * (1 - t);
+      const m = goo * .45 * 3, k = Math.min(2, Math.floor(m)), f = m - k, a0 = A.melt[k], a1 = A.melt[k + 1], b0 = B.melt[k], b1 = B.melt[k + 1], wa0 = (1 - t) * (1 - f), wa1 = (1 - t) * f, wb0 = t * (1 - f), wb1 = t * f;
       const im = ink.createImageData(W, H), px = im.data, lift = new Float64Array(W), at = h => a0[h] * wa0 + a1[h] * wa1 + b0[h] * wb0 + b1[h] * wb1; for (let i = 0; i < W; i++) lift[i] = wave * Math.sin(i * .035 - s * 24);
       for (let y = 0; y < H; y++){ const yy = foot + (y - foot) / sy, slide = cx + wave * .5 * Math.sin(y * .05 + s * 20);
         for (let i = 0; i < W; i++){ // where this point sits in the resting drawings
