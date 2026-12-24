@@ -1,15 +1,12 @@
 (()=>{
-const $=s=>document.querySelector(s),icon=paths=>'<svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>';
-const btn=(name,svg)=>{const b=document.createElement('button');b.title=name;b.setAttribute('aria-label',name);b.className='ic';b.innerHTML=icon(svg);return b};
-const side=btn('Hide navigator','<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9.5 5v14"/>');side.id='collapse-nav';document.body.append(side);
+const $=s=>document.querySelector(s);
+const side=$('#collapse-nav');
 side.onclick=()=>{let a=MW.workspace.state(),hide=!a.hidden.rail;MW.workspace.set({hidden:{...a.hidden,rail:hide}});side.classList.toggle('closed',hide);side.title=hide?'Show navigator':'Hide navigator';side.setAttribute('aria-label',side.title)};
-const doc=btn('Document menu','<path d="m6 9 6 6 6-6"/>');doc.id='doc-menu';$('#docName').after(doc)
+const doc=$('#doc-menu');
 const menu=document.createElement('div');menu.id='doc-actions';menu.popover='auto';document.body.append(menu);doc.popoverTargetElement=menu;
 for(let [key,label] of Object.entries({library:'Scripts…',import:'Open…',glass:'Switch glass style',save:'Save',print:'Print / PDF',help:'Help'})){let b=document.createElement('button');b.textContent=label;b.onclick=()=>{menu.hidePopover();$(key==='help'?'.browser-help':'.tools [data-act='+key+']').click()};menu.append(b)}
-const field=$('#docName'),film=document.createElement('button');
-film.id='film-name';
+const field=$('#docName'),film=$('#film-name');
 film.popoverTargetElement=menu;
-field.before(film);
 // Measure only when the title, font or toolbar geometry changes.
 let fitFrame;
 function scheduleTitleFit(){
@@ -77,21 +74,22 @@ menu.onbeforetoggle=()=>{menu.style.left=film.getBoundingClientRect().left+'px'}
 for(const [value,label] of [['false','Continuous'],['true','Pages']]){
  const b=document.createElement('button');b.textContent=label;b.onclick=()=>{menu.hidePopover();$('.writing-view [data-pages="'+value+'"]').click()};menu.append(b)
 }
-const corner=document.createElement('div');corner.id='position';document.body.append(corner);
+const corner=$('#position');
 const wide=matchMedia('(min-width:601px)'), top=$('.top'), readout=$('.readout'), zoom=$('#deskZoom');
-const search=$('#all-tools'),settings=$('#workspace-button');
-const original=[search.innerHTML,settings.innerHTML];
-const chips=[...document.querySelectorAll('.chip .l')],short=chips.map(el=>el.textContent);
+const search=$('#all-tools');
+const chips=[...document.querySelectorAll('.chip .l')],full=chips.map(el=>el.textContent),short=['Scene','Action','Char','Paren','Dialog','Trans','Shot'];
+let shape;
 function layout(){
  const on=wide.matches; // any window wider than a phone; no setting may turn this off
- if(on===document.body.classList.contains('writer-layout'))return;
+ if(on===shape)return;
+ shape=on;
  document.body.classList.toggle('writing-footer',on);
  document.body.classList.toggle('writer-layout',on);
  if(on)corner.append(readout,zoom);
  else $('#ftType').before(readout,zoom);
- const labels=on?['Scene','Action','Character','Parenthetical','Dialogue','Transition','Shot']:short;
+ const labels=on?full:short;
  chips.forEach((el,i)=>el.textContent=labels[i]);
- if(on)icons();else{search.innerHTML=original[0];settings.innerHTML=original[1];menu.hidePopover()}
+ if(!on&&menu.matches(':popover-open'))menu.hidePopover();
  scheduleTitleFit();format();
 }
 wide.addEventListener('change',layout);
@@ -108,10 +106,5 @@ new MutationObserver(format).observe($('#scenesPanel'),{childList:true});format(
 const stat=document.createElement('span');stat.id='summary-line';$('.stats').append(stat);
 function counts(){stat.textContent=$('#stPages').textContent+' pp   ·   '+$('#stRun').textContent+'   ·   '+$('#stScenes').textContent+' sc   ·   '+(Number($('#stWords').textContent.replace(/,/g,''))/1000).toFixed(1)+'k words'}
 for(let b of document.querySelectorAll('.stats b'))new MutationObserver(counts).observe(b,{childList:true});counts();
-function icons(){
-const icon=path=>'<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';
-document.querySelector('#all-tools').innerHTML=icon('<circle cx="10.4" cy="10.4" r="6.8"/><path d="m15.6 15.6 5 5"/>')+'<kbd>⌘K</kbd>';
-document.querySelector('#workspace-button').innerHTML=icon('<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/>');
-}
 layout();
 })();

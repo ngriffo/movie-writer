@@ -1,17 +1,20 @@
 // First load: a plain desk, then the finished app, once. Also the trims stay trimmed.
 const W=ms=>new Promise(r=>setTimeout(r,ms)),R=[],ok=(n,v,x)=>R.push((v?'ok   ':'FAIL ')+n+(v?'':' -> '+JSON.stringify(x)));
 const f=document.createElement('iframe');f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99999';
+const FRAME=['.browser-menubar','.top','.brand','#script-tab','#insights-tab','[data-act=library]','#all-tools','#workspace-button','.rail','.rail [data-tab=notes]','#dock','#dock [data-t=shot]','#collapse-nav','#ph-nav'],PAGE=['#deskExtent','#film-name','#position','.scene-item','.rail .stats'];
 const S=[];let t0=performance.now();f.src='/';document.body.append(f);
 while(performance.now()-t0<6000){const d=f.contentDocument,h=d?.documentElement;
- if(d?.body&&d.URL!=='about:blank'){const v=e=>e?[...['left','top','width','height']].map(k=>Math.round(e.getBoundingClientRect()[k])).join():'';
-  S.push({hidden:h.classList.contains('loading'),old:!d.body.classList.contains('writer-layout')&&!d.body.classList.contains('phone'),op:getComputedStyle(d.body).opacity,dlg:[...d.querySelectorAll('dialog[open]')].map(e=>getComputedStyle(e).opacity).join(),bg:h.style.background,at:['.top','.rail','#deskExtent','#dock','#film-name'].map(s=>v(d.querySelector(s))).join(' | ')})}
- await W(15)}
-const hid=S.filter(s=>s.hidden),vis=S.filter(s=>!s.hidden);
-ok('starts as a plain desk',hid.length>0&&hid.every(s=>s.op==='0'&&!/[1-9]/.test(s.dlg)&&s.bg),hid.find(s=>s.op!=='0'||/[1-9]/.test(s.dlg)));
-ok('shows itself',vis.length>0,S.length);
-ok('the old look is never seen',vis.every(s=>!s.old),vis.filter(s=>s.old).length);
+ if(d?.querySelector('.browser-menubar')){const at=L=>L.map(s=>{const e=d.querySelector(s);return s+' '+(e?['left','top','width','height'].map(k=>Math.round(e.getBoundingClientRect()[k])).join():'')}),op=s=>[...d.querySelectorAll(s)].map(e=>getComputedStyle(e).opacity).join();
+  S.push({hidden:h.classList.contains('loading'),page:op('#main,#film-name,.rail .stats,dialog[open]'),frame:at(FRAME),bg:getComputedStyle(d.querySelector('.atmos')).backgroundColor+getComputedStyle(d.body).backgroundColor,at:at(PAGE).join(' | ')})}
+ await W(12)}
+const hid=S.filter(s=>s.hidden),vis=S.filter(s=>!s.hidden),end=S[S.length-1];
+ok('the frame is there while the script is read',hid.length>0,S.length);
+ok('page and title wait until they are ready',hid.every(s=>!/[1-9]/.test(s.page)),hid.find(s=>/[1-9]/.test(s.page))?.page);
+ok('shows itself',vis.length>0&&/1/.test(end.page),S.length);
+const moved=new Set();for(const s of S)s.frame.forEach((x,i)=>{if(x!==end.frame[i]&&!(FRAME[i]==='#ph-nav'&&s.hidden))moved.add(x+' then '+end.frame[i])});
+ok('bar, sidebar and bottom line never move',!moved.size,[...moved].slice(0,12));
+ok('one desk color',new Set(S.map(s=>s.bg)).size===1,[...new Set(S.map(s=>s.bg))]);
 const seen=[...new Set(vis.map(s=>s.at))];ok('nothing moves once it shows',seen.length===1,seen);
-ok('desk color handed back',vis.every(s=>!s.bg),vis[0]?.bg);
 f.remove();
 MW.showSample();await W(900);const $=s=>document.querySelector(s);
 MW.board.open();await W(500);ok('board has its counts, not the title again',!!$('.board-bar .board-stats b')&&!$('.board-name'));

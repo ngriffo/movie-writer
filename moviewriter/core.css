@@ -309,7 +309,7 @@ body.paper #palModal.drop{background:none}
     @top-right{content:counter(page) ".";font:12pt 'Courier Prime','Courier New',monospace;vertical-align:middle}}
   @page:first{@top-right{content:none}}
   html,body{height:auto;overflow:visible;background:#fff}
-  .hud,.atmos,#sugg,.modal-bg,#toast,#pageLayer{display:none!important}
+  .hud,.browser-menubar,#position,#collapse-nav,.atmos,#sugg,.modal-bg,#toast,#pageLayer{display:none!important}
   main{position:static;overflow:visible;padding:0}
   .desk{padding:0;display:block;transform:none!important}
   .sheet{box-shadow:none;width:auto;background:#fff;color:#000;border-radius:0}

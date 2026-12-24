@@ -1753,13 +1753,10 @@ document.addEventListener('keydown', e => {
   else if(!e.shiftKey && !e.altKey && (k === 'b' || k === 'i' || k === 'u') && document.activeElement === ed){ e.preventDefault(); toggleFormat(k); }
 });
 
-const SHORT = {scene:'Scene',action:'Action',character:'Char',parenthetical:'Paren',dialogue:'Dialog',transition:'Trans',shot:'Shot'};
-TYPES.forEach((t, i) => {
-  const c = document.createElement('button'); c.className = 'chip'; c.dataset.t = t; c.title = LABEL[t] + '  ⌘' + (i+1);
-  c.innerHTML = '<span class="l"></span><kbd></kbd>'; c.querySelector('.l').textContent = SHORT[t]; c.querySelector('kbd').textContent = '⌘' + (i+1);
+document.querySelectorAll('#chips .chip').forEach(c => {
+  const t = c.dataset.t;
   c.addEventListener('mousedown', e => e.preventDefault()); // keep the caret in the editor
   c.onclick = () => { const b = curBlock() || lastActive; if(!b) return; if(document.activeElement !== ed){ ed.focus(); setCaret(b, textOf(b).length); } commit(); setType(b, t); commit(); scheduleSave(); };
-  $('#chips').appendChild(c);
 });
 
 /* ---------- command bar ---------- */
@@ -2028,15 +2025,6 @@ function boot(){
 function runCommand(label){ const c = COMMANDS.find(x => x.label === label) || COMMANDS.find(x => x.label.toLowerCase() === label.toLowerCase()); if(c){ c.run(); return true; } toast('Not available: ' + label); return false; }
 function commandList(){ return COMMANDS.map(c => ({label: c.label, group: c.group, kbd: c.kbd || ''})); }
 function addMenuItem(menu, label, fn, kbd=''){ return addCommand(label, fn, kbd, GROUPS[menu] || menu || 'Commands'); }
-function addSidebarTab(id, label){
-  const tb = document.createElement('button'); tb.dataset.tab = id; tb.textContent = label;
-  document.querySelector('.tabs').insertBefore(tb, document.querySelector('.seg-glider'));
-  const p = document.createElement('div'); p.className = 'panel'; p.id = id + 'Panel'; p.hidden = true;
-  document.querySelector('.stats').before(p);
-  tb.onclick = () => selectTab(tb);
-  requestAnimationFrame(placeGlider);
-  return p;
-}
 window.MW = {
   screenSeconds, runtimeLabel,
   get ed(){ return ed; }, get state(){ return state; }, TYPES, LABEL, UPPER, SCENE_RE, PX_PER_IN, PAGE_H,
@@ -2044,7 +2032,7 @@ window.MW = {
   commit, doUndo, doRedo, resetUndo(){ undo = []; redo = []; commit(); }, refresh, refreshNow, refreshIfPending, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
   parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, shutToast, jumpTo, keepInView,
   characters, locations, cleanChar, sceneRange, openModal, closeModals, closeMenus, ACTIONS, on, emit,
-  addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, sceneTime, hueOf, colorOf, shuffleCastColors, FILM_STOCKS, STOCKS_ON, stockId, setFilmStock, applyStock, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, saveWithSnapshot, boot,
+  addMenuItem, addCommand, runCommand, commandList, NATIVE, setOpt, todOf, sceneTime, hueOf, colorOf, shuffleCastColors, FILM_STOCKS, STOCKS_ON, stockId, setFilmStock, applyStock, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, saveWithSnapshot, boot,
   get pageMetrics(){ return refreshNow.metrics; }, get pageOf(){ return refreshNow.pageOf; }, get pages(){ return refreshNow.pages; },
 };
 

@@ -18,12 +18,10 @@
 <meta name="twitter:title" content="Movie Writer">
 <meta name="twitter:description" content="Screenplay software. Write the movie.">
 <meta name="twitter:image" content="https://movie-writer.vercel.app/og-logo-paper.png">
-<style>html.loading body,html.loading dialog,html.loading dialog::backdrop{opacity:0!important}html.loading :is(*,::before,::after){transition:none!important;animation:none!important}</style>
-<script>/* A plain desk until every script and style is in, so the page is only ever seen finished. The desk color is the one this person last had. */
-{const h=document.documentElement;h.classList.add('loading');let c;try{c=localStorage.getItem('moviewriter.desk')}catch{}h.style.background=c||'#eeede9';
-let seen=false;window.mwShow=()=>{if(seen)return;seen=true;h.classList.remove('loading');h.style.background=''};
-setTimeout(mwShow,10000)}
-addEventListener('pagehide',()=>{try{localStorage.setItem('moviewriter.desk',getComputedStyle(document.body).backgroundColor)}catch{}});</script>
+<style>html.loading :is(*,::before,::after){transition:none!important;animation:none!important}
+html.loading :is(#film-name,#doc-menu,#scenesPanel,.rail .stats,#main,#position),html.loading.own-tools .top .tools,html.loading dialog,html.loading dialog::backdrop{opacity:0!important}</style>
+<script>/* The bar, sidebar and desk are here from the first moment. The title, scenes and pages come in once, when the script is read. */
+{const h=document.documentElement;h.classList.add('loading');window.mwShow=()=>h.classList.remove('loading');setTimeout(mwShow,10000)}</script>
 <link rel="stylesheet" href="core.css">
 <link rel="stylesheet" href="features/pagination.css">
 <link rel="stylesheet" href="features/board.css">
@@ -43,20 +41,36 @@ addEventListener('pagehide',()=>{try{localStorage.setItem('moviewriter.desk',get
 <link rel="stylesheet" href="features/toolbar-customize.css">
 <link rel="stylesheet" href="features/vision.css">
 <link rel="stylesheet" href="features/type.css">
+<link rel="stylesheet" href="features/writing-chrome.css">
+<link rel="stylesheet" href="features/phone.css">
+<link rel="stylesheet" href="features/movie-maker.css">
+<link rel="stylesheet" href="features/shot-list.css">
+<link rel="stylesheet" href="features/call-sheets.css">
+<link rel="stylesheet" href="features/movie-actor.css">
+<link rel="stylesheet" href="features/desk.css">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/app-icons/apple-touch-icon.png">
 <script>/* Vercel Web Analytics: visitor counts only, no cookies; live site only */if(location.hostname==="movie-writer.vercel.app"){window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};const s=document.createElement("script");s.defer=true;s.src="/_vercel/insights/script.js";document.head.append(s);}</script>
 </head>
 <body>
+<script>/* The saved shape of the window, before anything is drawn. workspace.js and core.js keep it from here. */
+{const b=document.body,get=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch{return{}}},ws=get('moviewriter.workspace.v1'),opts=localStorage.getItem('moviewriter.opts')?get('moviewriter.opts'):{paper:true},mac=!!window.__MW_NATIVE;
+b.classList.add(...matchMedia('(min-width:601px)').matches||mac?['writing-footer','writer-layout']:['phone'],...mac?['mac-app']:ws.seamlessFocus===false?[]:['seamless-focus']);
+b.classList.toggle('paper',!!opts.paper);b.classList.toggle('frosted',!!opts.frosted);b.classList.toggle('focus',!!opts.focus);
+const side=['left','right','float'].includes(ws.side)?ws.side:'left',w=Math.max(190,Math.min(ws.width||272,520,Math.max(190,innerWidth-390))),open=!ws.hidden?.rail&&!opts.focus;
+b.dataset.navigator=side;b.dataset.deskColor=ws.deskColor||'auto';b.dataset.paperColor=ws.paperColor||'auto';
+if(ws.deskColor?.[0]==='#'){b.setAttribute('data-custom-desk','');b.style.setProperty('--workspace-desk',ws.deskColor)}
+const l=open&&side==='left'?w+36:24,r=open&&side==='right'?w+36:24;for(const [k,v] of Object.entries({'--rail-w':w+'px','--workspace-left':l+'px','--workspace-right':r+'px','--workspace-center':'calc(50% + '+(l-r)/2+'px)'}))b.style.setProperty(k,v);
+window.mwShape={rail:!open||side==='float'};document.documentElement.classList.toggle('own-tools',!!ws.toolbarCustom)}</script>
 <div class="atmos" aria-hidden="true"></div>
 
 <!-- ============ TOP HUD ============ -->
 <header class="hud top glass">
   <div class="brand">
-    <span class="toolbar-wordmark" role="img" aria-label="Movie Writer"></span>
+    <button type="button" id="side-switch" title="Switch to Movie Maker" aria-label="Switch to Movie Maker"><span class="toolbar-wordmark" role="img" aria-label="Movie Writer"></span></button>
   </div>
   <span class="sep"></span>
-  <input class="doc-name" id="docName" spellcheck="false" title="Script name" aria-label="Script name">
+  <button id="film-name"></button><input class="doc-name" id="docName" spellcheck="false" title="Script name" aria-label="Script name"><button title="Document menu" aria-label="Document menu" class="ic" id="doc-menu"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
   <span class="status" id="saved"><i></i><em>Saved</em></span>
   <div class="spacer"></div>
   <div class="document-tabs" role="tablist" aria-label="Document view">
@@ -81,8 +95,8 @@ addEventListener('pagehide',()=>{try{localStorage.setItem('moviewriter.desk',get
       </select>
       <span id="appearanceHint" role="tooltip">Appearance</span>
     </span>
-    <button class="ico" id="workspace-button" title="Workspace" aria-label="Workspace" aria-expanded="false" aria-controls="workspace-settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5" transform="rotate(-8 17.5 17.5)"/></svg></button>
-    <button class="cmdk" id="all-tools" data-act="palette" title="Command bar"><span>Command</span><kbd>⌘K</kbd></button>
+    <button class="ico" id="workspace-button" title="Workspace" aria-label="Workspace" aria-expanded="false" aria-controls="workspace-settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/></svg></button>
+    <button class="cmdk browser-tools" id="all-tools" data-act="palette" title="Browse tools or search for a scene"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.4" cy="10.4" r="6.8"/><path d="m15.6 15.6 5 5"/></svg><kbd>⌘K</kbd></button>
     <button type="button" id="browser-help" class="browser-help" aria-haspopup="dialog" hidden>Help</button>
   </nav>
 </header>
@@ -92,10 +106,13 @@ addEventListener('pagehide',()=>{try{localStorage.setItem('moviewriter.desk',get
   <div class="seg tabs">
     <button class="on" data-tab="scenes">Scenes</button>
     <button data-tab="chars">Cast</button>
+    <button data-tab="breakdown">Breakdown</button><button data-tab="notes">Notes</button>
     <i class="seg-glider"></i>
   </div>
   <div class="panel" id="scenesPanel"></div>
   <div class="panel" id="charsPanel" hidden></div>
+  <div class="panel" id="breakdownPanel" hidden></div>
+  <div class="panel room-np" id="notesPanel" hidden></div>
   <div class="stats">
     <div><label>Pages</label><b id="stPages">0</b></div>
     <div><label title="Estimated from dialogue, action, and pauses. Compare with page count in Insights.">Est. runtime</label><b id="stRun">0m</b></div>
@@ -103,6 +120,7 @@ addEventListener('pagehide',()=>{try{localStorage.setItem('moviewriter.desk',get
     <div><label>Words</label><b id="stWords">0</b></div>
   </div>
 </aside>
+<script>if(mwShape.rail)document.querySelector('.rail').classList.add('workspace-hidden');</script>
 
 <!-- ============ CANVAS ============ -->
 <div id="document-workspace">
@@ -120,8 +138,11 @@ addEventListener('pagehide',()=>{try{localStorage.setItem('moviewriter.desk',get
 
 <!-- ============ ELEMENT DOCK ============ -->
 <footer class="hud dock glass" id="dock">
-  <div class="chips" id="chips"></div>
+  <div class="chips" id="chips"><button class="chip" data-t="scene" title="Scene Heading  ⌘1"><span class="l">Scene</span><kbd>⌘1</kbd></button><button class="chip" data-t="action" title="Action  ⌘2"><span class="l">Action</span><kbd>⌘2</kbd></button><button class="chip" data-t="character" title="Character  ⌘3"><span class="l">Character</span><kbd>⌘3</kbd></button><button class="chip" data-t="parenthetical" title="Parenthetical  ⌘4"><span class="l">Parenthetical</span><kbd>⌘4</kbd></button><button class="chip" data-t="dialogue" title="Dialogue  ⌘5"><span class="l">Dialogue</span><kbd>⌘5</kbd></button><button class="chip" data-t="transition" title="Transition  ⌘6"><span class="l">Transition</span><kbd>⌘6</kbd></button><button class="chip" data-t="shot" title="Shot  ⌘7"><span class="l">Shot</span><kbd>⌘7</kbd></button></div>
   <span class="sep"></span>
+  <span id="ftType" hidden></span>
+</footer>
+<div id="position">
   <div class="readout">
     <span><label>PG</label><b id="ftPage">1</b><s>/</s><b id="ftPages">1</b></span>
     <span><label>SC</label><b id="ftScene">–</b></span>
@@ -129,8 +150,9 @@ addEventListener('pagehide',()=>{try{localStorage.setItem('moviewriter.desk',get
   <select id="deskZoom" title="Writing page zoom" aria-label="Writing page zoom">
     <option value="fit">Fit</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option><option value="125">125%</option><option value="150">150%</option><option value="175">175%</option><option value="200">200%</option>
   </select>
-  <span id="ftType" hidden></span>
-</footer>
+</div>
+<button title="Hide navigator" aria-label="Hide navigator" class="ic" id="collapse-nav"><svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9.5 5v14"/></svg></button>
+<nav class="browser-menubar" aria-label="Application menus"><button type="button" data-name="File" aria-haspopup="menu" aria-expanded="false">File</button><button type="button" data-name="Edit" aria-haspopup="menu" aria-expanded="false">Edit</button><button type="button" data-name="Format" data-writing aria-haspopup="menu" aria-expanded="false">Format</button><button type="button" data-name="Script" data-writing aria-haspopup="menu" aria-expanded="false">Script</button><button type="button" data-name="View" aria-haspopup="menu" aria-expanded="false">View</button><button type="button" data-name="Tools" data-writing aria-haspopup="menu" aria-expanded="false">Tools</button><button type="button" data-name="Help" aria-haspopup="menu" aria-expanded="false">Help</button></nav>
 
 <div id="sugg"></div>
 <div id="toast"></div>
@@ -187,10 +209,6 @@ addEventListener('pagehide',()=>{try{localStorage.setItem('moviewriter.desk',get
 <script>
 MW.boot();
 {
-  const toolsButton = document.getElementById('all-tools');
-  toolsButton.classList.add('browser-tools');
-  toolsButton.querySelector('span').textContent = 'Search';
-  toolsButton.title = 'Browse tools or search for a scene';
   document.getElementById('browser-help').hidden = false;
   document.getElementById('palIn').placeholder = 'Search tools and scenes';
 }
@@ -203,19 +221,12 @@ MW.boot();
 <script src="features/vision.js"></script>
 <script src="features/folder-save.js"></script>
 
-<link rel="stylesheet" href="features/writing-chrome.css">
-<link rel="stylesheet" href="features/phone.css">
 <script src="features/phone.js"></script>
 <script src="features/writing-chrome.js"></script>
-<link rel="stylesheet" href="features/movie-maker.css">
-<link rel="stylesheet" href="features/shot-list.css">
 <script src="features/shot-list.js"></script>
-<link rel="stylesheet" href="features/call-sheets.css">
 <script src="features/call-sheets.js"></script>
 <script src="features/logo-morph.js"></script>
 <script src="features/movie-maker.js"></script>
-<link rel="stylesheet" href="features/movie-actor.css">
-<link rel="stylesheet" href="features/desk.css">
 <script src="features/actor-study.js"></script>
 <script src="features/movie-actor.js"></script>
 <script>{const d=document;d.body.offsetWidth;Promise.race([d.fonts.ready,new Promise(r=>setTimeout(r,1500))]).then(()=>setTimeout(mwShow,60))}</script>

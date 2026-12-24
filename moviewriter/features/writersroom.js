@@ -386,7 +386,7 @@ function noteForCurrent(){
 
 /* Notes sidebar tab */
 let notesPanel = null, notesFilter = 'open';
-try { notesPanel = MW.addSidebarTab('notes', 'Notes'); notesPanel.classList.add('room-np'); } catch(err){ console.warn('[writersroom] sidebar tab', err); }
+notesPanel = document.getElementById('notesPanel');
 function renderNotesPanel(){
   if(!notesPanel || notesPanel.hidden) return;
   const groups = []; let cur = {scene:null, items:[]}; let open = 0, done = 0;

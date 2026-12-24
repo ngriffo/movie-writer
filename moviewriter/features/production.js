@@ -379,7 +379,7 @@
   }
 
   /* ================= sidebar: Breakdown ================= */
-  const panel = MW.addSidebarTab ? MW.addSidebarTab('breakdown', 'Breakdown') : null;
+  const panel = document.getElementById('breakdownPanel');
   const cycle = {};
   function renderPanel(){
     if(!panel || panel.hidden) return;

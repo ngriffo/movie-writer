@@ -116,10 +116,7 @@
   }
 
   /* ================= the logo switch ================= */
-  const word = $('.brand .toolbar-wordmark');
-  const logo = document.createElement('button');
-  logo.type = 'button'; logo.id = 'side-switch';
-  word.before(logo); logo.append(word);
+  const logo = $('#side-switch'), word = logo.firstElementChild;
   const narrow = () => small.matches || document.body.classList.contains('phone'); // Movie Maker needs the room
   const nameLogo = () => { const t = 'Switch to Movie ' + (MW.actor?.on ? 'Writer' : on || narrow() ? 'Actor' : 'Maker'); logo.title = t; logo.setAttribute('aria-label', t); };
   logo.onclick = () => { if (MW.actor?.on) MW.actor.leave(); else if (on || narrow()) MW.actor?.enter(); else enter(); };

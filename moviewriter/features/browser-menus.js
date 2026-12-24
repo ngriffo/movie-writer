@@ -1,17 +1,13 @@
 (() => {
   const mw = window.MW;
   if (!mw) return;
-  if (mw.NATIVE) { // the Mac has its own menus: this strip holds the window's three buttons
-    const strip = document.createElement('div'); strip.className = 'browser-menubar'; document.body.append(strip); return;
-  }
-  const bar = document.createElement('nav');
-  bar.className = 'browser-menubar';
-  bar.setAttribute('aria-label','Application menus');
+  if (mw.NATIVE) return; // the Mac has its own menus
+  const bar = document.querySelector('.browser-menubar');
   const menu = document.createElement('div');
   menu.className = 'browser-menu-popup';
   menu.setAttribute('role','menu');
   menu.hidden = true;
-  document.body.append(bar,menu);
+  document.body.append(menu);
   let active, selection, titleContext;
   const act = (label, key) => [label, () => mw.ACTIONS[key]()];
   const command = label => [label, () => mw.runCommand(label)];
@@ -110,17 +106,13 @@
     menu.style.left=Math.max(4,Math.min(button.getBoundingClientRect().left,innerWidth-menu.offsetWidth-4))+'px';
     menu.querySelector('button')?.focus({preventScroll:true});
   }
-  for(const name of Object.keys(menus)){
-    const button=document.createElement('button');
-    button.type='button';button.textContent=name;button.dataset.name=name;if(!maker[name])button.dataset.writing='';button.setAttribute('aria-haspopup','menu');
-    button.setAttribute('aria-expanded','false');
+  for(const button of bar.children){
     button.onpointerdown=()=>{
       titleContext=Boolean(document.activeElement.closest('.title-flow,#title-inspector'));
       const s=getSelection();selection=s?.rangeCount && mw.ed.contains(s.anchorNode) ? s.getRangeAt(0).cloneRange() : null;
     };
     button.onclick=()=>active===button ? close(true) : open(button);
     button.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();open(button);}};
-    bar.append(button);
   }
   document.addEventListener('pointerdown',e=>{if(!bar.contains(e.target)&&!menu.contains(e.target))close();});
   menu.onkeydown=e=>{
