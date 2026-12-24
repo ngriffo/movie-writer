@@ -1,0 +1,68 @@
+/* The Mac window: one surface, no boxes. A sidebar the full height of the window with the window buttons in its corner,
+   one thin bar over the page, one line of words under it. The website keeps its own toolbar. */
+@media screen{
+  html body.mac-app.writer-layout:not(#a):not(#b){--bar:48px;--foot:34px;--logo:100px;--after:196px}
+  html body.mac-app.writer-layout.fullscreen:not(#a):not(#b){--logo:20px;--after:116px}
+  html body.mac-app.writer-layout:not(#a):not(#b) .browser-menubar{display:none!important}
+
+  /* top bar */
+  html body.mac-app.writer-layout:not(#a):not(#b) .hud.top.glass{inset:0 0 auto!important;height:var(--bar)!important;padding:0 14px 0 max(calc(var(--after) + 40px),var(--workspace-left,24px))!important;border-radius:0!important;border:0!important;background:none!important;box-shadow:none!important;outline:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) .hud.top.glass:is(::before,::after){display:none!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) .top .brand{position:absolute!important;left:var(--logo);top:13px;transform:scale(.88);transform-origin:left center;margin:0!important;padding:0!important;border:0!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) .top #film-name{padding-left:0!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) .top #docName.renaming{margin:0!important;font-size:22px!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) .top .spacer{display:block!important;flex:1 1 0!important;min-width:0!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) .top .document-tabs:not([hidden]){position:static!important;transform:none!important;margin:0 18px 0 0!important;gap:2px!important;padding:0!important;flex:none!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) .top .document-tabs button{height:28px!important;min-width:0!important;padding:0 13px!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) .top .tools{gap:6px!important;margin-left:0!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) .top :is(#mk-pdf,#mk-display,#ac-voices,#co-writing){height:28px;border-color:transparent;padding:0 11px;margin-right:4px!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) .top .document-tabs button:focus-visible{outline-offset:-2px}
+  /* a toolbar he put together himself: his buttons, same bar */
+  html body.mac-app.writer-layout:not(#a):not(#b):not(.maker,.actor) .top.tb-custom .tools>:not(.tb-off,.sep,[hidden],.workspace-control-hidden){display:flex!important;align-items:center}
+  html body.mac-app.writer-layout:not(#a):not(#b):not(.maker,.actor) .top.tb-custom .tools>.sep:not(.tb-off){display:block!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) .top.tb-custom .tools{gap:4px!important;flex:0 1 auto!important;min-width:0!important;overflow-x:auto!important;scrollbar-width:none}
+  html body.mac-app.writer-layout:not(#a):not(#b) .top.tb-custom .tools>*{flex:none!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) .top.tb-custom .tools>:is(.document-tabs,.writing-view){margin:0 6px!important;background:none!important;border:0!important}
+
+  /* show or hide the sidebar */
+  html body.mac-app.writer-layout:not(#a):not(#b):not(.focus,.board-open,.ins-dash-on) #collapse-nav{display:grid!important;top:10px!important;bottom:auto!important;left:max(var(--after),calc(var(--workspace-left,24px) - 62px))!important;width:28px!important;height:28px!important;opacity:1!important;border-radius:8px;color:var(--sub)!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) #collapse-nav:hover{background:var(--active);color:var(--ink)!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) #collapse-nav::before{display:none}
+  html body.mac-app.writer-layout:not(#a):not(#b) #collapse-nav svg{width:18px!important;height:18px!important;background:none!important;transform:none!important}
+
+  /* sidebar */
+  html body.mac-app.writer-layout:not(#a):not(#b):not([data-navigator=float]) .rail.hud.glass{top:calc(var(--bar) + 6px)!important;bottom:0!important}
+  html body.mac-app.writer-layout[data-navigator=left]:not(#a):not(#b) .rail.hud.glass{left:12px!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) .rail .stats{height:var(--foot)!important;box-sizing:border-box;padding:0!important;margin:0 2px!important}
+
+  /* the page, Board, Insights, Movie Maker and Movie Actor start right under the bar */
+  html body.mac-app.writer-layout:not(#a):not(#b) #main{clip-path:inset(var(--bar) 0 var(--foot))!important;padding-top:23px!important;scroll-padding-top:calc(var(--bar) + 8px)!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) #document-workspace{top:var(--bar)!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) :is(#movie-maker,#movie-actor){top:var(--bar)}
+  html body.mac-app.writer-layout:not(#a):not(#b) .floating-tools:not(.workspace-positioned){top:calc(var(--bar) + 8px)!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) :is(#doc-actions,.room-find,#title-inspector,#toolbar-customize){top:calc(var(--bar) + 2px)!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) .room-gp{top:calc(var(--bar) + 8px)!important}
+  body.mac-app:has(.rail.workspace-hidden) :is(#movie-maker,#movie-actor){grid-template-columns:minmax(0,1fr)}
+  body.mac-app:has(.rail.workspace-hidden) :is(#movie-maker,#movie-actor)>.mk-side{display:none}
+
+  html body.mac-app.writer-layout:not(#a):not(#b) .mk-count{box-sizing:border-box;height:var(--foot);padding:0;line-height:var(--foot)}
+
+  /* the line of words at the bottom */
+  html body.mac-app.writer-layout:not(#a):not(#b) #dock.hud:not(.workspace-positioned){bottom:0!important;height:var(--foot)!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) #dock.hud:not(.workspace-positioned):is(::before,::after){display:none!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) #position{right:calc(var(--workspace-right,24px) - 12px)!important;padding:0!important;bottom:0!important;height:var(--foot)!important;background:none!important;box-shadow:none!important}
+
+  /* smaller windows: the page and scene count goes first, then the shortcut hint */
+  @media(max-width:1130px){
+  html body.mac-app.writer-layout:not(#a):not(#b) #position .readout{display:none!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) .top #all-tools kbd{display:none!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) .top .document-tabs{margin-right:8px!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) .top .document-tabs button{padding:0 10px!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) .top .tools{gap:0!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) .top :is(#mk-pdf,#mk-display,#ac-voices,#co-writing){padding:0 8px;margin-right:0!important}
+  }
+  @media(max-width:940px){
+  html body.mac-app.writer-layout:not(#a):not(#b):not([data-navigator=float]) #dock.hud:not(.workspace-positioned){left:calc(var(--workspace-left,24px) - 10px)!important;transform:none!important}
+  html body.mac-app.writer-layout:not(#a):not(#b) #dock.hud:not(.workspace-positioned) .chip{padding:0 6px!important}
+  }
+}

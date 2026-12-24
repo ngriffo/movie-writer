@@ -6,8 +6,6 @@ import WebKit
 import ScreenCaptureKit
 import UniformTypeIdentifiers
 
-let STRIP_H: CGFloat = 28 // the strip that holds the window buttons
-
 // MARK: - Web view that lets the glass top bar drag the window
 final class MWWebView: WKWebView {
     /// The last press, kept so the page can turn it into a window drag (empty parts of the toolbar).
@@ -17,14 +15,7 @@ final class MWWebView: WKWebView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        let p = convert(event.locationInWindow, from: nil)
-        let y = isFlipped ? p.y : bounds.height - p.y
         press = event
-        if y < STRIP_H {
-            if event.clickCount == 2 { window?.performZoom(nil); return }
-            window?.performDrag(with: event)
-            return
-        }
         super.mouseDown(with: event)
     }
 
@@ -454,13 +445,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             if !editorStarted { NSApp.terminate(nil) }
         } else { workspacePanels.editorClosing() }
     }
-    /// Close, minimize and zoom start where the toolbar's words do. macOS keeps putting them back, so this runs after every window change.
+    /// Close, minimize and zoom sit in the corner of the sidebar, level with the bar's words. macOS keeps putting them back, so this runs after every window change.
     func placeButtons() {
         guard let window, !window.styleMask.contains(.fullScreen) else { return }
         for (i, kind) in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].enumerated() {
             guard let b = window.standardWindowButton(kind) else { continue }
-            let x = 25 + CGFloat(i) * 23
-            if b.frame.origin.x != x { b.setFrameOrigin(NSPoint(x: x, y: b.frame.origin.y)) }
+            let at = NSPoint(x: 20 + CGFloat(i) * 23, y: (b.superview?.bounds.height ?? 32) - 24 - b.frame.height / 2)
+            if b.frame.origin != at { b.setFrameOrigin(at) }
         }
     }
     func windowDidResize(_ n: Notification) { placeButtons() }

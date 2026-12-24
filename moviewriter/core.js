@@ -1987,8 +1987,8 @@ function boot(){
     document.body.classList.add('mac-app');
     try { const l = lib(); if(window.__MW_NATIVE_LIBRARY === null || Object.keys(l).length !== Object.keys(window.__MW_NATIVE_LIBRARY || {}).length) saveLib(l); } catch {}
     // the bar drags the window wherever nothing under the pointer can be pressed
-    document.querySelector('.top').addEventListener('mousedown', e => {
-      if(e.button || e.target.closest('button,input,a,select,textarea,label,[role=button],[contenteditable]')) return;
+    document.addEventListener('mousedown', e => {
+      if(e.button || !e.target.closest('.top,.browser-menubar') || e.target.closest('button,input,a,select,textarea,label,[role=button],[contenteditable]')) return;
       e.preventDefault(); native({type:'grab', twice: e.detail === 2});
     });
   }
