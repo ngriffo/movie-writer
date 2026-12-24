@@ -8,11 +8,10 @@
   .mk-sheet .cs .r{text-align:right;white-space:nowrap;padding-left:0}
   .mk-sheet .cs button.no{color:var(--dm);font-weight:400}
   .cs span.no{color:var(--dm)}
-  .mk-sheet .cs button[data-breakdown]{text-align:left}
   .mk-sheet .cs :is(.cs-f,.no,.add button){position:relative}.mk-sheet .cs :is(.cs-f,.no,.add button):not(:has(input))::after{content:'';position:absolute;inset:-4px -3px}
   .mk-sheet .cs .cs-f{text-align:left;overflow-wrap:anywhere;border-radius:3px}
   .mk-sheet .cs .r .cs-f,.mk-sheet .cs .cs-f.r{text-align:right}
-  .mk-sheet .cs button:is(.cs-f,.no,.cs-map):hover{text-decoration:underline;text-underline-offset:3px}
+  .mk-sheet .cs button:is(.cs-f,.cs-go,.no,.cs-map):hover{text-decoration:underline;text-underline-offset:3px}
   .mk-sheet .cs button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
   .cs input{box-sizing:border-box;width:100%;max-width:100%;height:20px;margin:-1px 0;border:0;border-radius:3px;outline:2px solid;outline-offset:2px;background:var(--page);color:inherit;font:inherit;padding:0 3px;text-align:left}
   .cs input.cs-b{font-weight:680}.cs :is(.r input,input.r){text-align:right}
@@ -29,6 +28,16 @@
   .cs input.big{height:46px;text-align:center}
   .mk-sheet .cs .mv{margin-top:6px;height:32px;padding:0 15px;border-radius:16px;background:color-mix(in srgb,var(--page-ink) 8%,transparent);font:600 13px var(--sans)}
   .mk-sheet .cs .mv:hover{background:color-mix(in srgb,var(--page-ink) 14%,transparent)}
+  .mk-sheet .cs .cs-go{font:inherit;text-align:inherit}.mk-sheet .cs .cs-go.cs-b{font-weight:680;white-space:nowrap}
+  .cs .hh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:9px}.cs .hh h2{font-size:13px;margin:0}
+  .mk-sheet .cs .hh .mv{margin:0;height:30px;padding:0 14px;white-space:nowrap}
+  .cs h3:has(>.mv){gap:4px;white-space:nowrap}.mk-sheet .cs h3 .mv{align-self:flex-end;flex:none;margin:-20px 0 -1px;height:26px;padding:0 clamp(6px,.8vw,11px);font-size:12px;white-space:nowrap}
+  /* a whole row is one button; what can be typed sits on top of it */
+  .cs :is(.s,.bn){position:relative}.cs .s input{position:relative}
+  .cs :is(.s,.bn,.nx) .cs-go::after{content:'';position:absolute;inset:0}
+  .mk-sheet .cs :is(.s,.bn,.nx) .cs-go:is(:hover,:focus-visible){text-decoration:none;outline:0}
+  .cs :is(.s,.bn) .cs-go:is(:hover,:focus-visible)::after{box-shadow:inset 0 0 0 2px #151515}
+  .cs .nx .cs-go:hover::after{background:color-mix(in srgb,var(--page-ink) 7%,transparent)}.cs .nx .cs-go:focus-visible::after{outline:2px solid;outline-offset:-2px}
   .cs .hd .d{text-align:right}.cs .d input{width:110px;text-align:right}
   .cs .tm{display:flex;border:solid;border-width:1.5px 0;margin-bottom:16px}
   .cs .tm>div{padding:7px 13px 8px;min-width:0}.cs .tm>div:first-child{padding-left:2px}.cs .tm>div+div{border-left:1px solid var(--ln)}

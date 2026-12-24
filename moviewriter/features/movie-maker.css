@@ -144,10 +144,13 @@ html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-ca
   .mk-off{display:flex;flex-wrap:wrap;gap:3px 18px;align-items:baseline;margin:0 0 20px;padding:8px 12px;border:1px solid var(--ln);border-radius:6px;color:var(--dm)}
   .mk-off b{color:var(--page-ink);font-weight:650}
   #movie-maker.board .mk-sheet{position:relative}
-  .mk-sheet .mk-offbtn{display:block;margin:0 0 14px auto;height:36px;padding:0 15px;border-radius:18px;background:color-mix(in srgb,var(--page-ink) 8%,transparent);font:600 14px var(--sans)}
-  .mk-sheet .mk-offbtn:hover{background:color-mix(in srgb,var(--page-ink) 14%,transparent)}
-  .mk-letter.none+.mk-offbtn{position:absolute;right:44px;top:40px;margin:0}
-  .mk-film:has(+.mk-letter.none+.mk-offbtn){padding-right:130px}
+  .mk-acts{display:flex;justify-content:flex-end;gap:8px;margin:0 0 14px}
+  .mk-acts.in{float:right;margin:0 0 8px 16px}
+  .mk-sheet .mk-btn{height:36px;padding:0 15px;border-radius:18px;background:color-mix(in srgb,var(--page-ink) 8%,transparent);font:600 14px var(--sans);white-space:nowrap}
+  .mk-sheet .mk-btn:hover{background:color-mix(in srgb,var(--page-ink) 14%,transparent)}
+  .mk-letter.none+.mk-acts{position:absolute;right:44px;top:40px;margin:0}
+  .mk-film:has(+.mk-letter.none+.mk-acts){padding-right:130px}
+  .mk-film:has(+.mk-letter.none+.mk-acts>[data-back]){padding-right:300px}
   .mk-about{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 22px;margin:-12px 0 26px}
   .mk-sheet .mk-about button{text-align:left;font-weight:600;overflow-wrap:anywhere}
   .mk-sheet .mk-about button.no{font-weight:400;color:var(--dm)}

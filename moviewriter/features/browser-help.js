@@ -146,7 +146,7 @@
         <li>Shots number themselves: 1, 1A, 1B, leaving out I and O. Click the box when you have a shot. Its number stays the same after that, even if you move things around.</li>
         <li>Click Boards to see your shots as a storyboard. Click a frame to add a picture, or drag one onto it. Drop several at once and they go on the next shots.</li>
         <li>In Shots, Display chooses the columns and the frame shape. PDF saves the list or the storyboard, for the day or scene you are on or for all your shots. A shot without a picture prints as an empty frame.</li>
-        <li>Call Sheets makes a sheet for each shoot day. Scenes, start times, cast and what each scene needs come from Schedule and Breakdown. Click anything faint to type it: addresses, the hospital, actors, their times, the crew. Tab goes to the next one.</li>
+        <li>Call Sheets makes a sheet for each shoot day. Scenes, start times, cast and what each scene needs come from Schedule and Breakdown. Click anything faint to type it: addresses, the hospital, actors, their times, the crew. Tab goes to the next one. Click a scene, a time at the top or the date to change it in Schedule, then Back to Call Sheet.</li>
         <li>Actors, addresses and crew are typed once and show on every day. Crew times, meals, radio channels and late numbers carry on from the day before until you change them.</li>
         <li>Move times changes the crew call. Move everyone takes every time on the sheet with it. If an actor is ready after their scene starts, it shows in red.</li>
         <li>On a call sheet, Display chooses which parts show. The PDF is the front and the crew page, without anything you left empty. Addresses in it open in Maps.</li>
