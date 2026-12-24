@@ -1,0 +1,16 @@
+// Run in the served app. Opens it with settings saved by older versions and lists the toolbar each time.
+const W=ms=>new Promise(r=>setTimeout(r,ms)),K='moviewriter.workspace.v1',out=[];
+const all=['tabs','view','act:library','act:import','act:save','act:print','sep:a','act:focus','act:glass','act:theme','workspace','act:palette','help'];
+const his=['tabs','act:palette','view','workspace','sep:a','act:library','act:import','act:save','act:print','sep:b','act:focus','act:glass','act:theme','help'];
+const text=['tabs','view','sep:q','cmd:Bold','cmd:Italic','cmd:Underline','element','cmd:Dual Dialogue',...all.slice(2)];
+const base={side:'left',width:272,height:520,hidden:{},positions:{},toolbarOrder:[],tabOrder:[],hiddenControls:[]};
+const C=[['clean',null,'plain'],['his bar',{toolbarCustom:true,toolbarItems:his},'plain'],['old full bar',{toolbarCustom:true,toolbarItems:all},'plain'],['old bar plus text tools',{toolbarCustom:true,toolbarItems:text},'text'],
+['old order',{toolbarOrder:['theme','focus','print','library']},'plain'],['old hidden buttons',{hiddenControls:['tool:library','tool:palette','tool:print']},'plain'],['old moved panels',{positions:{tools:{x:.4,y:.4},dock:{x:.2,y:.2}},hidden:{tools:true}},'plain'],
+['old floating list',{side:'float',positions:{rail:{x:.1,y:.15}},toolbarCustom:true,toolbarItems:his},'plain'],['small own bar',{toolbarCustom:true,toolbarItems:['tabs','act:print','workspace']},'own'],['new full bar on purpose',{toolbarCustom:true,toolbarItems:all,toolbarRev:2},'kept']];
+const run=async([n,v,want])=>{ if(v)localStorage.setItem(K,JSON.stringify({...base,...v}));else localStorage.removeItem(K);
+ const f=document.createElement('iframe');f.style.cssText='position:fixed;left:0;top:0;width:'+innerWidth+'px;height:'+innerHeight+'px;border:0;z-index:99999';f.src='/?sample=hound&legacy='+encodeURIComponent(n);document.body.append(f);
+ await new Promise(r=>f.onload=r);await W(2200);const w=f.contentWindow,d=w.document;d.querySelectorAll('dialog[open]').forEach(x=>x.close());await W(300);
+ const vis=[...d.querySelectorAll('.top button,.top select,.top a')].filter(e=>e.getClientRects().length&&w.getComputedStyle(e).visibility!=='hidden'&&!e.closest('[hidden]')).map(e=>(e.textContent.trim()||e.getAttribute('aria-label')||e.title||e.id||e.dataset.act||'?').replace(/\s+/g,' ').slice(0,18));
+ const it=w.MW.workspace.state(),r=d.querySelector('.top').getBoundingClientRect();
+ out.push([n,want,it.toolbarCustom?'custom':'plain',d.body.classList.contains('writer-layout')?'new layout':'OLD LAYOUT','bar '+Math.round(r.height),vis.join(' | ')].join('\t'));f.remove()};
+await W(800);const P=/*P*/0;for(const c of C.filter((_,i)=>i%2===P))await run(c);localStorage.removeItem(K);return out.join('\n');

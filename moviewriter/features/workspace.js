@@ -2,7 +2,7 @@
   const mw=window.MW, body=document.body;
   const parts={rail:document.querySelector('.rail'),tools:document.querySelector('.floating-tools'),dock:document.querySelector('.dock')};
   const key='moviewriter.workspace.v1';
-  const defaults=()=>({side:'left',seamlessFocus:true,deskColor:'auto',paperColor:'auto',inkColor:'auto',caretColor:'auto',width:272,height:520,hidden:{rail:false,tools:false,dock:false},positions:{},toolbarOrder:[],tabOrder:[],hiddenControls:[],toolbarCustom:false,toolbarItems:[]});
+  const defaults=()=>({side:'left',seamlessFocus:true,deskColor:'auto',paperColor:'auto',inkColor:'auto',caretColor:'auto',width:272,height:520,hidden:{rail:false,tools:false,dock:false},positions:{},toolbarOrder:[],tabOrder:[],hiddenControls:[],toolbarCustom:false,toolbarItems:[],toolbarRev:2});
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(Math.max(hi,lo),v));
   const widthRange=()=>[190,Math.min(520,Math.max(190,innerWidth-390))];
   let model=defaults(), arranging=false, frame=0;
@@ -21,6 +21,16 @@
     next.toolbarCustom=value.toolbarCustom===true;
     for(const name of ['toolbarOrder','tabOrder','hiddenControls','toolbarItems']){
       if(Array.isArray(value[name]))next[name]=[...new Set(value[name].filter(id=>typeof id==='string' && id.length<100))];
+    }
+    // Toolbars saved before the one-line bar listed every old button. Convert those once; keep the tools someone added.
+    if(value.toolbarRev!==2){
+      const old=['tabs','view','act:library','act:import','act:save','act:print','act:focus','act:glass','act:theme','workspace','act:palette','help'];
+      if(old.filter(id=>next.toolbarItems.includes(id)).length>5){
+        const added=next.toolbarItems.filter(id=>id==='element'||id.startsWith('cmd:'));
+        next.toolbarCustom=next.toolbarCustom&&added.length>0;
+        next.toolbarItems=next.toolbarCustom?['tabs',...added,'act:library','act:palette','workspace']:[];
+      }
+      next.toolbarOrder=[];next.hiddenControls=next.hiddenControls.filter(id=>!id.startsWith('tool:'));
     }
     for(const id of Object.keys(parts)){
       next.hidden[id]=value.hidden?.[id]===true;
