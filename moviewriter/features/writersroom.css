@@ -22,11 +22,9 @@
    1. FIND BAR
    ========================================================= */
 .room-find{position:fixed;z-index:30;top:72px;left:calc(50% + (var(--rail-w) + 24px)/2);width:min(640px,calc(100vw - 32px));
-  border-radius:14px;padding:6px 6px 0;opacity:0;pointer-events:none;transform:translate(-50%,-10px) scale(.985);
+  border-radius:14px;padding:6px 6px 0;background:var(--panel-solid);border:1px solid var(--hair2);box-shadow:0 12px 32px -12px rgba(0,0,0,.35);opacity:0;pointer-events:none;transform:translate(-50%,-10px) scale(.985);
   transition:opacity .22s var(--ease),transform .35s var(--ease),left .45s var(--ease)}
 .room-find.open{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
-.room-find::before{content:"";position:absolute;left:18px;right:18px;top:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.0;transition:opacity .3s}
-.room-find.open::before{opacity:.55}
 body.focus .room-find{left:50%}
 @media (max-width:860px){.room-find{left:50%}}
 .room-frow{display:flex;align-items:center;gap:4px;height:40px}

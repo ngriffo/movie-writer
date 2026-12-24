@@ -29,6 +29,7 @@ for(const c of ['Scripts…','Save Draft…','Revisions…']){MW.runCommand(c);a
 MW.runCommand('Compare Drafts…');await W(300);ok('Drafts opens',!!$('.room-dm-bg.open'));$('.room-dm-bg').classList.remove('open');
 MW.runCommand('Customize Toolbar…');await W(400);const tb=$('.tbc-row[aria-checked=false]');tb.click();await W(200);ok('Customize Toolbar still adds a tool',!!$('.tbc-row[aria-checked=true]'));$('[data-tbc=defaults]').click();$('[data-tbc=done]').click();
 // the voices window, from its button, at this size
-f.remove();document.querySelectorAll('dialog[open]').forEach(d=>d.close());if(!MW.blocks().length)MW.showSample();await W(500);MW.actor.show('voices');await W(1500);[...document.querySelectorAll('#movie-actor button')].find(b=>b.textContent==='Change voices').click();await W(900);
+f.remove();document.querySelectorAll('dialog[open]').forEach(d=>d.close());if(!MW.blocks().length)MW.showSample();await W(500);MW.runCommand('Find…');await W(500);{const c=document.querySelector('.room-find.open'),s=c&&getComputedStyle(c);ok('Find is solid',!!c&&/^rgb\(/.test(s.backgroundColor)&&s.opacity==='1',s?.backgroundColor);c?.querySelector('[data-f=close]')?.click()}
+MW.actor.show('voices');await W(1500);[...document.querySelectorAll('#movie-actor button')].find(b=>b.textContent==='Change voices').click();await W(900);
 {const c=document.querySelector('.ins-cast'),r=c.getBoundingClientRect();ok('Change voices opens where you can see and use it',getComputedStyle(c).opacity==='1'&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&c.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)),[getComputedStyle(c).opacity,r.left,r.right,r.bottom])}
 return R.join('\n');

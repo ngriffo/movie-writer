@@ -84,7 +84,7 @@ function speakerMap(){
    ========================================================= */
 const F = {open:false, matches:[], idx:-1, re:null, opts:{case:false, word:false, regex:false}, type:'all', speaker:'', rep:false, cur:null};
 const HL = !!(window.CSS && CSS.highlights && window.Highlight);
-const bar = h('div', 'room-find glass');
+const bar = h('div', 'room-find');
 bar.setAttribute('role', 'search');
 bar.innerHTML = `
   <div class="room-frow">
