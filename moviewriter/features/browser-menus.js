@@ -51,7 +51,7 @@
   const maker = {
     File: () => [act('Open…  ⌘O','import'),act('Scripts…','library'),['Save  ⌘S',()=>mw.saveWithSnapshot()],[mw.maker.pdfName+' PDF…  ⌘P',()=>mw.maker.makePdf()],['Save Movie Writer Project…',()=>mw.saveProject(true)],act('Back Up All Scripts…','backupAll')],
     Edit: () => [['Undo',()=>mw.doUndo()],['Redo',()=>mw.doRedo()]],
-    View: () => [['Movie Writer',()=>mw.maker.leave()],['Movie Actor',()=>mw.actor.enter()],['Breakdown',()=>mw.maker.show('breakdown'),mw.maker.side==='breakdown'],['Schedule',()=>mw.maker.show('schedule'),mw.maker.side==='schedule'],['Workspace Settings…',()=>mw.workspaceSettings.open()],act('Search Commands…','palette')],
+    View: () => [['Movie Writer',()=>mw.maker.leave()],['Movie Actor',()=>mw.actor.enter()],['Breakdown',()=>mw.maker.show('breakdown'),mw.maker.side==='breakdown'],['Schedule',()=>mw.maker.show('schedule'),mw.maker.side==='schedule'],['Shots',()=>mw.maker.show('shots'),mw.maker.side==='shots'],['Call Sheets',()=>mw.maker.show('sheets'),mw.maker.side==='sheets'],['Workspace Settings…',()=>mw.workspaceSettings.open()],act('Search Commands…','palette')],
     Help: menus.Help
   };
   const actor = {

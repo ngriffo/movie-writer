@@ -142,6 +142,9 @@
         <li>Add banner puts in lunch, a company move or a note. Drag it where you want it, and click it to change it.</li>
         <li>Shift-click or ${k('⌘')}-click strips to move several at once. ${k('⌘Z')} undoes. Double-click a strip to open its scene.</li>
         <li>Cast is the day out of days. It fills in from the board: S start, W work, H hold, F finish. Click a name to mark the days they are away. If they are scheduled on one of those days, it shows in red.</li>
+        <li>Shots is your shot list. Pick a shoot day or a scene and click Add shot. Return adds the next one, and Tab goes across to size, angle, move, lens and time. Drag a shot to move it.</li>
+        <li>Shots number themselves: 1, 1A, 1B, leaving out I and O. Click the box when you have a shot. Its number stays the same after that, even if you move things around.</li>
+        <li>In Shots, Display chooses the columns, and PDF saves the day or scene you are on, or all your shots.</li>
         <li>Call Sheets makes a sheet for each shoot day. Scenes, start times, cast and what each scene needs come from Schedule and Breakdown. Click anything faint to type it: addresses, the hospital, actors, their times, the crew. Tab goes to the next one.</li>
         <li>Actors, addresses and crew are typed once and show on every day. Crew times, meals, radio channels and late numbers carry on from the day before until you change them.</li>
         <li>Move times changes the crew call. Move everyone takes every time on the sheet with it. If an actor is ready after their scene starts, it shows in red.</li>
