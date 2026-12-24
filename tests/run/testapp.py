@@ -21,8 +21,16 @@ r('let direct = !pendingImports.isEmpty','let direct = true || !pendingImports.i
 r('NSWorkspace.shared.open(u)','print("OPEN",u)')
 r('cfg.websiteDataStore = .default()','cfg.websiteDataStore = ProcessInfo.processInfo.environment["MWT_KEEP"] == nil ? .nonPersistent() : .default()')
 r('web.uiDelegate = self','web.perform(NSSelectorFromString("_setWindowOcclusionDetectionEnabled:"), with: nil); web.uiDelegate = self')
+r('var isFull: Bool { window.styleMask.contains(.fullScreen) }','var isFull: Bool { (window as! OffWindow).full }')
 r('window = NSWindow(contentRect','window = OffWindow(contentRect')
-r('final class AppDelegate:','final class OffWindow: NSWindow { override func constrainFrameRect(_ f: NSRect, to s: NSScreen?) -> NSRect { f } }\nfinal class AppDelegate:')
+r('final class AppDelegate:','''final class OffWindow: NSWindow { override func constrainFrameRect(_ f: NSRect, to s: NSScreen?) -> NSRect { f }
+    var full = false
+    override func toggleFullScreen(_ x: Any?) { // same calls in the same order as macOS, without taking the screen
+        let d = delegate as! AppDelegate, n = Notification(name: .init("test")); full.toggle(); let on = full; print("FULL", on)
+        if on { d.windowWillEnterFullScreen(n) } else { d.windowWillExitFullScreen(n) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { if on { d.windowDidEnterFullScreen(n) } else { d.windowDidExitFullScreen(n) } }
+    } }
+final class AppDelegate:''')
 # downloads: same code, but the panel answers by itself
 a=s.index('func download(_ d: WKDownload, decideDestinationUsing'); b=s.index('var parts: [ObjectIdentifier: URL]')
 seg=s[a:b].replace('panel.beginSheetModal(for: window) { r in\n            guard r == .OK, let url = panel.url else { return done(nil) }',
@@ -50,7 +58,8 @@ s=s.replace('        pageReady = true\n','''        pageReady = true
 s=s.replace('app.run()','DispatchQueue.main.asyncAfter(deadline: .now() + 100) { print("TIMEOUT"); fflush(stdout); exit(1) }\napp.run()')
 # menu items can be pressed from the page
 s=s.replace('case "grab":','case "grab": print("GRAB", body["twice"] ?? ""); ',1)
-s=s.replace('        default: break\n        }\n    }\n\n    // MARK: Library on disk','''        case "press":
+s=s.replace('        default: break\n        }\n    }\n\n    // MARK: Library on disk','''        case "greenButton": window.toggleFullScreen(nil)
+        case "press":
             func find(_ m: NSMenu) -> NSMenuItem? { for i in m.items { if i.title == body["title"] as? String, i.submenu == nil { return i }; if let x = i.submenu.flatMap(find) { return x } }; return nil }
             if let i = find(NSApp.mainMenu!), let a = i.action { NSApp.sendAction(a, to: i.target, from: i) } else { print("NO MENU ITEM", body["title"] ?? "") }
         default: break

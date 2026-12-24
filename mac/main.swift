@@ -213,6 +213,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         case "restoreWorkspacePanels":
             if let layout=body["snapshot"] as? [String:Any]{workspacePanels.apply(layout)}
         case "workspacePanelState": workspacePanels.receive(body)
+        case "focusScreen": focusWants = body["on"] as? Bool ?? false; settleScreen()
         case "grab": web.grab(twice: body["twice"] as? Bool ?? false)
         case "persist":
             if let s = body["data"] as? String { persist(s) }
@@ -441,7 +442,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         return nil
     }
 
-    // MARK: Full screen: hide the traffic-light inset
+    // MARK: Full screen: Focus goes there and back; a window that was already full screen stays so afterwards
+    var focusWants: Bool?, focusFull = false, screenMoving = false
+    var isFull: Bool { window.styleMask.contains(.fullScreen) }
+    func settleScreen() {
+        guard !screenMoving, let on = focusWants else { return } // macOS ignores a second change while one is sliding
+        focusWants = nil
+        if on != isFull, on || focusFull { focusFull = on; window.toggleFullScreen(nil) }
+    }
     func windowWillClose(_ notification:Notification){
         if let closing = notification.object as? NSWindow, closing === startupLibrary?.window {
             if !editorStarted { NSApp.terminate(nil) }
@@ -457,11 +465,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         }
     }
     func windowDidResize(_ n: Notification) { placeButtons() }
-    func windowDidExitFullScreen(_ n: Notification) { placeButtons() }
+    func windowDidEnterFullScreen(_ n: Notification) { screenMoving = false; settleScreen() }
+    func windowDidExitFullScreen(_ n: Notification) {
+        screenMoving = false; focusFull = false; placeButtons()
+        if focusWants == nil { js("MW.leftFullScreen()") } else { settleScreen() }
+    }
+    func windowDidFailToEnterFullScreen(_ w: NSWindow) { screenMoving = false; focusFull = false; focusWants = nil; js("document.body.classList.remove('fullscreen')") }
+    func windowDidFailToExitFullScreen(_ w: NSWindow) { screenMoving = false; js("document.body.classList.add('fullscreen')") }
     func windowDidBecomeKey(_ n: Notification) { placeButtons() }
     func windowDidUpdate(_ n: Notification) { placeButtons() }
-    func windowWillEnterFullScreen(_ n: Notification) { js("document.body.classList.add('fullscreen')") }
-    func windowWillExitFullScreen(_ n: Notification) { js("document.body.classList.remove('fullscreen')") }
+    func windowWillEnterFullScreen(_ n: Notification) { screenMoving = true; js("document.body.classList.add('fullscreen')") }
+    func windowWillExitFullScreen(_ n: Notification) { screenMoving = true; js("document.body.classList.remove('fullscreen')") }
 
     // MARK: Menu
     @objc func runJS(_ sender: NSMenuItem) { if let s = sender.representedObject as? String { js(s); window.makeFirstResponder(web) } }
@@ -582,7 +596,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             item("Search Commands…", "MW.ACTIONS.palette()", "k"),
             .separator(),
             toggle("writingPages","Separate Writing Pages","MW.writingPages.choose(!MW.state.opts.writingPages)"),
-            toggle("focus","Focus Mode", "MW.ACTIONS.focus()", "f"),
+            toggle("focus","Focus", "MW.ACTIONS.focus()", "f"),
             appearanceEntry,
             toggle("liquid","Liquid Glass","MW.setOpt('frosted', false)"),
             toggle("frosted","Frosted Glass","MW.setOpt('frosted', true)"),

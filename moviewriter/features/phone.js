@@ -10,7 +10,7 @@ const menu = el('div', 'ph-menu'); menu.popover = 'auto';
 const act = a => () => $('.tools [data-act=' + a + ']').click();
 [['New script', () => MW.runCommand('New script')], ['My scripts…', act('library')], ['Open a file…', act('import')], ['Write Together…', () => MW.runCommand('Write Together…')], null,
  ['Save as Final Draft', () => MW.runCommand('Export Final Draft (.fdx)')], ['Print or PDF…', act('print')], null,
- ['Title page…', () => { tab.script.click(); MW.coverDesigner.open(0, 0, false); }], ['Find…', () => MW.runCommand('Find')], ['Focus', () => { tab.script.click(); MW.setOpt('focus', true); full(true); }], ['Light or dark', () => MW.chooseAppearance(body.classList.contains('paper') ? 'dark' : 'light')], ['Help', () => $('#browser-help').click()]
+ ['Title page…', () => { tab.script.click(); MW.coverDesigner.open(0, 0, false); }], ['Find…', () => MW.runCommand('Find')], ['Focus', () => { tab.script.click(); MW.setOpt('focus', true); }], ['Light or dark', () => MW.chooseAppearance(body.classList.contains('paper') ? 'dark' : 'light')], ['Help', () => $('#browser-help').click()]
 ].forEach(x => {
   if(!x){ menu.append(document.createElement('hr')); return; }
   const b = el('button', '', x[0]); b.removeAttribute('id'); b.onclick = () => { menu.hidePopover(); x[1](); }; menu.append(b);
@@ -35,15 +35,7 @@ for(const [k, label] of [['script', 'Script'], ['scenes', 'Scenes'], ['board', '
 const exit = el('button', 'ph-exit'); exit.setAttribute('aria-label', 'Leave Focus');
 exit.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 exit.onpointerdown = e => e.preventDefault(); // a keyboard that is up stays up
-exit.onclick = () => { MW.setOpt('focus', false); full(false); };
-// Focus takes the whole screen, address bar included, where the phone allows it (Android does, iPhones do not)
-function full(on){
-  const page = document.documentElement;
-  if(on){ if(small.matches) page.requestFullscreen?.({navigationUI:'hide'})?.catch(() => {}); }
-  else if(document.fullscreenElement) document.exitFullscreen().catch(() => {});
-}
-// the phone's back gesture leaves full screen: leave Focus with it
-document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement && small.matches && MW.state.opts.focus) MW.setOpt('focus', false); });
+exit.onclick = () => MW.setOpt('focus', false);
 body.append(nav, menu, exit);
 function mark(){
   const now = body.classList.contains('ph-scenes') ? 'scenes' : ['board', 'insights'].find(k => $('#' + k + '-tab').getAttribute('aria-selected') === 'true') || 'script';

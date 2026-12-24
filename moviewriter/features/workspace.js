@@ -84,7 +84,7 @@
   }
   function render(){
     body.dataset.navigator=model.side;
-    body.classList.toggle('seamless-focus',!mw.NATIVE && model.seamlessFocus);
+    body.classList.toggle('seamless-focus',model.seamlessFocus);
     body.dataset.deskColor=model.deskColor;
     body.dataset.paperColor=model.paperColor;
     for(const [key,token] of [['deskColor','desk'],['paperColor','paper'],['inkColor','ink'],['caretColor','caret']]){

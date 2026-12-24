@@ -54,8 +54,9 @@ html.loading :is(#film-name,#doc-menu,#scenesPanel,.rail .stats,#main,#position)
 </head>
 <body>
 <script>/* The saved shape of the window, before anything is drawn. workspace.js and core.js keep it from here. */
-{const b=document.body,get=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch{return{}}},ws=get('moviewriter.workspace.v1'),opts=localStorage.getItem('moviewriter.opts')?get('moviewriter.opts'):{paper:true},mac=!!window.__MW_NATIVE;
-b.classList.add(...matchMedia('(min-width:601px)').matches||mac?['writing-footer','writer-layout']:['phone'],...mac?['mac-app']:ws.seamlessFocus===false?[]:['seamless-focus']);
+{const b=document.body,get=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch{return{}}},ws=get('moviewriter.workspace.v1'),opts=localStorage.getItem('moviewriter.opts')?get('moviewriter.opts'):{paper:true},mac=!!window.__MW_NATIVE,wide=mac||matchMedia('(min-width:601px)').matches,seamless=ws.seamlessFocus!==false;
+if(opts.focus&&wide&&seamless){opts.focus=false;localStorage.setItem('moviewriter.opts',JSON.stringify(opts))} /* full screen needs a click, so a new visit starts with the whole desk */
+b.classList.add(...wide?['writing-footer','writer-layout']:['phone'],...mac?['mac-app']:[],...seamless?['seamless-focus']:[]);
 b.classList.toggle('paper',!!opts.paper);b.classList.toggle('frosted',!!opts.frosted);b.classList.toggle('focus',!!opts.focus);
 const side=['left','right','float'].includes(ws.side)?ws.side:'left',w=Math.max(190,Math.min(ws.width||272,520,Math.max(190,innerWidth-390))),open=!ws.hidden?.rail&&!opts.focus;
 b.dataset.navigator=side;b.dataset.deskColor=ws.deskColor||'auto';b.dataset.paperColor=ws.paperColor||'auto';

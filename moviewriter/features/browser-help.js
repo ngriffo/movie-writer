@@ -182,7 +182,7 @@
     {id: 'workspace', title: 'Workspace and appearance', body: `
       <ul>
         <li>${k('⌘\\')} shows or hides the sidebar. Click a scene there to jump to it. Drag its edge to resize it.</li>
-        <li>${k('⌘⇧F')} is Focus, with just the page. On a phone, choose Focus from the ••• menu and tap × to come back.</li>
+        <li>${k('⌘⇧F')} is Focus: just the page, on the whole screen. Press Esc to come back. To keep Focus inside the window, turn off Seamless Focus in Workspace settings. On a phone, choose Focus from the ••• menu and tap × to come back.</li>
         <li>On an iPhone, the address bar goes away when you open Movie Writer from the Home Screen. In Safari, tap Share, then Add to Home Screen. Scripts there are kept apart from the ones in Safari, so save a copy of a script first and open it there.</li>
         <li>Workspace settings (the panel button in the toolbar) puts the everyday choices in one place: separate pages, scene numbers, how scene headings look, centering the typing line, spotlighting the current line, typing suggestions, and which panels show.</li>
         <li>Appearance can be Light, Dark, or Black Desk with a light page. Choose it from the appearance button in the toolbar, or press ${k('⌘⇧D')} to cycle through them. Workspace settings has more choices for the desk and paper.</li>
@@ -210,7 +210,7 @@
       <h4>Look</h4>
       <dl class="help-keys">
         <dt>${k('⌘⇧D')}</dt><dd>Switch between light, dark and Black Desk</dd>
-        <dt>${k('⌘⇧F')}</dt><dd>Focus, just the page. Press again to come back</dd>
+        <dt>${k('⌘⇧F')}</dt><dd>Focus, just the page on the whole screen. Esc to come back</dd>
         <dt>${k('⌘\\')}</dt><dd>Show or hide the sidebar</dd>
         <dt>${k('⌘+')} ${k('⌘−')}</dt><dd>Zoom in, zoom out</dd>
         <dt>${k('⌘0')} ${k('⌘⇧0')}</dt><dd>Actual size, fit to width</dd>

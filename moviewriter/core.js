@@ -241,7 +241,7 @@ ed.addEventListener('keydown', e => {
     if(e.key === 'ArrowDown'){ e.preventDefault(); sugg.move(1); return; }
     if(e.key === 'ArrowUp'){ e.preventDefault(); sugg.move(-1); return; }
     if(e.key === 'Tab' || (e.key === 'Enter' && !mod)){ if(sugg.accept()){ e.preventDefault(); return; } }
-    if(e.key === 'Escape'){ sugg.hide(true); return; }
+    if(e.key === 'Escape'){ e.preventDefault(); sugg.hide(true); return; }
   }
   if(mod && !e.shiftKey && !e.altKey && /^[1-7]$/.test(e.key)){
     e.preventDefault(); const b = curBlock(); if(b){ commit(); setType(b, TYPES[+e.key-1]); commit(); } return;
@@ -1717,10 +1717,25 @@ function setOpt(k, v){
   if(changed && k === 'numbers') toast(v ? 'Scene numbers on' : 'Scene numbers off');
   if(changed && k === 'sceneColors') toast(v ? 'Scene colors on' : 'Scene colors off');
   if(changed && k === 'characterColors') toast(v ? 'Character colors on' : 'Character colors off');
-  if(changed && k === 'focus') toast(v ? 'Focus' : 'Focus off');
+  if(changed && k === 'focus'){
+    const full = !v || document.body.matches('.phone,.seamless-focus');
+    if(full) fullScreen(!!v);
+    toast(v ? document.body.classList.contains('phone') ? 'Focus' : 'Focus · Esc to leave' : 'Focus off');
+  }
   if(changed && k === 'frosted') toast(v ? 'Frosted glass' : 'Liquid Glass');
   setTimeout(refreshNow, 480);
 }
+/* Seamless Focus is the whole screen, on the website and the Mac. Leaving full screen any other way (Esc, the back gesture, the green button) leaves Focus too.
+   iPhones have no full screen for websites, and iPads put up a warning when you type in it, so Focus there stays inside Safari. */
+function fullScreen(on){
+  if(NATIVE) return native({type:'focusScreen', on});
+  const page = document.documentElement, now = document.fullscreenElement || document.webkitFullscreenElement;
+  if(on && !now && !(/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)){
+    try { (page.requestFullscreen || page.webkitRequestFullscreen)?.call(page, {navigationUI:'hide'})?.catch?.(() => {}); } catch {}
+  } else if(!on && now) (document.exitFullscreen || document.webkitExitFullscreen).call(document)?.catch?.(() => {});
+}
+function leftFullScreen(){ if(state.opts.focus && document.body.matches('.phone,.seamless-focus')) setOpt('focus', false); }
+for(const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if(!document.fullscreenElement && !document.webkitFullscreenElement) leftFullScreen(); });
 const ACTIONS = {
   insights(){ MW.insights.open(); },
   library(){ renderLib(); openModal('#libModal'); },
@@ -1750,7 +1765,14 @@ const ACTIONS = {
 };
 document.addEventListener('click', e => { const a = e.target.closest('[data-act]'); if(a && !a.matches('select,.appearance-trigger') && ACTIONS[a.dataset.act]){ e.preventDefault(); closeMenus(); ACTIONS[a.dataset.act](); } });
 document.addEventListener('keydown', e => {
-  const mod = e.metaKey || e.ctrlKey; if(!mod) { if(e.key === 'Escape') closeModals(); return; }
+  const mod = e.metaKey || e.ctrlKey; if(!mod) {
+    if(e.key === 'Escape'){
+      const busy = e.defaultPrevented || document.querySelector('.modal-bg.open,dialog[open],[popover]:popover-open');
+      closeModals();
+      if(!busy && state.opts.focus && !document.body.matches('.phone,.board-open,.ins-dash-on')) setOpt('focus', false);
+    }
+    return;
+  }
   const k = e.key.toLowerCase();
   if(k === 's' && !e.shiftKey){ e.preventDefault(); if(NATIVE) ACTIONS.save(); else saveWithSnapshot(); }
   else if(k === 'o'){ e.preventDefault(); ACTIONS.import(); }
@@ -2043,7 +2065,7 @@ window.MW = {
   commit, doUndo, doRedo, resetUndo(){ undo = []; redo = []; commit(); }, refresh, refreshNow, refreshIfPending, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
   parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, shutToast, jumpTo, keepInView,
   characters, locations, cleanChar, sceneRange, openModal, closeModals, closeMenus, ACTIONS, on, emit,
-  addMenuItem, addCommand, runCommand, commandList, NATIVE, setOpt, todOf, sceneTime, sceneName, tidyCase, hueOf, colorOf, shuffleCastColors, FILM_STOCKS, STOCKS_ON, stockId, setFilmStock, applyStock, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, saveWithSnapshot, boot,
+  addMenuItem, addCommand, runCommand, commandList, NATIVE, setOpt, fullScreen, leftFullScreen, todOf, sceneTime, sceneName, tidyCase, hueOf, colorOf, shuffleCastColors, FILM_STOCKS, STOCKS_ON, stockId, setFilmStock, applyStock, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, saveWithSnapshot, boot,
   get pageMetrics(){ return refreshNow.metrics; }, get pageOf(){ return refreshNow.pageOf; }, get pages(){ return refreshNow.pages; },
 };
 
