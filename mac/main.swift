@@ -279,6 +279,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     // MARK: Importing files (double-click, Dock, drag and drop, menus)
     static let importExts: Set<String> = ["moviewriter", "fadein", "fdx", "fdxt", "osf", "fountain", "spmd", "highland", "pdf", "celtx", "trelby", "docx", "rtf", "txt", "md", "markdown"]
+    static let pictureExts: Set<String> = ["png", "jpg", "jpeg", "heic", "webp"] // screenshots of a script, chosen one by one, never swept up from a folder
     var pageReady = false
     var pendingImports: [URL] = []
     var pendingImportRoots: [URL: URL] = [:]
@@ -296,7 +297,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                         files.append((f, String(f.path.dropFirst(base.count + 1))))
                     }
                 }
-            } else if AppDelegate.importExts.contains(u.pathExtension.lowercased()) {
+            } else if AppDelegate.importExts.union(AppDelegate.pictureExts).contains(u.pathExtension.lowercased()) {
                 files.append((u, u.lastPathComponent))
             }
         }

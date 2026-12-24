@@ -902,9 +902,10 @@ function ensureModal(){
 function fmtDate(ms){ try { return new Date(ms).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'}); } catch { return ''; } }
 
 async function importFiles(list){
-  let items = [...(list || [])];
+  const picture = /\.(png|jpe?g|heic|heif|webp)$/i;
+  let items = [...(list || [])].map(f => f.base64 && picture.test(f.name) ? new File([Uint8Array.from(atob(f.base64), c => c.charCodeAt(0))], f.name, {lastModified: f.modified || 0}) : f); // from the Mac app's start window
   // pictures chosen together are the pages of one script
-  const isShot = f => typeof File !== 'undefined' && f instanceof File && !f.webkitRelativePath && (/^image\//.test(f.type) || /\.(png|jpe?g|heic|heif|webp)$/i.test(f.name));
+  const isShot = f => typeof File !== 'undefined' && f instanceof File && !f.webkitRelativePath && (/^image\//.test(f.type) || picture.test(f.name));
   const shots = items.filter(isShot);
   if(shots.length) items = [...items.filter(f => !isShot(f)), {shots, name: 'Sides ' + new Date().toLocaleDateString(undefined, {month: 'short', day: 'numeric'})}];
   if(!items.length) return;

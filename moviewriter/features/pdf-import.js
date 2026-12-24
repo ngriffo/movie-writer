@@ -350,7 +350,7 @@ async function pagesOf(bytes, progress){
     }
     // pictures of pages: read the words off them (a site's stamp on every page does not count as text)
     const empty = out.filter(p => p.items.reduce((n, i) => n + i.s.trim().length, 0) < 90).length;
-    if(empty > out.length * .6 && !root.MW?.NATIVE){
+    if(empty > out.length * .6){
       let reader; try { reader = await import(new URL('scan-reader.mjs', here).href); } catch { throw Error('the scan reader could not load. Check your connection and try again'); }
       const pages = await reader.readScan(doc, progress); pages.scan = true; return pages;
     }

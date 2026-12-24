@@ -154,12 +154,12 @@ export async function readRaw(doc, progress, {plain} = {}){
   const {default: T} = await import(vendor + 'tesseract.esm.min.js');
   const phone = Math.min(screen.width, screen.height) < 700, cores = navigator.hardwareConcurrency || 4;
   const count = Math.min(doc.numPages, phone ? 2 : Math.max(2, Math.min(6, cores - 2)));
-  const raw = Array(doc.numPages), workers = [];
+  const words = await fetch(vendor + 'eng.traineddata.gz').then(r => r.arrayBuffer()), raw = Array(doc.numPages), workers = []; // read here and handed over: in the Mac app the reader can't open it itself
   let next = 1, done = 0;
   try {
     // the first worker fetches the reader, the rest find it already there
     const start = async () => {
-      const w = await T.createWorker('eng', 1, {workerPath: vendor + 'worker.min.js', corePath: vendor + 'tesseract-core-simd-lstm.js', langPath: vendor.slice(0, -1), workerBlobURL: false, cacheMethod: 'none', errorHandler: () => {}});
+      const w = await T.createWorker([{code: 'eng', data: new Uint8Array(words)}], 1, {workerPath: vendor + 'worker.min.js', corePath: vendor + 'tesseract-core-simd-lstm.js', workerBlobURL: false, cacheMethod: 'none', errorHandler: () => {}});
       workers.push(w); await w.setParameters({tessedit_pageseg_mode: '4', user_defined_dpi: '200'}); return w;
     };
     progress?.(0, doc.numPages);

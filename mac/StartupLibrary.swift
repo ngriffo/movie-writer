@@ -86,7 +86,7 @@ final class StartupLibrary: NSWindowController, NSTableViewDataSource, NSTableVi
         guard let window else { return }
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = AppDelegate.importExts.compactMap { UTType(filenameExtension: $0) }
+        panel.allowedContentTypes = AppDelegate.importExts.union(AppDelegate.pictureExts).compactMap { UTType(filenameExtension: $0) }
         panel.beginSheetModal(for: window) { [weak self] response in
             if response == .OK { self?.importFiles(panel.urls) }
         }

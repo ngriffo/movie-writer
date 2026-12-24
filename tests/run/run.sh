@@ -1,6 +1,6 @@
 #!/bin/bash
 # tests/run/run.sh: checks what is staged for commit, on the website and in a test copy of the Mac app, off screen and silent.
-# Run before every push. About two minutes. Prints FAIL lines and exits 1 if anything is wrong.
+# Run before every push. About a minute. Prints FAIL lines and exits 1 if anything is wrong.
 set -uo pipefail
 H=$(cd "$(dirname "$0")" && pwd); R=$(cd "$H/../.." && pwd); T=${TMPDIR:-/tmp}/mw-tests; P=8831
 mkdir -p "$T/src" "$T/out"; rm -rf "$T/src/moviewriter" "$T/src/mac" "$T/out/"*; git -C "$R" checkout-index -a -f --prefix="$T/src/"
@@ -16,7 +16,7 @@ p=(); go(){ "$@" & p+=($!); }
 go mac mac-invites-host 1440x900 "$T/out/mac-invites-host.js"; go web mac-invites-join 1440x900 "$T/out/mac-invites-join.js"
 go web web-invites-host 1440x900 "$T/out/web-invites-host.js"; go mac web-invites-join 1440x900 "$T/out/web-invites-join.js"; go mac mac-logo 1440x900 "$H/logo.js"; go web web-logo 1440x900 "$H/logo.js"; wait "${p[@]}"
 p=(); for z in 1440x900 1060x700 820x560; do go mac mac-bar-$z $z "$H/bar.js"; go web web-bar-$z $z "$H/bar.js"; done
-for h in 0 1; do sed "s#/\*P\*/0#$h#" "$H/../old-settings.js" > "$T/out/old-$h.js"; go web web-old-settings-$h 1440x900 "$T/out/old-$h.js"; done; go mac mac-old-settings 1440x900 "$H/../old-settings.js"; wait "${p[@]}"
+for h in 0 1; do sed "s#/\*P\*/0#$h#" "$H/../old-settings.js" > "$T/out/old-$h.js"; go web web-old-settings-$h 1440x900 "$T/out/old-$h.js"; done; go mac mac-pictures 1440x900 "$H/pictures.js"; go web web-pictures 1440x900 "$H/pictures.js"; go mac mac-old-settings 1440x900 "$H/../old-settings.js"; wait "${p[@]}"
 bad=0; for f in "$T"/out/*.txt; do n=$(basename "$f" .txt); k=$(grep -c '^ok' "$f"); x=$(grep -E '^FAIL|^ERR|TIMEOUT' "$f")
   [ "$k" -gt 0 ] || x=${x:-"no checks ran: $(head -c 200 "$f")"}
   if [ -n "$x" ]; then bad=1; echo "FAIL $n"; echo "$x" | cut -c1-300; else echo "ok   $n ($k)"; fi; done
