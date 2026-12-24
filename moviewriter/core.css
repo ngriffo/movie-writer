@@ -224,7 +224,7 @@ body.paper .modal-bg{background:rgba(180,186,196,.45)}
 .modal.wide{width:620px}
 .modal-bg.open .modal,.modal-bg.open .palette{transform:none}
 .m-head{margin-bottom:16px}
-.m-head label,.field label{display:block;font:400 8.5px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--faint)}
+.field label{display:block;font:400 8.5px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--faint)}
 .m-head h2{margin:6px 0 0;font:400 34px/1 var(--serif);letter-spacing:-.015em}
 .field{margin-top:12px}
 .field label{margin-bottom:6px}

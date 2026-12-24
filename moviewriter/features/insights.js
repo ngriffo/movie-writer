@@ -918,11 +918,11 @@
     const dlgPct = D.totalDlg + D.totAct ? Math.round(D.totalDlg / (D.totalDlg + D.totAct) * 100) : 0;
     const tl = D.todLen, tt = (tl.dawn + tl.day + tl.night + tl.dusk + tl['']) || 1;
     if(!D.scenes.length || !dashBlocks.some(b => textOf(b).trim())){
-      root.innerHTML = head(name, pages) + '<div class="ins-empty"><b>No signal yet</b><span>Write a few scene headings and some dialogue, then open Insights again.</span></div>';
+      root.innerHTML = head() + '<div class="ins-empty"><b>No signal yet</b><span>Write a few scene headings and some dialogue, then open Insights again.</span></div>';
       return;
     }
     if(detail){renderDetail(root,D,name,pages);return;}
-    root.innerHTML = head(name, pages) + `
+    root.innerHTML = head() + `
       <section class="ins-metrics"></section>
             <section class="ins-card ins-wide ins-tl-card"><header><label>01</label><h3>Scene timeline</h3>${Object.keys(tl).filter(k=>tl[k]>0).map(k=>`<button class="ins-link" data-report="time" data-value="${k}"></button>`).join('')}</header>
         <div class="ins-chart" data-c="timeline"></div>
@@ -1083,7 +1083,7 @@
     const {type,value}=detail;let title='',body='';
     if(type==='character'){
       const c=D.cast.find(c=>c.name===value);if(!c){detail=null;renderDash();return;}
-      root.innerHTML=head(name,pages)+characterPage(D,c);return;
+      root.innerHTML=head()+characterPage(D,c);return;
     }else if(type==='length'){
       const list=D.realScenes.filter(s=>band(s)===Number(value)).sort((a,b)=>b.len-a.len);
       title=bands[Number(value)]+' pg · '+list.length+' scenes · '+pageText(list.reduce((sum,s)=>sum+s.len,0))+' total';
@@ -1100,7 +1100,7 @@
       title=type==='time'?todLabel(value)+' · '+list.length+(list.length===1?' scene':' scenes'):type==='timing'?'Scene timing':'Scenes';
       body=type==='timing'?list.map(s=>'<p>'+sceneButton(s)+' · '+fmtT(s.seconds)+'</p>').join(''):sceneRows(list);
     }
-    root.innerHTML=head(name,pages)+'<section class="ins-wide ins-card ins-report">'+reportButton('back','','‹ Insights')+'<h2>'+escH(title)+'</h2>'+body+'</section>';
+    root.innerHTML=head()+'<section class="ins-wide ins-card ins-report">'+reportButton('back','','‹ Insights')+'<h2>'+escH(title)+'</h2>'+body+'</section>';
   }
   // Export Insights = the dashboard itself, laid out on letter pages (charts, timeline, presence), not a text list.
   function exportDashboard(){
@@ -1108,6 +1108,7 @@
     const script=MW.state.name||'Screenplay';
     const copy=src.cloneNode(true);
     copy.querySelectorAll('button.btn,.ins-live,.ins-navigation,.runtime-details,kbd').forEach(x=>x.remove());
+    copy.querySelector('.ins-top').insertAdjacentHTML('afterbegin','<div class="ins-title"><h2>'+escH(script)+'</h2></div>'); // the page shows it in the toolbar, paper has no toolbar
     copy.querySelectorAll('.ins-sub').forEach(x=>{if(/click/i.test(x.textContent))x.remove();});
     copy.querySelectorAll('button').forEach(b=>{const sp=document.createElement('span');sp.className=b.className;sp.innerHTML=b.innerHTML;b.replaceWith(sp);});
     const sheets=[...document.querySelectorAll('link[rel=stylesheet]')].map(l=>'<link rel="stylesheet" href="'+escH(l.href)+'">').join('')+
@@ -1118,7 +1119,7 @@
     w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escH(script+' — Insights')+'</title>'+sheets+
       '<style>@page{size:letter landscape;margin:.4in}html,body{background:#fff!important;height:auto!important;overflow:visible!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;animation:none!important;transition:none!important}'+
       '#document-workspace,#insights-panel,.ins-shell,.ins-scroll{position:static!important;inset:auto!important;transform:none!important;height:auto!important;max-height:none!important;overflow:visible!important;width:'+W+'px!important;max-width:none!important;margin:0!important;box-shadow:none!important;background:#fff!important;backdrop-filter:none!important;opacity:1!important;visibility:visible!important;display:block!important}'+
-      'body{zoom:'+Z+'}.ins-scroll{padding:0!important}.ins-card,.ins-kpis{break-inside:avoid;page-break-inside:avoid}.ins-top{border:0!important}.ins-scroll>.sample-attribution{display:block!important;margin:4pt 0 8pt}.mw-ins-foot{margin-top:14pt;font:9pt system-ui;color:#777;display:flex;justify-content:space-between}</style></head>'+
+      'body{zoom:'+Z+'}.ins-scroll{padding:0!important}.ins-card,.ins-kpis{break-inside:avoid;page-break-inside:avoid}.ins-top{border:0!important}.ins-top .sample-attribution{display:block!important}.mw-ins-foot{margin-top:14pt;font:9pt system-ui;color:#777;display:flex;justify-content:space-between}</style></head>'+
       '<body class="paper ins-dash-on"><div id="document-workspace"><div id="insights-panel" class="ins-dash open"><div class="ins-shell">'+copy.outerHTML+
       '<div class="mw-ins-foot"><span>'+escH(script)+' · Insights</span><span>Movie Writer · '+escH(date)+'</span></div></div></div></div></body></html>');
     w.document.close();
@@ -1227,14 +1228,14 @@
     Promise.all([...w.document.images].map(i=>i.decode().catch(()=>{}))).then(()=>{w.focus();w.print();});
   }
 
-  function head(name, pages){
+  function head(){
     return `<header class="ins-top"><div class="ins-brand"><i></i><b>Insights</b></div>
-      <div class="ins-title"><label>Script</label><h2>${escH(name)}</h2></div><span class="spacer"></span>
+      ${document.getElementById('sample-credit').hidden ? '' : '<p class="sample-attribution">' + document.getElementById('sample-credit').textContent + '</p>'}<span class="spacer"></span>
       <span class="ins-live"><i></i>Snapshot · ${new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</span>
       ${MW.STOCKS_ON ? `<label class="ins-stock" title="Film stock: the colors for characters and times of day in this script"><span>Film stock</span><select class="ins-stock-sel">${Object.entries(MW.FILM_STOCKS).map(([id, s]) => `<option value="${id}"${id === MW.stockId() ? ' selected' : ''}>${s.name}</option>`).join('')}</select></label>` : ''}
       <button class="btn" data-report="locations">Locations</button><button class="btn" data-report="export" data-value="summary">Export Insights</button>
       <button class="btn" data-x="read" title="Table read from caret">Table read <kbd>⌘⇧R</kbd></button>
-      </header>${document.getElementById('sample-credit').hidden ? '' : '<p class="sample-attribution">' + document.getElementById('sample-credit').textContent + '</p>'}`;
+      </header>`;
   }
   function kpi(l, v, sub, unit){ return `<div class="ins-kpi"><label>${l}</label><b>${escH(String(v))}${unit ? `<small>${unit}</small>` : ''}</b><span>${escH(sub || '')}</span></div>`; }
 

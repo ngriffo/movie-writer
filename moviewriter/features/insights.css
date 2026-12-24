@@ -136,7 +136,6 @@ body.paper .ins-shell::before{background:radial-gradient(900px 380px at 18% -12%
 .ins-brand i{visibility:hidden;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:var(--accent-glow)}
 .ins-brand b{color:var(--text);font-weight:500}
 .ins-title{min-width:0}
-.ins-title label{display:block;font:400 8px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--faint)}
 .ins-live{display:flex;align-items:center;gap:7px;flex:none;white-space:nowrap;font:400 8px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
 .ins-live i{visibility:hidden;width:6px;height:6px;border-radius:50%;background:var(--accent)}
 .ins-top .btn{display:flex;align-items:center;gap:8px;flex:none;white-space:nowrap;font:500 12.5px var(--sans)}
@@ -393,7 +392,7 @@ body.paper .ins-top{background:linear-gradient(var(--panel-solid) 70%,transparen
 
 /* Calm Insights (12-19): no boxes, no captions, info shown once, color on the words */
 .ins-shell::before,body.paper .ins-shell::before{background:none}
-.ins-brand,.ins-live,.ins-title label,.ins-sub,.ins-rl,.ins-sp-r{display:none}
+.ins-brand,.ins-live,.ins-sub,.ins-rl,.ins-sp-r{display:none}
 .ins-card,body:not(.paper) .ins-card{background:transparent;border:0;border-top:1px solid var(--hair);border-radius:0;padding:26px 4px 22px}
 .ins-kpis{border:0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);border-radius:0;background:transparent;gap:0}
 .ins-kpi,body:not(.paper) .ins-kpi{background:transparent}

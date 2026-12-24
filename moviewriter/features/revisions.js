@@ -344,7 +344,7 @@ function printRevised(name, paper){
 const dlg = document.createElement('div');
 dlg.className = 'modal-bg'; dlg.id = 'revModal';
 dlg.innerHTML = '<div class="modal glass rev-modal" role="dialog" aria-label="Revisions">' +
-  '<div class="m-head"><label>Production</label><h2>Revisions</h2></div>' +
+  '<div class="m-head"><h2>Revisions</h2></div>' +
   '<div class="rev-body"></div>' +
   '<div class="row"><button class="btn ghost" data-act="clear">Clear all marks</button><span class="spacer"></span><button class="btn primary" data-act="close">Done</button></div></div>';
 document.body.appendChild(dlg);

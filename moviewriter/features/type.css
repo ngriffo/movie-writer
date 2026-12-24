@@ -1,9 +1,9 @@
 /* Paper Mono type scale: ExtraBold titles, Bold headings, Medium numbers, duospace (ss02) so mono flows like text */
-.ins-title h2,.ins-char .ch-name h2,.m-head h2,.tbc-head h2,#browser-help-dialog h2,.vz-bhead h2,.prod-c-title h2,#workspace-settings h2,.scene-takes-dialog h2,.board-name,.imp-drop h3,#title-inspector header strong,.prod-sheet header>b,.prod-bd-head b,.ins-card>header h3,.ins-cast-h h3,.ins-tr-name,.board-act-label,.board-act-input,.lib-gname,.imp-gname,.ins-empty b,.board-empty b,.board-canvas-hint b,.vz-empty b,.ins-kpi b,.ins-mk-f,.ins-sh-v,.ins-sp-w,.ins-gap-v,.stats b,.board-act-idx,.board-card .board-num,.pagination-read,.prod-kpis b,.room-np-stat b,.room-goal-n b,.room-gp-pct b,.room-gp-stats b,.vz-lbp,.vz-lbn,.lib-item .nm,.imp-name,.board-beat-text,#welcome-card .welcome-lines li,.pal-in input,.room-dl-nm,.room-dv-a,.room-st,.prod-pk-head q,.pagination-cap b,.board-tip-t{font-style:normal;font-feature-settings:'ss02'}
-.ins-title h2,.ins-char .ch-name h2,.m-head h2,.tbc-head h2,#browser-help-dialog h2,.vz-bhead h2,.prod-c-title h2,#workspace-settings h2,.scene-takes-dialog h2,.board-name,.imp-drop h3,#title-inspector header strong,.prod-sheet header>b,.prod-bd-head b{font-weight:800;letter-spacing:-.05em}
+.ins-title h2,.ins-char .ch-name h2,.m-head h2,.tbc-head h2,#browser-help-dialog h2,.vz-bhead h2,.prod-c-title h2,#workspace-settings h2,.scene-takes-dialog h2,.imp-drop h3,#title-inspector header strong,.prod-sheet header>b,.prod-bd-head b,.ins-card>header h3,.ins-cast-h h3,.ins-tr-name,.board-act-label,.board-act-input,.lib-gname,.imp-gname,.ins-empty b,.board-empty b,.board-canvas-hint b,.vz-empty b,.ins-kpi b,.ins-mk-f,.ins-sh-v,.ins-sp-w,.ins-gap-v,.stats b,.board-act-idx,.board-card .board-num,.pagination-read,.prod-kpis b,.room-np-stat b,.room-goal-n b,.room-gp-pct b,.room-gp-stats b,.vz-lbp,.vz-lbn,.lib-item .nm,.imp-name,.board-beat-text,#welcome-card .welcome-lines li,.pal-in input,.room-dl-nm,.room-dv-a,.room-st,.prod-pk-head q,.pagination-cap b,.board-tip-t{font-style:normal;font-feature-settings:'ss02'}
+.ins-title h2,.ins-char .ch-name h2,.m-head h2,.tbc-head h2,#browser-help-dialog h2,.vz-bhead h2,.prod-c-title h2,#workspace-settings h2,.scene-takes-dialog h2,.imp-drop h3,#title-inspector header strong,.prod-sheet header>b,.prod-bd-head b{font-weight:800;letter-spacing:-.05em}
 .ins-card>header h3,.ins-cast-h h3,.ins-tr-name,.board-act-label,.board-act-input,.lib-gname,.imp-gname,.ins-empty b,.board-empty b,.board-canvas-hint b,.vz-empty b{font-weight:700;letter-spacing:-.03em}
 .ins-kpi b,.ins-mk-f,.ins-sh-v,.ins-sp-w,.ins-gap-v,.stats b,.board-act-idx,.board-card .board-num,.pagination-read,.prod-kpis b,.room-np-stat b,.room-goal-n b,.room-gp-pct b,.room-gp-stats b,.vz-lbp,.vz-lbn{font-weight:500;letter-spacing:-.04em}
-.board-name,.ins-title h2{
+.ins-title h2{
   margin:0;font-size:30px;line-height:1.1;font-family:var(--serif);color:var(--text);
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere
 }
@@ -64,7 +64,7 @@
   #title-inspector header strong,#workspace-settings h2,.prod-bd-head b {
     font-size:22px; line-height:1.1;
   }
-  .m-head label,.field label,.pal-group,.lib-gcount,.tbc-head label,.tbc-sec label,.tbc-gh,
+  .field label,.pal-group,.lib-gcount,.tbc-sec label,.tbc-gh,
   .rev-row>label:not(.prod-switch),.takes-eyebrow,.room-lbl,.room-np-stat span,.prod-bd-head label,.prod-bd-cat header span,
   #workspace-settings legend,#title-inspector label:not(:has(>input[type=checkbox])),
   .rail .stats label,.dock .readout label,.board-tip-k,.ins-tip b {
@@ -127,7 +127,7 @@
   .room-select select,.tbc-groups button,.tbc-row kbd {
     font:var(--ui-small); letter-spacing:normal; text-transform:none; color:var(--dim);
   }
-  .tbc-sec span,.tbc-foot em,.tbc-groups button em { color:var(--dim); }
+  .tbc-sec span,.tbc-groups button em { color:var(--dim); }
   .tbc-groups button[aria-pressed=true] { color:var(--text); }
   @media(max-width:780px) {
     body[data-navigator] .dock:not(.workspace-positioned) { left:50%; max-width:calc(100vw - 24px); }

@@ -85,8 +85,7 @@
   body.phone .scene-item .p{width:auto!important;margin-left:auto!important;font:400 13px var(--sans)!important;color:var(--ph-sub)!important}
   body.phone .rail .stats{display:none!important}
 
-  /* Board and Insights: the title is already in the bar above */
-  body.phone .board-brand,body.phone .ins-title{display:none!important}
+  body.phone .ins-top .sample-attribution{display:none} /* its row scrolls sideways; the script page has the credit */
   html body.phone #document-workspace :is(.board-root,.board-bar,.board-body,.ins-dash,.ins-shell,.ins-top){background:var(--ph-desk)!important}
   body.phone .ins-metrics nav{grid-template-columns:1fr 1fr!important;column-gap:20px}
   body.phone .ins-metrics nav button{padding:14px 0!important}

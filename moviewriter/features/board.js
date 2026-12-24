@@ -115,8 +115,6 @@ function model(){
 function build(){
   root = el('div', 'board-root'); root.tabIndex = -1; if(!MW.NATIVE) root.inert=true; root.id = 'board-panel'; root.setAttribute('role', 'tabpanel'); root.setAttribute('aria-labelledby', 'board-tab');
   bar = el('header', 'board-bar');
-  const brand = el('div', 'board-brand');
-  brand.append(el('h2', 'board-name'));
   const stats = el('div', 'board-stats');
   const seg = el('div', 'board-seg');
   MODES.forEach((m, i) => {
@@ -137,16 +135,15 @@ function build(){
   const three = el('button', 'board-btn', '3-Act'); three.type = 'button'; three.dataset.tip = 'Apply a three-act structure by page count';
   three.onclick = applyThreeAct;
   right.append(search, three);
-  bar.append(brand, seg, right);
+  bar.append(stats, seg, right);
   strip = el('div', 'board-strip');
   body = el('div', 'board-body');
-  root.append(bar, stats, strip, body);
+  root.append(bar, strip, body);
   D.getElementById('document-workspace').appendChild(root);
   setMode(mode, false);
 }
 
 function renderBar(m){
-  bar.querySelector('.board-name').textContent = MW.state.name || 'Untitled';
   const acts = m.groups.filter(g => g.label).length;
   const st = root.querySelector('.board-stats'); st.innerHTML = '';
   const stat = (v, l) => { const s = el('span'); s.append(el('b', '', v), el('em', '', l)); st.appendChild(s); };

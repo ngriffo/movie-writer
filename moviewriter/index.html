@@ -18,6 +18,12 @@
 <meta name="twitter:title" content="Movie Writer">
 <meta name="twitter:description" content="Screenplay software. Write the movie.">
 <meta name="twitter:image" content="https://movie-writer.vercel.app/og-logo-paper.png">
+<style>html.loading body,html.loading dialog,html.loading dialog::backdrop{opacity:0!important}html.loading :is(*,::before,::after){transition:none!important;animation:none!important}</style>
+<script>/* A plain desk until every script and style is in, so the page is only ever seen finished. The desk color is the one this person last had. */
+{const h=document.documentElement;h.classList.add('loading');let c;try{c=localStorage.getItem('moviewriter.desk')}catch{}h.style.background=c||'#eeede9';
+let seen=false;window.mwShow=()=>{if(seen)return;seen=true;h.classList.remove('loading');h.style.background=''};
+setTimeout(mwShow,10000)}
+addEventListener('pagehide',()=>{try{localStorage.setItem('moviewriter.desk',getComputedStyle(document.body).backgroundColor)}catch{}});</script>
 <link rel="stylesheet" href="core.css">
 <link rel="stylesheet" href="features/pagination.css">
 <link rel="stylesheet" href="features/board.css">
@@ -139,7 +145,7 @@
 
 <!-- ============ LIBRARY ============ -->
 <div class="modal-bg" id="libModal"><div class="modal glass wide">
-  <div class="m-head"><label>Library</label><h2>Your scripts</h2></div>
+  <div class="m-head"><h2>Your scripts</h2></div>
   <div id="libList"></div>
   <div class="row"><button class="btn" data-act="import">Import file…</button><span class="spacer"></span><button class="btn" data-close>Close</button><button class="btn primary" data-act="new">New script</button></div>
 </div></div>
@@ -212,5 +218,6 @@ MW.boot();
 <link rel="stylesheet" href="features/desk.css">
 <script src="features/actor-study.js"></script>
 <script src="features/movie-actor.js"></script>
+<script>{const d=document;d.body.offsetWidth;Promise.race([d.fonts.ready,new Promise(r=>setTimeout(r,1500))]).then(()=>setTimeout(mwShow,60))}</script>
 </body>
 </html>

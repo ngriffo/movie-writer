@@ -28,8 +28,7 @@ body.board-open .rail,body.board-open .dock{opacity:0;pointer-events:none}
 
 /* ---------- top bar ---------- */
 .board-bar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(260px,1fr)}
-.board-brand{min-width:0}
-.board-stats{display:flex;flex-wrap:wrap;gap:6px 18px;padding:0 20px 8px}
+.board-stats{display:flex;flex-wrap:wrap;gap:6px 18px;min-width:0}
 .board-stats span{display:flex;align-items:baseline;gap:5px}
 .board-stats b{font:400 13px var(--sans);font-variant-numeric:tabular-nums;color:var(--text)}
 .board-stats em{font:400 8px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--faint);font-style:normal}

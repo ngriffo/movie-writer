@@ -123,12 +123,12 @@
   sheet.id = 'toolbar-customize'; sheet.hidden = true;
   sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-labelledby', 'tbc-title');
   sheet.innerHTML = `
-    <header class="tbc-head"><div><label>Workspace</label><h2 id="tbc-title">Customize Toolbar</h2></div><button type="button" class="btn tbc-done" data-tbc="done">Done</button></header>
+    <header class="tbc-head"><h2 id="tbc-title">Customize Toolbar</h2><button type="button" class="btn tbc-done" data-tbc="done">Done</button></header>
     <div class="tbc-sec"><label>Your toolbar</label><span>Drag to reorder. Drag off to remove.</span></div>
     <div class="tbc-bar"><span class="tbc-logo" aria-hidden="true"></span><i class="tbc-rule"></i><div class="tbc-strip" aria-label="Your toolbar items" role="list"></div></div>
     <div class="tbc-sec"><label>All tools</label><input type="search" placeholder="Find a tool" aria-label="Find a tool" spellcheck="false"></div>
     <div class="tbc-index"><nav class="tbc-groups" aria-label="Tool groups"></nav><div class="tbc-lib" role="list"></div></div>
-    <footer class="tbc-foot"><button type="button" data-tbc="defaults">Restore defaults</button><button type="button" data-tbc="clear">Remove all</button><span></span><em class="tbc-count"></em></footer>`;
+    <footer class="tbc-foot"><button type="button" data-tbc="defaults">Restore defaults</button><button type="button" data-tbc="clear">Remove all</button></footer>`;
   document.body.append(sheet);
   const strip = sheet.querySelector('.tbc-strip'), lib = sheet.querySelector('.tbc-lib'), groupsNav = sheet.querySelector('.tbc-groups'), find = sheet.querySelector('input');
   let group = 'Text';
@@ -187,7 +187,6 @@
       lib.append(row);
     }
     if (!shown.length) { const e = document.createElement('div'); e.className = 'tbc-empty'; e.textContent = 'Nothing matches.'; lib.append(e); }
-    sheet.querySelector('.tbc-count').textContent = items.length + (items.length === 1 ? ' item' : ' items') + ' in your toolbar';
   }
   function insert(id, at) {
     const items = current().slice(), from = items.indexOf(id);

@@ -47,7 +47,7 @@ function paint(){
   }
 }
 const modal=document.createElement('div');modal.className='modal-bg';modal.id='pictureFormat';
-modal.innerHTML='<div class="modal glass"><div class="m-head"><label>Picture</label><h2>Format picture</h2></div><div class="field"><label for="picture-align">Alignment</label><select id="picture-align"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></div><div class="field"><label for="picture-size">Scale</label><input id="picture-size" type="range" min="10" step="1"><output></output></div><div class="row"><button class="btn" data-reset>Reset</button><span class="spacer"></span><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-apply>Apply</button></div></div>';
+modal.innerHTML='<div class="modal glass"><div class="m-head"><h2>Format picture</h2></div><div class="field"><label for="picture-align">Alignment</label><select id="picture-align"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></div><div class="field"><label for="picture-size">Scale</label><input id="picture-size" type="range" min="10" step="1"><output></output></div><div class="row"><button class="btn" data-reset>Reset</button><span class="spacer"></span><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-apply>Apply</button></div></div>';
 document.body.append(modal);
 let target=null,reset=false;
 const alignment=modal.querySelector('select'),size=modal.querySelector('input'),output=modal.querySelector('output');

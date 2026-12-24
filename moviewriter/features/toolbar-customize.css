@@ -14,7 +14,7 @@
 
 /* header: kicker + serif title, like "SCRIPT / PENETRATION" in Insights */
 .tbc-head{display:flex;align-items:flex-end;justify-content:space-between;padding:22px 24px 16px;border-bottom:1px solid var(--hair)}
-.tbc-head label,.tbc-sec label{display:block;font:400 8.5px var(--mono);letter-spacing:.26em;text-transform:uppercase;color:var(--faint)}
+.tbc-sec label{display:block;font:400 8.5px var(--mono);letter-spacing:.26em;text-transform:uppercase;color:var(--faint)}
 .tbc-head h2{margin:6px 0 0;font:400 30px/1 var(--serif);letter-spacing:-.03em}
 .tbc-head .btn{height:32px;padding:0 16px;border-radius:9px;font:500 12.5px var(--sans);background:var(--text);color:var(--panel-solid);border:0;cursor:pointer;transition:opacity .15s}
 .tbc-head .btn:hover{opacity:.85}
@@ -69,10 +69,8 @@
 .tbc-row[data-id="sep:new"] .box{border-style:dashed}
 
 .tbc-foot{display:flex;align-items:center;gap:22px;padding:14px 24px 16px;margin-top:16px;border-top:1px solid var(--hair)}
-.tbc-foot span{flex:1}
 .tbc-foot button{padding:0;border:0;background:none;font:400 9px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--dim);cursor:pointer;border-bottom:1px solid transparent}
 .tbc-foot button:hover{color:var(--text);border-bottom-color:var(--text)}
-.tbc-foot em{font:400 9px var(--mono);letter-spacing:.14em;text-transform:uppercase;font-style:normal;color:var(--faint)}
 
 .tbc-ghost{position:fixed;left:0;top:0;z-index:100;pointer-events:none;padding:5px 10px;border-radius:4px;background:var(--text);color:var(--panel-solid);font:500 12px var(--sans);box-shadow:0 10px 26px #0005;white-space:nowrap}
 .tbc-ghost.is-out{opacity:.45;text-decoration:line-through}

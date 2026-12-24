@@ -888,7 +888,7 @@ function ensureModal(){
   if(modal) return modal;
   modal = el('div', 'modal-bg imp-bg'); modal.id = 'impModal';
   modal.innerHTML = `<div class="modal glass wide imp">
-    <div class="m-head"><label>Import</label><h2 class="imp-h">Bringing your scripts in</h2></div>
+    <div class="m-head"><h2 class="imp-h">Bringing your scripts in</h2></div>
     <div class="imp-sub"></div>
     <div class="imp-list"></div>
     <div class="row imp-foot"><label class="imp-skip"><input type="checkbox" checked> <span>Skip backups and duplicates</span></label><span class="spacer"></span>

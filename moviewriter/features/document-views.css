@@ -3,7 +3,6 @@
 .document-tabs button[aria-selected=true] { background:var(--panel-solid); color:var(--text); box-shadow:0 1px 3px #0002; }
 .sample-attribution { font:italic 13px/1.45 var(--sans); color:var(--muted); margin:0; }
 #sample-credit { text-align:center; padding:8px 0; }
-.ins-scroll > .sample-attribution { grid-column:1/-1; }
 #welcome-card { box-sizing:border-box; width:min(440px,calc(100vw - 24px)); padding:clamp(16px,5vw,32px); border:1px solid var(--hair2); border-radius:18px; background:var(--panel-solid); color:var(--text); box-shadow:0 16px 64px #0003; margin:auto; }
 #welcome-card::backdrop { background:#14151850; }
 #welcome-card h1 { margin:0 0 12px; }
@@ -85,7 +84,7 @@
   @media(max-width:740px){
     .board-bar,.ins-top { padding-block:12px; }
     .ins-top { flex-wrap:wrap; }
-    .ins-title,.board-brand { flex:1 0 100%; grid-column:1/-1; }
+    .ins-top .sample-attribution,.board-stats { flex:1 0 100%; grid-column:1/-1; }
     .ins-top .spacer { display:none; }
     .board-bar { grid-template-columns:auto 1fr; }
     .board-seg button svg { display:none; }

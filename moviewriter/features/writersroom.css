@@ -8,8 +8,6 @@
 .room-ico{width:28px;height:28px;flex:none;border:0;background:none;border-radius:8px;display:grid;place-items:center;color:var(--dim);transition:background .2s,color .2s}
 .room-ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .room-ico:hover{background:var(--hover);color:var(--text)}
-.room-keys{display:flex;align-items:center;gap:4px;font:400 8.5px var(--mono);letter-spacing:.2em;color:var(--faint);white-space:nowrap}
-.room-keys kbd{font-size:9.5px;padding:0 4px;border-bottom-width:1px}
 .room-select{position:relative;display:inline-flex}
 .room-select select{appearance:none;-webkit-appearance:none;height:26px;padding:0 26px 0 10px;border-radius:8px;border:1px solid var(--hair2);background:var(--hover);color:var(--dim);font:400 8.5px var(--mono);letter-spacing:.2em;text-transform:uppercase;cursor:pointer;outline:none;max-width:190px;text-overflow:ellipsis;transition:border-color .2s,color .2s,box-shadow .2s}
 .room-select select:hover{color:var(--text);border-color:var(--faint)}
@@ -145,9 +143,6 @@ body.paper ::highlight(room-find){background-color:rgba(255,170,40,.40)}
 /* =========================================================
    3. DRAFTS
    ========================================================= */
-.room-snap-meta{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 4px}
-.room-snap-meta span{font:400 8.5px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--faint);padding:4px 8px;border-radius:7px;border:1px solid var(--hair)}
-.room-snap-meta b{color:var(--text);font-weight:500;margin-right:3px}
 
 .modal.room-dm{width:min(1160px,95vw);height:min(780px,88vh);max-height:none;padding:0;display:grid;grid-template-columns:300px 1fr;overflow:hidden}
 .room-dl{display:flex;flex-direction:column;min-height:0;padding:20px 12px 10px;border-right:1px solid var(--hair);background:linear-gradient(180deg,var(--hover),transparent 40%)}
@@ -172,7 +167,6 @@ body.paper ::highlight(room-find){background-color:rgba(255,170,40,.40)}
 .room-pill-btn.ghost{background:none;border-color:transparent}
 .room-pill-btn.ghost:hover{color:var(--accent)}
 .room-pill-btn.armed{background:var(--accent);border-color:transparent;color:#fff;box-shadow:none}
-.room-dl-foot{display:flex;justify-content:space-between;padding:10px 8px 2px;margin-top:6px;border-top:1px solid var(--hair);font:400 8.5px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
 
 .room-dv{display:flex;flex-direction:column;min-width:0;min-height:0}
 .room-dv-head{display:flex;align-items:center;gap:16px;padding:16px 14px 14px 22px;border-bottom:1px solid var(--hair)}
@@ -295,7 +289,7 @@ body.focus .room-goal:hover{opacity:1}
   .room-fold{padding-left:78px}
 }
 @media (max-width:700px){
-  .room-find .room-toggles,.room-find .room-keys{display:none}
+  .room-find .room-toggles{display:none}
   .room-scope{padding-left:12px;flex-wrap:wrap}
   .room-goal-n s{display:none}
 }

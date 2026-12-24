@@ -110,7 +110,6 @@ bar.innerHTML = `
     <span class="room-lbl">In</span><span class="room-select"><select data-f="type"></select></span>
     <span class="room-lbl">Spoken by</span><span class="room-select"><select data-f="speaker"></select></span>
     <span class="spacer"></span>
-    <span class="room-keys"><kbd>↵</kbd><kbd>⇧↵</kbd> step</span>
   </div>`;
 document.body.appendChild(bar);
 const fq = $('[data-f=q]', bar), fr = $('[data-f=r]', bar), fcount = $('[data-f=count]', bar);
@@ -336,7 +335,7 @@ function openNotePop(b, focusNew = true){
         <button class="room-ico room-del" data-p="del" title="Delete note">${ICON.trash}</button>
       </div>`).join('')}</div>
     <textarea class="room-pop-in" placeholder="${ns.length ? 'Add another note…' : 'Write a note on this line…'}" rows="3"></textarea>
-    <div class="room-pop-foot"><span class="room-keys"><kbd>⌘↵</kbd> save <kbd>esc</kbd> close</span><span class="spacer"></span><button class="btn primary room-sm" data-p="add">Add note</button></div>`;
+    <div class="room-pop-foot"><span class="spacer"></span><button class="btn primary room-sm" data-p="add">Add note</button></div>`;
   const sh = sheet(), br = b.getBoundingClientRect(), sr = sh ? sh.getBoundingClientRect() : br;
   pop.classList.add('open');
   const pw = pop.offsetWidth, ph = pop.offsetHeight;
@@ -467,8 +466,7 @@ function restoreSnapshot(snap){
 /* save-snapshot modal */
 const snapModal = h('div', 'modal-bg room-snapm');
 snapModal.innerHTML = `<div class="modal glass">
-  <div class="m-head"><label>Drafts</label><h2>Save a snapshot</h2></div>
-  <div class="room-snap-meta"></div>
+  <div class="m-head"><h2>Save a snapshot</h2></div>
   <div class="field"><label>Name</label><input data-s="name" spellcheck="false" autocomplete="off"></div>
   <div class="row"><button class="btn ghost" data-s="list">View all drafts</button><span class="spacer"></span><button class="btn" data-s="cancel">Cancel</button><button class="btn primary" data-s="save">Save snapshot</button></div>
 </div>`;
@@ -476,10 +474,8 @@ document.body.appendChild(snapModal);
 const snapName = $('[data-s=name]', snapModal);
 function openSnap(){
   MW.closeModals();
-  const r = room(); const blocks = MW.serialize();
+  const r = room();
   snapName.value = 'Draft ' + (r.snapshots.filter(s => !s.auto).length + 1);
-  $('.room-snap-meta', snapModal).innerHTML =
-    `<span><b>${nf(MW.pages || 1)}</b> pages</span><span><b>${nf(blocksWords(blocks))}</b> words</span><span><b>${blocks.filter(o => o.t === 'scene').length}</b> scenes</span><span><b>${r.snapshots.length}</b> saved</span>`;
   snapModal.classList.add('open');
   setTimeout(() => { snapName.focus(); snapName.select(); }, 30);
 }
@@ -586,10 +582,9 @@ function diffScripts(oldB, newB){
 const dm = h('div', 'modal-bg room-dm-bg');
 dm.innerHTML = `<div class="modal glass room-dm">
   <aside class="room-dl">
-    <div class="m-head"><label>Writers' room</label><h2>Drafts</h2></div>
+    <div class="m-head"><h2>Drafts</h2></div>
     <button class="btn primary room-dl-new" data-d="snap">${ICON.snap}<span>Snapshot now</span><kbd>⌘⇧S</kbd></button>
     <div class="room-dl-list"></div>
-    <div class="room-dl-foot"></div>
   </aside>
   <section class="room-dv">
     <header class="room-dv-head">
@@ -613,9 +608,6 @@ function openDrafts(){
 }
 function renderDraftList(){
   const r = room(); dList.innerHTML = '';
-  if(!r.snapshots.length){
-    dList.innerHTML = '<div class="room-np-empty">No snapshots yet.<br>Press <kbd>⌘⇧S</kbd> to freeze this draft, then come back to compare.</div>';
-  }
   [...r.snapshots].reverse().forEach(s => {
     const it = h('div', 'room-dl-item' + (s.id === dSel ? ' on' : '') + (s.auto ? ' auto' : ''));
     it.innerHTML = `<div class="room-dl-nm"></div>
@@ -624,8 +616,6 @@ function renderDraftList(){
     $('.room-dl-nm', it).textContent = s.name;
     it._s = s; dList.appendChild(it);
   });
-  const bytes = JSON.stringify(r.snapshots).length;
-  $('.room-dl-foot', dm).innerHTML = `<span>${r.snapshots.length} / ${MAX_SNAPS} snapshots</span><span>${(bytes / 1024).toFixed(0)} KB</span>`;
 }
 function renderCompare(){
   const r = room(); const s = r.snapshots.find(x => x.id === dSel);
