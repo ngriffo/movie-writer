@@ -4,7 +4,7 @@
    A line is one speech: everything under one character cue. The part you play stays on this computer. */
 (() => {
   const MW = window.MW;
-  if (!MW || MW.NATIVE || !MW.maker || !MW.insights) return;
+  if (!MW || !MW.maker || !MW.insights) return;
   const $ = s => document.querySelector(s), body = document.body, main = $('#main');
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
@@ -91,7 +91,7 @@
     catch (e){ why = e?.name || 'Error'; }
     if (tok !== mineNow || !hands){ if (!run?.going || !hands) deaf(); return false; }
     if (ears?.on) return true;
-    hands = false; MW.toast(why === 'NotAllowedError' ? 'Hands-free needs the microphone. Allow it for this site, then try again' : 'No microphone found. Tap Next line instead');
+    hands = false; MW.toast(why === 'NotAllowedError' ? MW.NATIVE ? 'Hands-free needs the microphone. Allow it in System Settings, Privacy & Security' : 'Hands-free needs the microphone. Allow it for this site, then try again' : 'No microphone found. Tap Next line instead');
     return false;
   }
   function handsFree(){

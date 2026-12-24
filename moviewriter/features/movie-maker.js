@@ -12,9 +12,12 @@
    state.extra.makerOff {week, days}. Shots is features/shot-list.js and Call Sheets is features/call-sheets.js. */
 (() => {
   const MW = window.MW;
-  if (!MW || MW.NATIVE || !MW.production) return;
+  if (!MW || !MW.production) return;
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  // a file of ours: the Mac app reads it from inside the app, where fetch is not allowed
+  const load = f => !MW.NATIVE ? fetch(f).then(r => { if (!r.ok) throw Error(f + ' ' + r.status); return r.arrayBuffer(); }) : new Promise((done, no) => {
+    const x = new XMLHttpRequest(); x.open('GET', f); x.responseType = 'arraybuffer'; x.onload = () => x.response?.byteLength ? done(x.response) : no(Error(f)); x.onerror = () => no(Error(f)); x.send(); });
   const small = matchMedia('(max-width:900px)');
   const main = $('#main');
   const by = (a, b) => String(a).localeCompare(String(b), undefined, {numeric:true, sensitivity:'base'});
@@ -138,7 +141,7 @@
     const o = far(true), n = far(false); return o.map((v, i) => Math.sqrt(n[i]) - Math.sqrt(v) + (v ? .5 : -.5)); // above 0 is ink
   }
   async function loadLogo(){
-    try { const [writer, maker, two, actor] = await Promise.all(['movie-writer', 'movie-maker', 'two-writers', 'movie-actor'].map(async f => [...(await (await fetch('app-icons/' + f + '.svg')).text()).matchAll(/<path[^>]* d="([^"]+)"/g)].map(x => x[1])));
+    try { const [writer, maker, two, actor] = await Promise.all(['movie-writer', 'movie-maker', 'two-writers', 'movie-actor'].map(async f => [...new TextDecoder().decode(await load('app-icons/' + f + '.svg')).matchAll(/<path[^>]* d="([^"]+)"/g)].map(x => x[1])));
       shapes = {writer:edges(writer), maker:edges(maker), two:edges(two, 2), actor:edges(actor)}; } catch { shapes = null; }
   }
   setTimeout(loadLogo, 1500);
@@ -847,7 +850,7 @@
     if (!on) return;
     const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase(); if (!mod) return;
     if (k === 'p'){ e.preventDefault(); e.stopPropagation(); makePdf(); }
-    else if (k === 'z' && e.target.tagName !== 'INPUT'){ e.preventDefault(); e.stopPropagation(); if (side === 'sheets' && calls.undo(e.shiftKey)) return; e.shiftKey ? MW.doRedo() : MW.doUndo(); MW.refreshNow(); render(); repaint(); }
+    else if (k === 'z' && e.target.tagName !== 'INPUT'){ e.preventDefault(); e.stopPropagation(); MW.maker.undo(e.shiftKey); }
     else if (k === 'f') leave(); // Find and Focus belong to the script
   }, true);
   MW.addCommand('Movie Maker', enter, '', 'Movie Maker');
@@ -876,8 +879,7 @@
   const LETTERS = Object.fromEntries(FACES.map(f => [f.id, f.widths]));
   async function loadFonts(){
     return fonts || (fonts = await Promise.all(FACES.map(async ({id, file, stem, widths}) => {
-      const r = await fetch('fonts/PublicSans-Print-' + file + '.ttf'); if (!r.ok) throw Error('font ' + r.status);
-      const u = new Uint8Array(await r.arrayBuffer()); let data = ''; for (let i = 0; i < u.length; i += 8192) data += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
+            const u = new Uint8Array(await load('fonts/PublicSans-Print-' + file + '.ttf')); let data = ''; for (let i = 0; i < u.length; i += 8192) data += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
       return {id, name:'PublicSans-' + file, data, stem, widths};
     })));
   }
@@ -1146,7 +1148,7 @@
       a.href = URL.createObjectURL(new Blob([bytes], {type:'application/pdf'}));
       a.download = (MW.safeName ? MW.safeName() : name) + ' ' + what + '.pdf'; document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      const check = kind === 'sheets' ? calls.check() : 0; MW.toast('PDF saved to your Downloads · ' + plural(pages.length, 'page') + (check ? ' · ' + plural(check, 'warning') + ' on this day' : ''), check ? 6000 : 3500);
+      const check = kind === 'sheets' ? calls.check() : 0; if (!MW.NATIVE) MW.toast('PDF saved to your Downloads · ' + plural(pages.length, 'page') + (check ? ' · ' + plural(check, 'warning') + ' on this day' : ''), check ? 6000 : 3500); else if (check) MW.toast(plural(check, 'warning') + ' on this day', 6000); // the Mac app asks where to save, then says so
     } catch (err){ console.error(err); MW.toast('Could not make the PDF. Try again.', 4000); }
   }
   // Schedule and Shots print more than one way, so their PDF button asks which. ⌘P makes the one on screen
@@ -1170,5 +1172,6 @@
   addEventListener('resize', () => shutWays()); new MutationObserver(() => { if ((side === 'schedule' || side === 'shots') && !pdf.hidden) pdf.setAttribute('aria-haspopup', 'menu'); else { pdf.removeAttribute('aria-haspopup'); pdf.removeAttribute('aria-expanded'); ways.hidden = true; } }).observe(pdf, {attributes:true, attributeFilter:['hidden', 'title']});
   Object.assign(calls, MW.callSheets({root, rows, sheet, count, view, esc, title, by, plural, two, f8, sum, CAT, LEFT, RIGHT, TIME, INK, items, told, place, putPlace, mins, tone, clock, oclock, readClock, dood, store, change, render:() => render(), show:s => show(s), goDay, isAway, head, words, picOk, film, span, wrap, cut}));
   Object.assign(shots, MW.shotList({root, rows, sheet, count, view, esc, plural, two, f8, TIME, told, hm, readTime, say, headHtml, change, read, goDay, shrink, named:() => named(), side:() => side, render:() => render()}));
-  MW.maker = {read, title, daysFor:k => { const D = read(); return calls.forPart(k, D, plan(D)); }, enter, leave, makePdf, logo:bend, get on(){ return on; }, get side(){ return side; }, get pdfName(){ return what(); }, show};
+  MW.maker = {read, title, daysFor:k => { const D = read(); return calls.forPart(k, D, plan(D)); }, enter, leave, makePdf, logo:bend, get on(){ return on; }, get side(){ return side; }, get pdfName(){ return what(); }, show,
+    undo:again => { if (!on) return false; if (!(side === 'sheets' && calls.undo(again))){ again ? MW.doRedo() : MW.doUndo(); MW.refreshNow(); render(); repaint(); } return true; }};
 })();

@@ -1197,7 +1197,7 @@
       const safe=x=>String(x).replace(/[\\/:*?"<>|]+/g,'').trim();
       a.download=safe(script)+' - '+safe(c.name)+' sides'+(day?' '+safe(day.short):'')+'.pdf';document.body.appendChild(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-      MW.toast('Sides saved to your Downloads · '+(out.length-1)+' pages',3500);
+      if(!MW.NATIVE)MW.toast('Sides saved to your Downloads · '+(out.length-1)+' pages',3500);
     }catch(err){console.error(err);MW.toast('Could not make the sides PDF.',4000);}
     finally{host.remove();}
   }

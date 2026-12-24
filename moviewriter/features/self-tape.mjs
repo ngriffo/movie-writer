@@ -27,7 +27,7 @@ export function selfTape(A){
       stream = x; stream.echo = echo; x.getTracks().forEach(t => t.onended = () => { if (stream !== x) return; roll ? finish() : off(); why = 'The camera stopped.'; draw(); });
     } catch (e){
       if (id !== opening) return;
-      why = e.name === 'NotAllowedError' ? 'Self Tape needs the camera and the microphone. Allow them for this site, then try again.' : e.name === 'NotFoundError' ? 'No camera found.' : e.name === 'NotSupportedError' ? 'This browser cannot film.' : 'The camera did not start.';
+      why = e.name === 'NotAllowedError' ? ('Self Tape needs the camera and the microphone. Allow them ' + (MW.NATIVE ? 'in System Settings, Privacy & Security' : 'for this site') + ', then try again.') : e.name === 'NotFoundError' ? 'No camera found.' : e.name === 'NotSupportedError' ? 'This browser cannot film.' : 'The camera did not start.';
     }
     draw();
   }

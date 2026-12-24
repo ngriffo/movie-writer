@@ -1981,6 +1981,7 @@ function boot(){
     try { const l = lib(); if(window.__MW_NATIVE_LIBRARY === null || Object.keys(l).length !== Object.keys(window.__MW_NATIVE_LIBRARY || {}).length) saveLib(l); } catch {}
     const report = () => { const r = [...document.querySelectorAll('.top button, .top input, .top a, .top select')].filter(e => e.offsetParent).map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; }); native({type:'rects', rects: r}); };
     window.addEventListener('resize', report); setTimeout(report, 300); setTimeout(report, 1500); on('opts', report);
+    new MutationObserver(() => setTimeout(report, 60)).observe(document.body, {attributes:true, attributeFilter:['class']}); // Movie Maker and Movie Actor have their own buttons up there
   }
   try { state.opts = JSON.parse(localStorage.getItem('moviewriter.opts') || '{"paper":true}'); } catch { state.opts = {}; }
   setOpt('_', 0);

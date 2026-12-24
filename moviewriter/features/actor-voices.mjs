@@ -84,7 +84,7 @@ export function voices(A){
       return true;
     } catch (e){
       stream?.getTracks().forEach(t => t.stop()); c.close().catch(() => {});
-      if (rec === mine) MW.toast(e.name === 'NotAllowedError' ? 'Recording needs the microphone. Allow it for this site, then try again' : e.name === 'NotFoundError' ? 'No microphone found' : 'The microphone did not start. Try again');
+      if (rec === mine) MW.toast(e.name === 'NotAllowedError' ? ('Recording needs the microphone. Allow it ' + (MW.NATIVE ? 'in System Settings, Privacy & Security' : 'for this site') + ', then try again') : e.name === 'NotFoundError' ? 'No microphone found' : 'The microphone did not start. Try again');
       return false;
     }
   }

@@ -57,7 +57,7 @@ final class MWWebView: WKWebView {
 }
 
 // MARK: - App
-final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKUIDelegate, WKNavigationDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate, NSWindowDelegate {
     let floatingMenu = NSMenu(title: "Floating Tools")
     var floatingItems: [String:NSMenuItem] = [:]
     var viewToggles:[String:NSMenuItem]=[:]
@@ -379,9 +379,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     // MARK: WKUIDelegate — file input, alerts, confirms
     func webView(_ w: WKWebView, runOpenPanelWith p: WKOpenPanelParameters, initiatedByFrame f: WKFrameInfo, completionHandler done: @escaping ([URL]?) -> Void) {
         let panel = NSOpenPanel()
-        panel.allowsMultipleSelection = true
+        panel.allowsMultipleSelection = p.allowsMultipleSelection
         panel.canChooseDirectories = false
-        panel.message = "Import Fade In, Final Draft or Fountain scripts. Select as many as you like."
         panel.beginSheetModal(for: window) { r in done(r == .OK ? panel.urls : nil) }
     }
     func webView(_ w: WKWebView, runJavaScriptAlertPanelWithMessage msg: String, initiatedByFrame f: WKFrameInfo, completionHandler done: @escaping () -> Void) {
@@ -401,8 +400,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         a.window.initialFirstResponder = tf
         a.beginSheetModal(for: window) { r in done(r == .alertFirstButtonReturn ? tf.stringValue : nil) }
     }
+    // Hands-free, recorded parts and Self Tape. macOS still asks the writer the first time.
+    func webView(_ w: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame f: WKFrameInfo, type: WKMediaCaptureType, decisionHandler d: @escaping (WKPermissionDecision) -> Void) {
+        d(f.isMainFrame && f.request.url?.isFileURL == true ? .grant : .deny)
+    }
+    // PDFs and takes made by the page: ask where to save them.
+    var downloads: [ObjectIdentifier: URL] = [:]
+    func webView(_ w: WKWebView, navigationAction a: WKNavigationAction, didBecome d: WKDownload) { d.delegate = self }
+    func download(_ d: WKDownload, decideDestinationUsing r: URLResponse, suggestedFilename name: String, completionHandler done: @escaping (URL?) -> Void) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = name
+        panel.canCreateDirectories = true
+        panel.isExtensionHidden = false
+        if let t = UTType(filenameExtension: (name as NSString).pathExtension) { panel.allowedContentTypes = [t] }
+        panel.beginSheetModal(for: window) { r in
+            guard r == .OK, let url = panel.url else { return done(nil) }
+            // A download never replaces a file, so it lands beside it first.
+            let part = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            self.downloads[ObjectIdentifier(d)] = url
+            done(part)
+            self.parts[ObjectIdentifier(d)] = part
+        }
+    }
+    var parts: [ObjectIdentifier: URL] = [:]
+    func downloadDidFinish(_ d: WKDownload) {
+        let id = ObjectIdentifier(d)
+        guard let url = downloads.removeValue(forKey: id), let part = parts.removeValue(forKey: id) else { return }
+        do {
+            if FileManager.default.fileExists(atPath: url.path) { _ = try FileManager.default.replaceItemAt(url, withItemAt: part) }
+            else { try FileManager.default.moveItem(at: part, to: url) }
+            toast("Saved " + url.lastPathComponent)
+        } catch { toast("Could not save: " + error.localizedDescription) }
+    }
+    func download(_ d: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+        let id = ObjectIdentifier(d)
+        parts.removeValue(forKey: id)
+        if downloads.removeValue(forKey: id) != nil { toast("Could not save: " + error.localizedDescription) }
+    }
     // Open external links in the default browser, never inside the app.
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler d: @escaping (WKNavigationActionPolicy) -> Void) {
+        if a.shouldPerformDownload { d(.download); return }
         if let u = a.request.url, a.navigationType == .linkActivated, u.scheme == "http" || u.scheme == "https" {
             NSWorkspace.shared.open(u); d(.cancel); return
         }
@@ -430,6 +467,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         i.keyEquivalentModifierMask = mods
         i.representedObject = script
         i.target = self
+        return i
+    }
+    /// Writing commands do nothing while Movie Maker or Movie Actor covers the script.
+    func writing(_ i: NSMenuItem) -> NSMenuItem {
+        if let s = i.representedObject as? String { i.representedObject = "if(!window.MW?.maker?.on&&!window.MW?.actor?.on){\(s)}" }
         return i
     }
     /// Runs a command-bar command by label; silently ignored if that feature isn't present.
@@ -469,11 +511,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             { let i=NSMenuItem(title:"Compare with Original PDF…",action:#selector(compareOriginal(_:)),keyEquivalent:"");i.target=self;return i }(),
             toggle("printColors","Print in color","MW.setOpt('printColors',!MW.state.opts.printColors)"),
             cmd("Print Revised Pages…","Print Revised Pages…"),
-            item("Print / Export PDF…", "MW.ACTIONS.print()", "p"),
+            item("Print / Export PDF…", "MW.maker?.on?MW.maker.makePdf():MW.actor?.on?MW.actor.pdf():MW.ACTIONS.print()", "p"),
         ])
         let edit = NSMenu(title: "Edit")
-        edit.addItem(item("Undo", "MW.doUndo()", "z"))
-        edit.addItem(item("Redo", "MW.doRedo()", "z", [.command, .shift]))
+        edit.addItem(item("Undo", "MW.actor?.on||MW.maker?.undo(false)||MW.doUndo()", "z"))
+        edit.addItem(item("Redo", "MW.actor?.on||MW.maker?.undo(true)||MW.doRedo()", "z", [.command, .shift]))
         edit.addItem(.separator())
         edit.addItem(NSMenuItem(title: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x"))
         edit.addItem(NSMenuItem(title: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c"))
@@ -491,23 +533,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             toggle("underlineHeadings","Underline scene headings","MW.setOpt('underlineHeadings',!MW.state.opts.underlineHeadings)"),
             toggle("numbers","Scene numbers","MW.ACTIONS.numbers()"),
             .separator(),
-            cmd("Dual Dialogue","Dual Dialogue","d"),
-            cmd("Insert Picture…","Insert picture…"),
-            cmd("Format Picture…","Format picture…"),
+            writing(cmd("Dual Dialogue","Dual Dialogue","d")),
+            writing(cmd("Insert Picture…","Insert picture…")),
+            writing(cmd("Format Picture…","Format picture…")),
             .separator(),
-            item("Bold", "MW.ACTIONS.bold && MW.ACTIONS.bold()", "b"),
-            item("Italic", "MW.ACTIONS.italic && MW.ACTIONS.italic()", "i"),
-            item("Underline", "MW.ACTIONS.underline && MW.ACTIONS.underline()", "u"),
-            item("Strikethrough", "MW.ACTIONS.strike && MW.ACTIONS.strike()", "x", [.command, .shift]),
+            writing(item("Bold", "MW.ACTIONS.bold && MW.ACTIONS.bold()", "b")),
+            writing(item("Italic", "MW.ACTIONS.italic && MW.ACTIONS.italic()", "i")),
+            writing(item("Underline", "MW.ACTIONS.underline && MW.ACTIONS.underline()", "u")),
+            writing(item("Strikethrough", "MW.ACTIONS.strike && MW.ACTIONS.strike()", "x", [.command, .shift])),
         ])
         _ = top("Script", [
-            item("Scene Heading", "MW.runCommand('Element: Scene Heading')", "1"),
-            item("Action", "MW.runCommand('Element: Action')", "2"),
-            item("Character", "MW.runCommand('Element: Character')", "3"),
-            item("Parenthetical", "MW.runCommand('Element: Parenthetical')", "4"),
-            item("Dialogue", "MW.runCommand('Element: Dialogue')", "5"),
-            item("Transition", "MW.runCommand('Element: Transition')", "6"),
-            item("Shot", "MW.runCommand('Element: Shot')", "7"),
+            writing(item("Scene Heading", "MW.runCommand('Element: Scene Heading')", "1")),
+            writing(item("Action", "MW.runCommand('Element: Action')", "2")),
+            writing(item("Character", "MW.runCommand('Element: Character')", "3")),
+            writing(item("Parenthetical", "MW.runCommand('Element: Parenthetical')", "4")),
+            writing(item("Dialogue", "MW.runCommand('Element: Dialogue')", "5")),
+            writing(item("Transition", "MW.runCommand('Element: Transition')", "6")),
+            writing(item("Shot", "MW.runCommand('Element: Shot')", "7")),
         ])
         func toggle(_ key:String,_ title:String,_ script:String,_ shortcut:String="")->NSMenuItem {
             let entry=item(title,script,shortcut,[.command,.shift]);viewToggles[key]=entry;return entry
@@ -523,6 +565,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         appearances.addItem(item("Customize…","MW.workspaceSettings.open()"))
         appearanceEntry.submenu=appearances
         let view = top("View", [
+            item("Movie Writer", "MW.maker?.leave();MW.actor?.leave()"),
+            item("Movie Maker", "MW.maker?.enter()"),
+            item("Movie Actor", "MW.actor?.enter()"),
+            .separator(),
             item("Insights", "MW.insights.toggle()", "i", [.command, .shift]),
             item("Workspace Settings…","MW.workspaceSettings.open()"),
             item("Scene Board","MW.board.open('cards')"),

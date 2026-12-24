@@ -5,7 +5,7 @@
    saved scripts, and gives a gentle reminder after real writing. */
 (() => {
   const mw = window.MW;
-  if (!mw || mw.NATIVE) return;
+  if (!mw) return;
 
   /* ---------- PDF writer ---------- */
   const WIN = {0x20AC:0x80,0x201A:0x82,0x0192:0x83,0x201E:0x84,0x2026:0x85,0x2020:0x86,0x2021:0x87,0x02C6:0x88,0x2030:0x89,0x0160:0x8A,0x2039:0x8B,0x0152:0x8C,0x017D:0x8E,
@@ -199,8 +199,9 @@
       try { mw.pagination.removePrint(); } catch {}
     }
   }
-  mw.ACTIONS.exportPdf = exportPdf;
   mw.pdfExport = {exportPdf, readSheet, readImages, writePdf, pdfString, winByte};
+  if (mw.NATIVE) return; // the Mac app prints scripts itself and keeps its own backups
+  mw.ACTIONS.exportPdf = exportPdf;
 
   /* ---------- backups ---------- */
   const SAMPLE = d => !!d && typeof movieWriterDemo !== 'undefined' && d.source === movieWriterDemo.source;

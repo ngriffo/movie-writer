@@ -22,6 +22,9 @@ html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-ca
   :is(#mk-pdf,#mk-display,#ac-voices):hover,#mk-display[aria-expanded=true]{background:var(--active,var(--hover))}
   #mk-pdf:disabled{opacity:.4;cursor:default}
   :is(#movie-maker,#movie-actor){--mi:var(--ink,var(--text));--ms:var(--sub,var(--dim));--ma:var(--active,var(--hover));position:fixed;inset:98px 0 0;z-index:19;display:grid;grid-template-columns:300px minmax(0,1fr);color:var(--mi)}
+  body.mac:not(#x) :is(#movie-maker,#movie-actor){top:64px}
+  body.mac:is(.maker,.actor) #document-workspace > #main{visibility:hidden} /* the Mac app keeps the script drawn, see document-views.css */
+  @media(max-width:1000px){body.mac:not(#x) :is(#movie-maker,#movie-actor){top:94px}}
   .mk-side{display:flex;flex-direction:column;min-height:0;padding:10px 0 0 15px}
   .mk-lists{display:flex;justify-content:space-between;padding:0 12px 14px 4px;flex:none}
   .mk-lists button{position:relative;border:0;background:none;color:var(--ms);font:500 13px var(--sans);padding:6px 10px;cursor:pointer}

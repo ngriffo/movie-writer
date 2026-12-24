@@ -35,12 +35,14 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>MOVIE WRITER</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.4.6</string>
+  <key>CFBundleShortVersionString</key><string>1.5.0</string>
   <key>SUFeedURL</key><string>https://github.com/ngriffo/movie-writer/releases/latest/download/appcast.xml</string>
   <key>SUPublicEDKey</key><string>M4Q7TOBQgQ47b2+lXlCqa7ebrYARTkwv8q1ydrydq6A=</string>
   <key>SUEnableAutomaticChecks</key><true/>
   <key>SUAutomaticallyUpdate</key><true/>
-  <key>CFBundleVersion</key><string>61</string>
+  <key>CFBundleVersion</key><string>62</string>
+  <key>NSMicrophoneUsageDescription</key><string>Movie Actor listens for when you stop talking, and records the parts and self tapes you choose to record. Recordings stay on this Mac.</string>
+  <key>NSCameraUsageDescription</key><string>Movie Actor films a self tape when you choose to record one. Takes stay on this Mac.</string>
   <key>NSLocalNetworkUsageDescription</key><string>Discover nearby Macs when you choose to host or join a shared writing session.</string>
   <key>NSBonjourServices</key><array><string>_mw-cowrite-v1._tcp</string><string>_mw-cowrite-v1._udp</string></array>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
