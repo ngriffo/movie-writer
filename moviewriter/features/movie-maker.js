@@ -123,7 +123,7 @@
   const narrow = () => small.matches || document.body.classList.contains('phone'); // Movie Maker needs the room
   const nameLogo = () => { const t = 'Switch to Movie ' + (MW.actor?.on ? 'Writer' : on || narrow() ? 'Actor' : 'Maker'); logo.title = t; logo.setAttribute('aria-label', t); };
   logo.onclick = () => { if (MW.actor?.on) MW.actor.leave(); else if (on || narrow()) MW.actor?.enter(); else enter(); };
-  const roomy = matchMedia('(min-width:1051px)'), mark = MW.logoLine(logo, word, load); // the heads need the room
+  const roomy = matchMedia('(min-width:1051px)'), mark = MW.logoMorph(logo, word, load); // the heads need the room
   const says = () => on ? 'maker' : MW.actor?.on ? 'actor' : roomy.matches && document.body.classList.contains('tw-two') ? 'two' : 'writer';
   const bend = () => { nameLogo(); mark.go(says()); };
   roomy.addEventListener('change', () => mark.snap(says()));

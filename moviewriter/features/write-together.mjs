@@ -357,7 +357,7 @@ function makeHeads(css, thin, isDark, ink, dim){ // css: width to draw at; thin:
 }
 const button = el('button'), line = el('span', 'sep'); button.id = 'tw-button'; button.type = 'button'; button.hidden = line.hidden = true; line.id = 'tw-line';
 ($('#film-name') || $('#docName')).before(button, line); button.onclick = () => show(button);
-const small = makeHeads(96, 3, () => !body.classList.contains('paper'), null, MW.DIM_HEADS);
+const small = makeHeads(96, 3, () => !body.classList.contains('paper'), null, [116, 115, 111]);
 let shown = '', wasDark = null;
 new MutationObserver(() => { const d = !body.classList.contains('paper'); if(d !== wasDark && shown){ wasDark = d; small.draw(); } }).observe(body, {attributes: true, attributeFilter: ['class', 'style']});
 // a new link: the header opens a space, then the heads fade up in it

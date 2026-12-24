@@ -39,10 +39,10 @@
 #tw-button[hidden],#tw-line[hidden]{display:none}
 #tw-button .tw-heads{width:48px}
 #tw-button:focus-visible{outline:2px solid currentColor}
-/* 2 Movie Writers: the heads stand beside the logo, where the line grew them (logo-line.js) */
+/* 2 Movie Writers: the heads stand beside the logo, see logo-morph.js */
 html body.logo-two .toolbar-wordmark{width:118px;-webkit-mask:url('../app-icons/two-writers.svg') 0 .5px/116px 31.25px no-repeat;mask:url('../app-icons/two-writers.svg') 0 .5px/116px 31.25px no-repeat}
-.brand #tw-button{position:absolute;left:122.03px;top:1.61px;margin:0;padding:0}
-#side-switch.morph~#tw-button{opacity:0}
+.brand :is(#tw-button,.logo-heads){position:absolute;left:122.03px;top:1.61px;margin:0;padding:0}
+.logo-heads{width:48px;pointer-events:none}
 body.logo-two #tw-line{display:none}
 @media (max-width:1050px){#tw-button{margin:0 2px 0 6px;padding:3px}#tw-button .tw-heads{width:38px}#tw-line{display:none}}
 

@@ -6,7 +6,7 @@ body{--mk-type:'Public Sans',var(--sans)}
 #side-switch:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-cal,#mk-off,#mk-kinds,#mk-ways,#mk-pick,#mk-move,.mk-secs,#mk-head *,.mk-opt,.mk-lists)[hidden]{display:none!important}
 #side-switch{position:relative}
-#side-switch canvas{position:absolute;left:-32.5px;top:-1.5px;width:178px;height:35.5px;display:none;pointer-events:none;overflow:visible}
+#side-switch canvas{position:absolute;left:-27.75px;top:0;width:118px;height:40px;display:none;pointer-events:none;overflow:visible}
 #side-switch.morph canvas{display:block}
 @media screen{
   html body.maker:not(#x) .toolbar-wordmark{width:83px;-webkit-mask:url('../app-icons/movie-maker.svg') 2.5px .5px/80.364px 31.25px no-repeat;mask:url('../app-icons/movie-maker.svg') 2.5px .5px/80.364px 31.25px no-repeat}
