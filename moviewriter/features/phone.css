@@ -87,7 +87,7 @@
 
   /* Board and Insights: the title is already in the bar above */
   body.phone .board-brand,body.phone .ins-title{display:none!important}
-  html body.phone:not(.mac) #document-workspace :is(.board-root,.board-bar,.board-body,.ins-dash,.ins-shell,.ins-top){background:var(--ph-desk)!important}
+  html body.phone #document-workspace :is(.board-root,.board-bar,.board-body,.ins-dash,.ins-shell,.ins-top){background:var(--ph-desk)!important}
   body.phone .ins-metrics nav{grid-template-columns:1fr 1fr!important;column-gap:20px}
   body.phone .ins-metrics nav button{padding:14px 0!important}
   body.phone .ins-metrics nav button::before{display:none}
@@ -130,7 +130,7 @@
   body.phone #title-inspector section textarea{min-height:46px;padding:11px 12px;border-radius:10px;field-sizing:content;line-height:1.35}
 
   /* find: replace on its own line under its box, and the two filters side by side */
-  html body.phone:not(.mac) .room-find{top:calc(var(--ph-top) + var(--ph-shift,0px) + 8px)!important}
+  html body.phone .room-find{top:calc(var(--ph-top) + var(--ph-shift,0px) + 8px)!important}
   body.phone .room-input input:focus-visible{outline:none!important;box-shadow:none!important}
   body.phone .room-find:not(.rep-open) .room-rep{display:none}
   body.phone .room-rep>.room-frow{height:auto;flex-wrap:wrap;gap:8px;padding:2px 0 8px 32px}

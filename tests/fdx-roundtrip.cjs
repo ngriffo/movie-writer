@@ -28,7 +28,10 @@ assert.equal(result.blocks[1].m.notes[0].text,'Keep & hold.');
 assert.equal(result.blocks[4].m.dual,true);
 assert.deepEqual(result.blocks[7].m.picture,original[7].m.picture);
 assert.deepEqual(result.extra.pageLocks.pages.map(p=>[result.extra.pageLocks.records.findIndex(r=>r.id===p.id),p.offset,p.label]),anchors.map(a=>[a.index,a.offset,a.label]));
-assert.deepEqual(result.title.importedLines,lines);
+// The importer adds measurements to each title line; check everything we wrote came back.
+assert.equal(result.title.importedLines.length,lines.length);
+lines.forEach((l,i)=>{for(const k in l)if(k!=='bookmark')assert.equal(result.title.importedLines[i][k],l[k],'title line '+i+' '+k)});
+assert.deepEqual(result.title.importedLines.map(l=>l.bookmark),[undefined,'title','date']);
 assert.equal(result.title.date,'First draft');
 const mixed=importer.parseFdx('<FinalDraft><Content><Paragraph Type="Action"><Text>First </Text><Text RevisionID="1">blue</Text><Text RevisionID="2"> pink</Text></Paragraph></Content><Revisions><Revision ID="1" Name="Blue"/><Revision ID="2" Name="Pink"/></Revisions></FinalDraft>');
 const mixedAgain={runs:importer.parseFdx(exportFdx(mixed.blocks,mixed.title)).blocks[0].m.rr};
@@ -55,7 +58,8 @@ const placements=new Map([[0,{width:75,height:75,x:380,first:0}],[1,{width:75,he
 const illustratedCover={importedLines:[{text:'',alignment:'right',picture:{...pic,scale:.75}}]};
 const paired=exportFdx(pair,illustratedCover,[],placements);
 assert.equal((paired.match(/<Picture /g) || []).length,3);
-assert.match(paired,/<Paragraph Type="Action" LeftIndent="1.50" RightIndent="7.50" Alignment="Right">/);
+const tag=paired.match(/<Content>\s*(<Paragraph [^>]*>)/)[1];
+for(const at of ['Type="Action"','LeftIndent="1.50"','RightIndent="7.50"','Alignment="Right"'])assert.ok(tag.includes(at),at);
 const imported=importer.parseFdx(paired);
 assert.equal(imported.blocks[1].m.picture.pairId,imported.blocks[0].m.picture.pairId);
 assert.equal(imported.blocks[1].m.picture.pairOffset,85/.75);

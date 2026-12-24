@@ -21,7 +21,7 @@ tar -xf "$ARCHIVE" -C "$SPARKLE" ./Sparkle.framework ./LICENSE
 ditto "$SPARKLE/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 swiftc -F "$SPARKLE" -framework Sparkle -Xlinker -rpath -Xlinker '@executable_path/../Frameworks' -module-cache-path "$BUILD/module-cache" -O -swift-version 5 main.swift Updates.swift StartupLibrary.swift WorkspacePanels.swift ReferenceLayouts.swift OriginalPDF.swift ProofComparison.swift Collaboration.swift NearbyWriting.swift -o "$APP/Contents/MacOS/MOVIE WRITER" -framework Cocoa -framework WebKit -target arm64-apple-macos13.0
 cp AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
-cp -R "$ROOT/Notices" "$APP/Contents/Resources/Notices"
+mkdir -p "$APP/Contents/Resources/Notices"
 cp "$SPARKLE/LICENSE" "$APP/Contents/Resources/Notices/Sparkle.txt"
 rsync -a --exclude '.*' "$ROOT/moviewriter/" "$APP/Contents/Resources/web/"
 

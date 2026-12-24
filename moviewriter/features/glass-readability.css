@@ -33,8 +33,6 @@
     backdrop-filter: var(--chrome-filter);
   }
   body:not(.frosted) .atmos, body.paper:not(.frosted) .atmos { background: none; }
-  body:not(.frosted) .rail .scene-item .tag { color: var(--dim); }
-  body:not(.frosted) :is(.rail .scene-item.cur .n, .dock .chip.on kbd) { color: var(--chrome-active); }
   body:not(.frosted) .dock:hover .chip kbd { opacity: 1; }
   body:not(.frosted) .glass :focus-visible { outline: 2px solid var(--chrome-text); outline-offset: -2px; }
 }
@@ -65,9 +63,6 @@
     color: #fff;
     background-color: rgba(17,20,25,var(--chrome-alpha));
     background-image: none;
-  }
-  body[data-desk-color="black"]:not(.paper) :is(.chip,.tabs button,.stats label,.scene-item .meta,.scene-item .n,.readout label,.status,.room-goal-u) {
-    color: var(--chrome-caption);
   }
   body[data-desk-color="black"]:not(.paper) .ico {color:#f6f8fa}
   body[data-desk-color="black"]:not(.paper) :is(.chip.on,.tabs button.on,.writing-view button[aria-pressed=true]) {background:#454d59;color:white}

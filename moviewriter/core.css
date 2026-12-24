@@ -199,17 +199,13 @@ body.focus-dim #editor .b.active{opacity:1}
 .chip kbd{font-size:9.5px;padding:0 4px;opacity:0;border-bottom-width:1px;transition:opacity .2s}
 .dock:hover .chip kbd{opacity:.6}
 .chip:hover{color:var(--text);background:var(--hover)}
-.chip.on{color:var(--text);background:var(--hover);box-shadow:inset 0 0 0 1px var(--hair2)}
 .chip.on::after{content:"";position:absolute;left:12px;right:12px;bottom:4px;height:2px;border-radius:2px;background:var(--accent);box-shadow:var(--accent-glow)}
-.chip.on kbd{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
 .readout{display:flex;align-items:baseline;gap:14px;padding:0 10px 0 4px;font:400 14px var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .readout label{color:var(--faint);letter-spacing:.22em;margin-right:6px;font:400 8px var(--mono)}
 .readout s{text-decoration:none;color:var(--faint);margin:0 2px}
 
 /* ---------- focus mode ---------- */
 body.focus .rail{opacity:0;transform:translateX(-24px);pointer-events:none}
-body.focus main{padding-left:24px}
-body.focus .dock{left:50%}
 body.focus .top{opacity:.0}
 body.focus .top:hover{opacity:1}
 body.focus .dock{opacity:.0}
@@ -300,13 +296,9 @@ body.paper #palModal.drop{background:none}
 /* ---------- narrow windows ---------- */
 @media (max-width:1100px){
   :root{--rail-w:236px}
-  .chip span.l{display:none}
-  .doc-name{width:180px}
 }
 @media (max-width:860px){
   .rail{opacity:0;pointer-events:none;transform:translateX(-24px)}
-  main{padding-left:16px;padding-right:16px}
-  .dock{left:50%}
   .cmdk span,.status em{display:none}
   .readout{display:none}
 }
@@ -445,7 +437,6 @@ body.writing-pages #editor{position:relative}
 .picture-handle[hidden]{display:none}
 body.picture-resizing,body.picture-resizing *{cursor:nwse-resize!important;user-select:none}
 /* sidebar tabs size to their words so "Breakdown" isn't cut off */
-.seg.tabs button{flex:1 1 auto;padding-inline:3px;letter-spacing:.12em}
 #palIn:focus,#palIn:focus-visible{outline:none;box-shadow:none}
 
 .char-item .av{cursor:pointer}

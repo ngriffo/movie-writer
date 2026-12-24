@@ -4,11 +4,11 @@ By [Nicholas Griffo](https://nicholasgriffo.com)
 
 [Try Movie Writer in your browser](https://movie-writer.vercel.app/)
 
-Write a screenplay, open the graph icon for Insights, or use the Scene Board to jump between locations. The browser edition saves drafts in the current browser.
+Write a screenplay, plan the shoot in Movie Maker, and practice lines in Movie Actor. The website and the Mac app are the same program. Your scripts stay on your computer.
 
 ## Install
 
-1. [Download Movie Writer for Mac](https://github.com/ngriffo/movie-writer/releases/download/v1.4.6/MovieWriter-1.4.6-AppleSilicon.dmg).
+1. [Download Movie Writer for Mac](https://github.com/ngriffo/movie-writer/releases/latest).
 2. Open the disk image, drag **Movie Writer** to **Applications**, then double-click it there.
 
 **Why macOS may ask for approval.** I distribute Movie Writer without an Apple Developer ID certificate. The current build uses an ad-hoc signature and hasn’t been notarized by Apple, so macOS may say it can’t verify the developer.
@@ -27,13 +27,9 @@ Use the appearance control in the toolbar for light, dark, or light paper on a b
 
 ## Arrange your editor
 
-Movie Writer 1.3 adds a resizable scene navigator, movable writing tools, detachable Mac windows and named workspace layouts. Drag the navigator edge to resize it. Open View → Workspace Settings to arrange panels, customize toolbar actions and sidebar tabs, or save a layout.
+Drag the edge of the scene list to resize it, or put it on the right or let it float. Open the settings button in the toolbar to arrange panels, customize the toolbar, or save a layout.
 
 Choose **Writing colors** in Workspace Settings for a black desk with white or warm off-white pages, or set custom desk, paper, ink and cursor colors. Save these colors with a named layout. The settings affect the writing view and proof on screen. Printed pages use the document formatting.
-
-## Upgrading from 1.1
-
-Version 1.2 uses its own library in Application Support. Starting with 1.2.1, open a Classic .moviewriter document to import a library copy with its formatted title page and illustrations. You can also import Fade In, Final Draft, and Fountain files. The Classic source is available in the Classic directory.
 
 ## Build
 

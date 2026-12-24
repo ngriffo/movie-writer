@@ -17,14 +17,12 @@
   .workspace-grip::before{content:'⠿';color:var(--faint)}
   .workspace-arranging .workspace-grip{display:flex}
   .workspace-arranging .rail>.workspace-grip{align-self:center;margin-top:7px}
-  .workspace-arranging .dock{max-width:calc(100vw - 16px)}
   .workspace-dragging,.workspace-dragging *{user-select:none!important}
   .workspace-dragging main,.workspace-dragging .dock,.workspace-dragging .rail{transition:none!important}
   .workspace-dragging .workspace-grip{cursor:grabbing}
-  .top .doc-name{min-width:70px;flex:0 1 280px}
   .top .tools{flex:none}
-  @media(max-width:1050px){.top{gap:5px}.top .cmdk kbd,.top .status{display:none}.top .doc-name{width:120px}.top .tools .sep{margin:0 2px}}
-  @media(max-width:840px){.top .cmdk span{display:none}.top .cmdk kbd{display:block}.top .cmdk{padding:0 4px}.top .tools .ico{width:28px}}
+  @media(max-width:1050px){.top .tools .sep{margin:0 2px}}
+  @media(max-width:840px){.top .cmdk span{display:none}}
 }
 @media print{.workspace-resize,.workspace-height,.workspace-grip{display:none!important}}
 
@@ -72,18 +70,9 @@
   body .top.hud :is(.browser-tools,.browser-help):hover {border-color:var(--faint)}
 }
 @media screen and (max-width:960px) {
-  body .top.hud {gap:5px}
-  body .top.hud .doc-name {flex:0 1 112px;min-width:54px}
   body .top.hud .tools {flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:thin}
-  body .top.hud .tools > * {flex-shrink:0}
   body .top.hud .tools:not(.workspace-reordered) :is(.browser-tools,.browser-help) {order:-1}
-  body .top.hud .browser-tools kbd {display:none}
 }
 @media screen and (max-width:940px) {
   body .top.hud {flex-wrap:wrap;height:80px;align-content:center;row-gap:1px}
-  body .top.hud .doc-name {flex:1 1 70px}
-  body .top.hud > .spacer {display:none}
-  body .top.hud .tools {flex:1 1 100%}
-  body:not(.mac) .rail:not(.workspace-positioned) {top:100px}
-  body:not(.mac) main {padding-top:106px}
 }
