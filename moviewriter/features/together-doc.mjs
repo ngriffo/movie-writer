@@ -5,7 +5,10 @@ const MW = window.MW, J = JSON.stringify;
 
 // what goes to the partner. Drafts, notes and Vision pictures stay here unless the writer ticks the box; pictures always stay.
 const PRIVATE_META = new Set(['notes', 'vision', 'synopsis', 'tags']);
-const SHARED_EXTRA = ['layout', 'castSeed', 'castColors', 'castCustom', 'filmStock', 'pageLocks', 'makerHead', 'makerAway', 'makerOff', 'makerDays', 'makerCrew', 'makerActors', 'makerPlaces', 'makerHide'];
+const SHARED_EXTRA = ['layout', 'castSeed', 'castColors', 'castCustom', 'filmStock', 'pageLocks', 'makerHead', 'makerAway', 'makerOff', 'makerDays', 'makerCrew', 'makerActors', 'makerPlaces', 'makerHide', 'makerFrame'];
+// each storyboard picture is shared by itself, so adding one does not send the others again
+const isPic = n => /^pic:[a-z0-9]{1,40}$/.test(n), texts = new WeakMap();
+const picText = p => { if(!texts.has(p)) texts.set(p, JSON.stringify(p)); return texts.get(p); };
 const DRAFTS_EXTRA = ['room', 'sceneTakes', 'board', 'production'];
 const newId = () => crypto.randomUUID().slice(0, 13);
 const parse = s => { try { return JSON.parse(s); } catch { return undefined; } };
@@ -215,6 +218,7 @@ export function openDoc({notes, host, update, drawn}){
     const s = MW.state, out = new Map([['name', J(s.name || 'Untitled')]]);
     Object.keys(s.title || {}).forEach(k => { if(s.title[k] !== undefined) out.set('title:' + k, J(s.title[k])); });
     SHARED_EXTRA.forEach(k => { if(s.extra?.[k] !== undefined) out.set('extra:' + k, J(s.extra[k])); });
+    Object.entries(s.extra?.makerPics || {}).forEach(([k, p]) => { if(p && typeof p === 'object' && isPic('pic:' + k)) out.set('extra:pic:' + k, picText(p)); });
     return out;
   }
   function readInfo(){
@@ -312,11 +316,12 @@ export function openDoc({notes, host, update, drawn}){
     MW.scheduleSave(); MW.refresh(); drawn();
   }
   function drawInfo(){
-    const now = new Map(); info.forEach((v, k) => { if(typeof v === 'string' && (k === 'name' || k.startsWith('title:') || SHARED_EXTRA.includes(k.slice(6)))) now.set(k, v); });
+    const now = new Map(); info.forEach((v, k) => { if(typeof v === 'string' && (k === 'name' || k.startsWith('title:') || SHARED_EXTRA.includes(k.slice(6)) || (k.startsWith('extra:') && isPic(k.slice(6))))) now.set(k, v); });
     let title = false; const s = MW.state;
     const set = (k, v) => {
       if(k === 'name'){ const n = typeof v === 'string' ? v.slice(0, 200) : 'Untitled', f = document.getElementById('docName'); s.name = n; if(document.activeElement !== f){ f.value = n; f.dispatchEvent(new Event('input')); } return; }
       const [where, name] = [k.slice(0, 5), k.slice(6)]; if(name === '__proto__') return;
+      if(where === 'extra' && isPic(name)){ const P = ((s.extra ||= {}).makerPics ||= {}); if(v && typeof v === 'object') P[name.slice(4)] = v; else delete P[name.slice(4)]; return; }
       const to = where === 'title' ? (s.title ||= {}) : (s.extra ||= {}); if(where === 'title') title = true;
       if(v === undefined) delete to[name]; else to[name] = v;
     };
@@ -500,7 +505,7 @@ export function openDoc({notes, host, update, drawn}){
     /* title, blocks: what a partner's first copy is made of */
     copy(){
       index(); const title = {}, extra = {};
-      info.forEach((v, k) => { const o = parse(v), n = k.slice(6); if(o === undefined || n === '__proto__') return; if(k.startsWith('title:')) title[n] = o; else if(k.startsWith('extra:') && SHARED_EXTRA.includes(n)) extra[n] = o; });
+      info.forEach((v, k) => { const o = parse(v), n = k.slice(6); if(o === undefined || n === '__proto__') return; if(k.startsWith('title:')) title[n] = o; else if(k.startsWith('extra:') && SHARED_EXTRA.includes(n)) extra[n] = o; else if(k.startsWith('extra:') && isPic(n) && o && typeof o === 'object') (extra.makerPics ||= {})[n.slice(4)] = o; });
       return {name: String(parse(info.get('name')) || 'Untitled').slice(0, 200), title, extra, blocks: order.map(id => { const {t, x, r, m} = read(cells.get(id)); return {t, x, ...(Object.keys(m).length && {m}), ...(r.length && {r})}; })};
     },
     /* before a new partner gets the script: lines deleted earlier go for good */

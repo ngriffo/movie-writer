@@ -325,15 +325,16 @@
   function showPic(){ picBtn.innerHTML = newPic ? '<img src="' + newPic.src + '" alt="">' : 'Add a picture or logo'; picBtn.setAttribute('aria-label', newPic ? 'Change picture' : 'Add a picture or logo'); form.querySelector('[data-nopic]').hidden = !newPic; }
   function openHead(){ const h = head(); newPic = picOk(h); form.querySelectorAll('[name]').forEach(f => { f.value = words(h, f.name); }); showPic(); form.showModal(); form.querySelector('[name=company]').focus(); }
   // kept small, on white, so it saves with the script and prints cleanly
-  async function takePic(f){
-    if (!f) return; const url = URL.createObjectURL(f), img = new Image();
+  async function shrink(f, max, q){
+    const url = URL.createObjectURL(f), img = new Image();
     try {
-      img.src = url; await img.decode(); const k = Math.min(1, 720 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+      img.src = url; await img.decode(); if (!img.naturalWidth) throw Error('no size'); const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
       const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-      newPic = {src:c.toDataURL('image/jpeg', .88), w:c.width, h:c.height}; showPic();
-    } catch { MW.toast('That picture could not be opened. Try a JPG or PNG.', 4000); } finally { URL.revokeObjectURL(url); }
+      return {src:c.toDataURL('image/jpeg', q), w:c.width, h:c.height};
+    } finally { URL.revokeObjectURL(url); }
   }
+  async function takePic(f){ if (f) try { newPic = await shrink(f, 720, .88); showPic(); } catch { MW.toast('That picture could not be opened. Try a JPG or PNG.', 4000); } }
   picBtn.onclick = () => file.click(); file.onchange = () => { takePic(file.files[0]); file.value = ''; };
   form.querySelector('[data-nopic]').onclick = () => { newPic = null; showPic(); picBtn.focus(); };
   form.querySelector('[data-cancel]').onclick = () => form.close('no');
@@ -695,7 +696,8 @@
     sheet.innerHTML = headHtml(true) + (total ? (sched === 'cast' ? doodHtml() : boardHtml()) : '<h1>No scenes yet</h1>');
     if (across) { const t = sheet.querySelector('.mk-dood'); if (t) t.scrollLeft = across; }
   }
-  const what = () => side === 'sheets' ? 'Call Sheet' : side === 'shots' ? 'Shot List' : side !== 'schedule' ? 'Breakdown' : sched === 'cast' ? 'Day Out of Days' : 'Schedule';
+  const named = () => { pdf.title = what() + ' PDF  ⌘P'; };
+  const what = () => side === 'sheets' ? 'Call Sheet' : side === 'shots' ? (shots.boards() ? 'Storyboard' : 'Shot List') : side !== 'schedule' ? 'Breakdown' : sched === 'cast' ? 'Day Out of Days' : 'Schedule';
   function show(which){
     if (!on || side === which) return;
     keep(); done(true); calls.done(true); calls.forget(); shots.done(true); shots.forget(); shutCal(); shutKinds(); shutOff(); closePanel(); side = which; picked.clear(); anchor = null; sched = null;
@@ -857,7 +859,8 @@
   MW.addCommand('Day Out of Days PDF', () => makePdf('dood'), '', 'Movie Maker');
   MW.addCommand('Production Header', () => { enter(); if (on) openHead(); }, '', 'Movie Maker');
   MW.addCommand('Shot List', () => { enter(); show('shots'); }, '', 'Movie Maker');
-  MW.addCommand('Shot List PDF', () => makePdf('shotsall'), '', 'Movie Maker');
+  MW.addCommand('Shot List PDF', () => makePdf('shotslist'), '', 'Movie Maker');
+  MW.addCommand('Storyboard PDF', () => makePdf('shotsboards'), '', 'Movie Maker');
   MW.addCommand('Call Sheets', () => { enter(); show('sheets'); }, '', 'Movie Maker');
   MW.addCommand('Call Sheet PDF', () => { enter(); if (on){ show('sheets'); makePdf('sheets'); } }, '', 'Movie Maker');
   MW.addCommand('Schedule', () => { enter(); show('schedule'); }, '', 'Movie Maker');
@@ -972,22 +975,44 @@
       }
       return pages;
     }
+    // a picture in its frame, filling it or all of it showing, cut to the frame the same as on screen
+    const still = (x, yy, w, h, s) => {
+      const p = s.pic; if (p){ const k = Math[s.f ? 'min' : 'max'](w / p.w, h / p.h), a = p.w * k, b = p.h * k; pics.push({x:(x + (w - a) / 2) * PX, y:(yy + (h - b) / 2) * PX, w:a * PX, h:b * PX, pw:p.w, ph:p.h, data:atob(p.src.split(',')[1]), clip:round(x, yy, w, h, 3) + 'W n '}); }
+      raw += '0.6 G 0.75 w ' + round(x, yy, w, h, 3) + 'S\n';
+    };
     // the shot list: each scene, then its shots with a box to tick
     if (kind.shots){
       const W = {s:92, a:74, m:72, l:44, c:60, e:92, t:46}, X = {}; let right = R0 - 8; [...kind.cols].reverse().forEach(([k]) => { X[k] = k === 't' ? right : right - W[k] + 8; right -= W[k]; });
-      const dx = L0 + 84, dw = right - dx - 4, begin = () => { start(kind.title, kind.facts); rule(L0, R0, y, 1); y += 16; [[L0 + 32, 'Shot'], [dx, 'Description'], ...kind.cols.map(([k, n]) => [X[k], n, k === 't'])].forEach(c => text(c[0], y, c[1], 10.5, 'F22', {right:c[2]})); y += 8; rule(L0, R0, y, 1); };
+      const px = L0 + 80, small = kind.pics && right - px - 96 > 100, th = Math.round(78 / kind.shape), dx = small ? px + 92 : L0 + 84, dw = right - dx - 4, begin = () => { const first = !pages.length; start(kind.title, kind.facts); if (kind.boards && !first) return void (y -= 16); rule(L0, R0, y, 1); if (kind.boards) return; y += 16; [[L0 + 32, 'Shot'], ...(small ? [[px, 'Picture']] : []), [dx, 'Description'], ...kind.cols.map(([k, n]) => [X[k], n, k === 't'])].forEach(c => text(c[0], y, c[1], 10.5, 'F22', {right:c[2]})); y += 8; rule(L0, R0, y, 1); };
       const head = ({s, line, shots}, more) => {
         const side = plural(shots.length, 'shot'), room = R0 - 8 - span(side, 11) - 16; y += 31; let x = L0 + 8; x += text(x, y, s.label, 14, 'F21') + 12; const n = cut(s.home.name, room - x - 90, 14, 'F21'); x += text(x, y, n, 14, 'F21') + 14; [s.ie, TIME[s.dn]].filter(Boolean).forEach(t => { x += text(x, y, t) + 12; });
         text(R0 - 8, y, side, 11, 'F20', {right:1}); const l = more ? ['continued'] : line ? wrap(line, R0 - L0 - 16) : []; l.forEach(t => { y += 15; text(L0 + 8, y, t, 11, 'F20', {grey:'0.3'}); }); y += 8; rule(L0, R0, y, 1);
       };
       begin();
+      if (kind.boards){
+        const w = (R0 - L0 - 32) / 3, h = w / kind.shape;
+        kind.scenes.forEach(q => {
+          const R = []; q.shots.forEach((x, i) => { if (i % 3 === 0) R.push([]); R.at(-1).push({x, L:x.d ? wrap(x.d, w) : []}); }); const high = r => 12 + h + 19 + Math.max(0, ...r.map(c => c.L.length)) * 13 + 4;
+          if (y + 39 + (q.line ? wrap(q.line, R0 - L0 - 16).length * 15 : 0) + (R[0] ? high(R[0]) : 0) > END){ finish(); begin(); }
+          head(q);
+          R.forEach(r => {
+            if (y + high(r) > END){ finish(); begin(); head(q, true); }
+            r.forEach(({x, L}, i) => {
+              const a = L0 + i * (w + 16), t = y + 12, b = t + h + 17; still(a, t, w, h, x); box(a, b - 9, x.n); let e = a + 17; e += text(e, b, x.no, 11, 'F21') + 8; let z = a + w; if (x.time) z -= text(z, b, x.time, 11, 'F20', {right:1}) + 9; if (x.l){ const l = cut(x.l, 60, 11); z -= text(z, b, l, 11, 'F20', {right:1}) + 9; }
+              if (x.s) text(e, b, cut(x.s, z - e, 11)); L.forEach((s, j) => text(a, b + 15 + j * 13, s));
+            });
+            y += high(r);
+          });
+        });
+        finish(); return pages;
+      }
       kind.scenes.forEach(q => {
-        const R = q.shots.map(x => { const c = [[L0 + 32, wrap(x.no, 46, 11, 'F21'), 'F21'], [dx, x.d ? wrap(x.d, dw) : []], ...kind.cols.filter(([k]) => k !== 't').map(([k]) => [X[k], x[k] ? wrap(x[k], W[k] - 8) : []])]; return {x, c, h:25 + (Math.max(1, ...c.map(z => z[1].length)) - 1) * 13}; });
+        const R = q.shots.map(x => { const c = [[L0 + 32, wrap(x.no, 46, 11, 'F21'), 'F21'], [dx, x.d ? wrap(x.d, dw) : []], ...kind.cols.filter(([k]) => k !== 't').map(([k]) => [X[k], x[k] ? wrap(x[k], W[k] - 8) : []])]; return {x, c, h:25 + (Math.max(1, ...c.map(z => z[1].length)) - 1) * 13}; }); if (small) R.forEach(r => { r.h = Math.max(r.h, th + 12); });
         if (y + 39 + (q.line ? wrap(q.line, R0 - L0 - 16).length * 15 : 0) + (R[0]?.h || 0) > END){ finish(); begin(); }
         head(q);
         R.forEach(({x, c, h}) => {
           if (y + h > END){ finish(); begin(); head(q, true); }
-          const at = y + 16; box(L0 + 8, at - 9, x.n); c.forEach(([a, L, f]) => L.forEach((t, j) => t && text(a, at + j * 13, t, 11, f || 'F20'))); if (X.t && x.time) text(X.t, at, x.time, 11, 'F20', {right:1}); y += h; rule(L0, R0, y);
+          const at = y + (small ? Math.max(16, h / 2 - (Math.max(1, ...c.map(z => z[1].length)) - 1) * 6.5 + 4) : 16); if (small) still(px, y + (h - th) / 2, 78, th, x); box(L0 + 8, at - 9, x.n); c.forEach(([a, L, f]) => L.forEach((t, j) => t && text(a, at + j * 13, t, 11, f || 'F20'))); if (X.t && x.time) text(X.t, at, x.time, 11, 'F20', {right:1}); y += h; rule(L0, R0, y);
         });
       });
       finish(); return pages;
@@ -1108,7 +1133,7 @@
     return pages;
   }
   async function makePdf(kind = side === 'schedule' && sched === 'cast' ? 'dood' : side){
-    keep(); done(true); calls.done(true); shots.done(true); const data = read(), list = /^shots/.test(kind) && shots.print(data, plan(data), kind === 'shotsall'), what = list ? list.title.replace(',', '') : {schedule:'Schedule', oneline:'One-Line Schedule', dood:'Day Out of Days', sheets:'Call Sheet ' + calls.name()}[kind] || 'Breakdown';
+    keep(); done(true); calls.done(true); shots.done(true); const data = read(), list = /^shots/.test(kind) && shots.print(data, plan(data), kind !== 'shots', {shotslist:false, shotsboards:true}[kind]), what = list ? list.title.replace(',', '') : {schedule:'Schedule', oneline:'One-Line Schedule', dood:'Day Out of Days', sheets:'Call Sheet ' + calls.name()}[kind] || 'Breakdown';
     if (!data.scenes.length){ MW.toast('No scenes yet'); return; }
     if (kind === 'dood' && !data.cast.length){ MW.toast('No cast yet'); return; }
     if (list && !list.total){ MW.toast('No shots yet'); return; }
@@ -1144,6 +1169,6 @@
   document.addEventListener('pointerdown', e => { if (!ways.contains(e.target) && !pdf.contains(e.target)) shutWays(); });
   addEventListener('resize', () => shutWays()); new MutationObserver(() => { if ((side === 'schedule' || side === 'shots') && !pdf.hidden) pdf.setAttribute('aria-haspopup', 'menu'); else { pdf.removeAttribute('aria-haspopup'); pdf.removeAttribute('aria-expanded'); ways.hidden = true; } }).observe(pdf, {attributes:true, attributeFilter:['hidden', 'title']});
   Object.assign(calls, MW.callSheets({root, rows, sheet, count, view, esc, title, by, plural, two, f8, sum, CAT, LEFT, RIGHT, TIME, INK, items, told, place, putPlace, mins, tone, clock, oclock, readClock, dood, store, change, render:() => render(), show:s => show(s), goDay, isAway, head, words, picOk, film, span, wrap, cut}));
-  Object.assign(shots, MW.shotList({root, rows, sheet, count, view, esc, plural, two, f8, TIME, told, hm, readTime, say, headHtml, change, read, goDay, side:() => side, render:() => render()}));
+  Object.assign(shots, MW.shotList({root, rows, sheet, count, view, esc, plural, two, f8, TIME, told, hm, readTime, say, headHtml, change, read, goDay, shrink, named:() => named(), side:() => side, render:() => render()}));
   MW.maker = {read, title, daysFor:k => { const D = read(); return calls.forPart(k, D, plan(D)); }, enter, leave, makePdf, logo:bend, get on(){ return on; }, get side(){ return side; }, get pdfName(){ return what(); }, show};
 })();
