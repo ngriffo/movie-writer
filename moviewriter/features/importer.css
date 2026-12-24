@@ -26,7 +26,6 @@
 .imp-skip{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--dim);font-size:12.5px}
 .imp-skip input{width:auto;accent-color:var(--accent)}
 .imp-go:disabled{opacity:.4;pointer-events:none}
-
 /* drop veil */
 .imp-drop{position:fixed;inset:0;z-index:200;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .2s;
   background:rgba(3,4,6,.55);backdrop-filter:blur(8px)}

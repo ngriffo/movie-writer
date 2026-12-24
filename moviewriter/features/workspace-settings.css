@@ -25,13 +25,11 @@
 #workspace-settings input{accent-color:var(--text)}
 #workspace-settings input[type=checkbox]{margin:0 4px 0 0}
 #workspace-settings fieldset{padding-top:10px}
-.ws-row output{min-width:44px;text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
+.ws-row output{text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
 #workspace-settings footer{justify-content:space-between;margin-top:12px}
 #workspace-button.ws-arranging{color:var(--accent);background:var(--hover)}
 .ws-status:empty{display:none}
 @media print{#workspace-settings{display:none!important}}
-.ws-controls{margin-top:12px;padding-top:10px;border-top:1px solid var(--hair2)}
-.ws-controls summary{color:var(--dim);cursor:pointer}
 .ws-controls[open] summary{margin-bottom:9px}
 .ws-controls>label{display:inline-block;margin-right:7px}
 #ws-control{max-width:calc(100% - 38px);min-width:145px}
@@ -52,7 +50,6 @@
 #workspace-settings .ws-more legend{display:none}
 #workspace-settings .ws-windows{flex-wrap:wrap;justify-content:flex-start;margin-top:10px}
 #workspace-settings .ws-more footer{margin-top:10px}
-
 #workspace-settings .ws-float kbd{margin-left:auto;font:400 8.5px var(--mono);letter-spacing:.12em;color:var(--faint);background:none;border:0;padding:0}
 #workspace-settings .ws-float label{display:flex;align-items:center}
 #workspace-settings .ws-row output{min-width:58px}

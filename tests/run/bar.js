@@ -11,7 +11,7 @@ const clash=(where)=>{const top=$('.top'),t=box(top),els=[...top.querySelectorAl
 clash('writer');
 const foot=()=>{const a=['#dock','#position','.rail .stats','.rail #scenesPanel'].map($).filter(vis).map(e=>[e.id||e.className,box(e)]);for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const[p,q]=[a[i][1],a[j][1]];if(p[0]<q[2]-1&&q[0]<p[2]-1&&p[1]<q[3]-1&&q[1]<p[3]-1)return[a[i],a[j]]}return 0};
 {ok('bottom words clear of each other',!foot(),foot());
- for(const side of ['right','float','left']){MW.workspace.set({side});await W(500);clash('panel '+side);if(side!=='float')ok('panel '+side+': bottom words clear',!foot(),foot())}
+ for(const side of ['right','float','left']){MW.workspace.set({side});await W(500);await Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations<9).map(a=>a.finished.catch(()=>{})));clash('panel '+side);if(side!=='float')ok('panel '+side+': bottom words clear',!foot(),foot())}
  const all=MW.toolbarCustomize.current();MW.workspace.set({toolbarCustom:true,toolbarItems:all});await W(600);ok('own toolbar keeps the new look',document.body.classList.contains('writer-layout'));const tl=$('.top .tools');if(innerWidth>1400)ok('own toolbar fits',tl.scrollWidth<=tl.clientWidth+1,[tl.scrollWidth,tl.clientWidth]);MW.workspace.set({toolbarCustom:false,toolbarItems:[]});await W(500);
  MW.ACTIONS.focus();await W(600);ok('Focus hides the words',!vis($('#position')));MW.ACTIONS.focus();await W(600);ok('Focus gives them back',(innerWidth<816||vis($('#position')))&&vis($('#dock')))}
 MW.together.open();await W(2500);$('.tw-x')?.click();await W(600);const hb=$('#tw-button');ok('heads button made',!!hb);hb.hidden=false;clash('waiting for partner');

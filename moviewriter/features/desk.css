@@ -6,9 +6,8 @@
   html body.writer-layout:not(#a):not(#b).mac-app{--menu:0px}
   html body.writer-layout:not(#a):not(#b).mac-app:not(.fullscreen){--logo:100px;--after:196px}
   html body.writer-layout:not(#a):not(#b):not(#c).logo-two{--after:calc(var(--logo) + 156px)}
-  html body.writer-layout:not(#a):not(#b) .browser-menubar{height:var(--menu);background:none;border:0;padding:0 12px}
+  html body.writer-layout:not(#a):not(#b) .browser-menubar{height:var(--menu);border:0;padding:0 12px}
   html body.writer-layout:not(#a):not(#b).mac-app .browser-menubar{display:none}
-
   /* top bar */
   html body.writer-layout:not(#a):not(#b) .hud.top.glass{inset:var(--menu) 0 auto!important;height:var(--line)!important;padding:0 14px 0 max(calc(var(--after) + 40px),var(--workspace-left,24px))!important;border-radius:0!important;border:0!important;background:none!important;box-shadow:none!important;outline:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   html body.writer-layout:not(#a):not(#b) .hud.top.glass:is(::before,::after){display:none!important}
@@ -21,18 +20,15 @@
   html body.writer-layout:not(#a):not(#b) .top .tools{gap:6px!important;margin-left:0!important}
   html body.writer-layout:not(#a):not(#b) .top :is(#mk-pdf,#mk-display,#ac-voices){height:28px;border-color:transparent;padding:0 11px;margin-right:4px!important}
   html body.writer-layout:not(#a):not(#b) .top .document-tabs button:focus-visible{outline-offset:-2px}
-
   /* show or hide the sidebar */
   html body.writer-layout:not(#a):not(#b):not(.focus,.board-open,.ins-dash-on) #collapse-nav{display:grid!important;top:calc(var(--menu) + 10px)!important;bottom:auto!important;left:max(var(--after),calc(var(--workspace-left,24px) - 62px))!important;width:28px!important;height:28px!important;opacity:1!important;border-radius:8px;color:var(--sub)!important}
   html body.writer-layout:not(#a):not(#b) #collapse-nav:hover{background:var(--active);color:var(--ink)!important}
   html body.writer-layout:not(#a):not(#b) #collapse-nav::before{display:none}
   html body.writer-layout:not(#a):not(#b) #collapse-nav svg{width:18px!important;height:18px!important;background:none!important;transform:none!important}
-
   /* sidebar */
   html body.writer-layout:not(#a):not(#b):not([data-navigator=float]) .rail.hud.glass{top:calc(var(--bar) + 6px)!important;bottom:0!important}
   html body.writer-layout[data-navigator=left]:not(#a):not(#b) .rail.hud.glass{left:12px!important}
   html body.writer-layout:not(#a):not(#b) .rail .stats{height:var(--foot)!important;box-sizing:border-box;padding:0!important;margin:0 2px!important}
-
   /* the page, Board, Insights, Movie Maker and Movie Actor start right under the bar */
   html body.writer-layout:not(#a):not(#b) #main{clip-path:inset(var(--bar) 0 var(--foot))!important;padding-top:23px!important;scroll-padding-top:calc(var(--bar) + 8px)!important}
   html body.writer-layout:not(#a):not(#b) #document-workspace{top:var(--bar)!important}
@@ -42,14 +38,11 @@
   html body.writer-layout:not(#a):not(#b) .room-gp{top:calc(var(--bar) + 8px)!important}
   body.writer-layout:has(.rail.workspace-hidden) :is(#movie-maker,#movie-actor){grid-template-columns:minmax(0,1fr)}
   body.writer-layout:has(.rail.workspace-hidden) :is(#movie-maker,#movie-actor)>.mk-side{display:none}
-
   html body.writer-layout:not(#a):not(#b) .mk-count{box-sizing:border-box;height:var(--foot);padding:0;line-height:var(--foot)}
-
   /* the line of words at the bottom */
   html body.writer-layout:not(#a):not(#b) #dock.hud:not(.workspace-positioned){bottom:0!important;height:var(--foot)!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   html body.writer-layout:not(#a):not(#b) #dock.hud:not(.workspace-positioned):is(::before,::after){display:none!important}
   html body.writer-layout:not(#a):not(#b) #position{right:calc(var(--workspace-right,24px) - 12px)!important;padding:0!important;bottom:0!important;height:var(--foot)!important;background:none!important;box-shadow:none!important}
-
   /* smaller windows: the page and scene count goes first, then the shortcut hint */
   @media(max-width:1130px){
   html body.writer-layout:not(#a):not(#b) #position .readout{display:none!important}

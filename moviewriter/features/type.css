@@ -1,5 +1,4 @@
-/* Paper Mono type scale: ExtraBold titles, Bold headings, Medium numbers, duospace (ss02) so mono flows like text */
-.ins-title h2,.ins-char .ch-name h2,.m-head h2,.tbc-head h2,#browser-help-dialog h2,.vz-bhead h2,.prod-c-title h2,#workspace-settings h2,.scene-takes-dialog h2,.imp-drop h3,#title-inspector header strong,.prod-sheet header>b,.prod-bd-head b,.ins-card>header h3,.ins-cast-h h3,.ins-tr-name,.board-act-label,.board-act-input,.lib-gname,.imp-gname,.ins-empty b,.board-empty b,.board-canvas-hint b,.vz-empty b,.ins-kpi b,.ins-mk-f,.ins-sh-v,.ins-sp-w,.ins-gap-v,.stats b,.board-act-idx,.board-card .board-num,.pagination-read,.prod-kpis b,.room-np-stat b,.room-goal-n b,.room-gp-pct b,.room-gp-stats b,.vz-lbp,.vz-lbn,.lib-item .nm,.imp-name,.board-beat-text,#welcome-card .welcome-lines li,.pal-in input,.room-dl-nm,.room-dv-a,.room-st,.prod-pk-head q,.pagination-cap b,.board-tip-t{font-style:normal;font-feature-settings:'ss02'}
+.ins-title h2,.ins-char .ch-name h2,.m-head h2,.tbc-head h2,#browser-help-dialog h2,.vz-bhead h2,.prod-c-title h2,#workspace-settings h2,.scene-takes-dialog h2,.imp-drop h3,#title-inspector header strong,.prod-sheet header>b,.prod-bd-head b,.ins-card>header h3,.ins-cast-h h3,.ins-tr-name,.board-act-label,.board-act-input,.lib-gname,.imp-gname,.ins-empty b,.board-empty b,.board-canvas-hint b,.vz-empty b,.ins-kpi b,.ins-mk-f,.ins-sh-v,.ins-sp-w,.ins-gap-v,.stats b,.board-act-idx,.board-card .board-num,.pagination-read,.prod-kpis b,.room-np-stat b,.room-goal-n b,.room-gp-pct b,.room-gp-stats b,.vz-lbp,.vz-lbn,.lib-item .nm,.imp-name,.board-beat-text,.pal-in input,.room-dl-nm,.room-dv-a,.room-st,.prod-pk-head q,.pagination-cap b,.board-tip-t{font-style:normal;font-feature-settings:'ss02'}
 .ins-title h2,.ins-char .ch-name h2,.m-head h2,.tbc-head h2,#browser-help-dialog h2,.vz-bhead h2,.prod-c-title h2,#workspace-settings h2,.scene-takes-dialog h2,.imp-drop h3,#title-inspector header strong,.prod-sheet header>b,.prod-bd-head b{font-weight:800;letter-spacing:-.05em}
 .ins-card>header h3,.ins-cast-h h3,.ins-tr-name,.board-act-label,.board-act-input,.lib-gname,.imp-gname,.ins-empty b,.board-empty b,.board-canvas-hint b,.vz-empty b{font-weight:700;letter-spacing:-.03em}
 .ins-kpi b,.ins-mk-f,.ins-sh-v,.ins-sp-w,.ins-gap-v,.stats b,.board-act-idx,.board-card .board-num,.pagination-read,.prod-kpis b,.room-np-stat b,.room-goal-n b,.room-gp-pct b,.room-gp-stats b,.vz-lbp,.vz-lbn{font-weight:500;letter-spacing:-.04em}
@@ -17,10 +16,6 @@
 .ins-card>header h3{margin-right:-.18em}
 .ins-card>header label{display:none}
 .ins-card>header h3{margin-left:0;padding-left:0}
-
-/* Longest absences: no colored dots before names */
-.ins-gap-n i{display:none}
-
 /* Screen chrome only. Document text, custom font previews and print stay independent. */
 @media screen {
   :root {
@@ -29,123 +24,102 @@
     --ui-caption:500 10px/1.3 var(--mono);
     --ui-radius:8px;
     --ui-row:30px;
-    --ui-panel:16px;
-  }
-
+    --ui-panel:16px}
   /* Menus share a check column, a trailing shortcut column and focus treatment. */
   .browser-menu-popup,.vz-menu,#sugg {
     border-radius:10px; padding:5px; border:1px solid var(--hair2);
-    box-shadow:0 8px 28px #0002,0 1px 4px #0001;
-  }
+    box-shadow:0 8px 28px #0002,0 1px 4px #0001}
   .browser-menu-popup button,.vz-mi,#sugg div,.pal-item {
-    min-height:var(--ui-row); padding:6px 9px; border-radius:6px; font:var(--ui-action);
-  }
+    min-height:var(--ui-row); padding:6px 9px; border-radius:6px; font:var(--ui-action)}
   .browser-menu-popup button {
-    display:grid; grid-template-columns:14px 1fr auto; gap:6px; align-items:center;
-  }
-  .browser-menu-popup button::before { content:""; }
-  .browser-menu-popup button[aria-checked=true]::before { content:"✓"; }
-  .browser-menu-popup button span { overflow-wrap:anywhere; }
+    display:grid; grid-template-columns:14px 1fr auto; gap:6px; align-items:center}
+  .browser-menu-popup button::before { content:""}
+  .browser-menu-popup button[aria-checked=true]::before { content:"✓"}
+  .browser-menu-popup button span { overflow-wrap:anywhere}
   .browser-menu-popup kbd,.pal-item kbd,#workspace-settings .ws-float kbd {
     font:500 12px var(--sans); color:var(--dim); border:0; padding:0; background:none;
-    box-shadow:none; letter-spacing:normal; white-space:nowrap;
-  }
-  .browser-menu-popup kbd { margin-left:18px; }
-  .browser-menu-popup button:focus:not(:focus-visible):not(:hover) { background:transparent; }
-  .browser-menu-popup button:focus-visible,.vz-mi:focus-visible { background:var(--hover); outline:none; }
-
+    box-shadow:none; letter-spacing:normal; white-space:nowrap}
+  .browser-menu-popup kbd { margin-left:18px}
+  .browser-menu-popup button:focus:not(:focus-visible):not(:hover) { background:transparent}
+  .browser-menu-popup button:focus-visible,.vz-mi:focus-visible { background:var(--hover); outline:none}
   /* Dialog titles, inspector titles and supporting labels. */
   .modal,.palette,.scene-takes-dialog,#toolbar-customize,#workspace-settings,.room-pop,.room-find {
-    border-radius:var(--ui-panel);
-  }
+    border-radius:var(--ui-panel)}
   .m-head h2,.tbc-head h2,.vz-bhead h2,.scene-takes-dialog h2,.prod-c-title h2,.ins-char .ch-name h2 {
-    font-size:28px; line-height:1.1; overflow-wrap:anywhere;
-  }
+    font-size:28px; line-height:1.1; overflow-wrap:anywhere}
   #title-inspector header strong,#workspace-settings h2,.prod-bd-head b {
-    font-size:22px; line-height:1.1;
-  }
+    font-size:22px; line-height:1.1}
   .field label,.pal-group,.lib-gcount,.tbc-sec label,.tbc-gh,
   .rev-row>label:not(.prod-switch),.takes-eyebrow,.room-lbl,.room-np-stat span,.prod-bd-head label,.prod-bd-cat header span,
   #workspace-settings legend,#title-inspector label:not(:has(>input[type=checkbox])),
   .rail .stats label,.dock .readout label,.board-tip-k,.ins-tip b {
-    font:var(--ui-caption); letter-spacing:.12em; color:var(--dim); text-transform:uppercase;
-  }
+    font:var(--ui-caption); letter-spacing:.12em; color:var(--dim); text-transform:uppercase}
   .modal .btn,.tbc-head .btn,.floating-action,.room-btn,.scene-takes-dialog button:not(.takes-line),
   .scene-takes-dialog select,.takes-form input,.modal select,.lib-filter,.modal input[type=text] {
     font:var(--ui-action); letter-spacing:normal; text-transform:none; border-radius:var(--ui-radius);
-    min-height:var(--ui-row);
-  }
-  .modal .btn,.tbc-head .btn { height:34px; }
-  .lib-item .nm,.lib-gname { font-size:18px; line-height:1.2; overflow-wrap:anywhere; }
-  .lib-item .meta,.empty-note,.room-np-empty,.pal-foot,.modal .btn.ghost { color:var(--dim); }
-  .board-tip,.ins-tip { padding:10px 12px; border-radius:10px; max-width:320px; }
-  .board-tip-t,.ins-tip span { font:var(--ui-small); }
-
+    min-height:var(--ui-row)}
+  .modal .btn,.tbc-head .btn { height:34px}
+  .lib-item .nm,.lib-gname { font-size:18px; line-height:1.2; overflow-wrap:anywhere}
+  .lib-item .meta,.empty-note,.room-np-empty,.pal-foot,.modal .btn.ghost { color:var(--dim)}
+  .board-tip,.ins-tip { padding:10px 12px; border-radius:10px; max-width:320px}
+  .board-tip-t,.ins-tip span { font:var(--ui-small)}
   /* Navigator and formatting controls keep the same geometry in all themes. */
-  .rail { container-type:inline-size; }
-  .rail .seg.tabs { flex:none; overflow-x:auto; scrollbar-width:none; }
+  .rail { container-type:inline-size}
+  .rail .seg.tabs { flex:none; overflow-x:auto; scrollbar-width:none}
   .rail .seg.tabs button,.room-mini-seg button,.dock .chip,.writing-view button {
-    font:var(--ui-small); text-transform:none; letter-spacing:normal; color:var(--dim);
-  }
-  .rail .seg.tabs button { border-radius:7px; flex:1 0 auto; padding:6px 4px; }
+    font:var(--ui-small); text-transform:none; letter-spacing:normal; color:var(--dim)}
+  .rail .seg.tabs button { border-radius:7px; flex:1 0 auto; padding:6px 4px}
   .rail .seg.tabs button.on,.dock .chip.on,.dock .chip:hover,.room-mini-seg button.on,
-  .writing-view button[aria-pressed=true] { color:var(--text); }
-  .rail .scene-item .h,.rail .char-item .nm { font:var(--ui-action); letter-spacing:.01em; }
+  .writing-view button[aria-pressed=true] { color:var(--text)}
+  .rail .scene-item .h,.rail .char-item .nm { font:var(--ui-action); letter-spacing:.01em}
   .rail .scene-item .meta,.rail .scene-item .n,.rail .char-item .ct {
-    font:500 10px var(--mono); color:var(--dim); letter-spacing:normal;
-  }
-  .rail .stats b { font-size:clamp(17px,9cqi,26px); }
+    font:500 10px var(--mono); color:var(--dim); letter-spacing:normal}
+  .rail .stats b { font-size:clamp(17px,9cqi,26px)}
   @container (max-width:245px) {
-    .rail .stats div { padding-inline:6px; }
-    .rail .stats label { letter-spacing:.04em; }
-    .rail .seg.tabs button { padding-inline:3px; font-size:11px; }
+    .rail .stats div { padding-inline:6px}
+    .rail .stats label { letter-spacing:.04em}
+    .rail .seg.tabs button { padding-inline:3px; font-size:11px}
   }
-  .dock { max-width:calc(100vw - 24px); }
-  .dock:not(.workspace-positioned) { max-width:calc(100vw - var(--workspace-left,12px) - var(--workspace-right,12px)); }
-  .dock .chips { min-width:0; overflow-x:auto; scrollbar-width:thin; }
-  .dock .chip { padding-inline:8px; border-radius:var(--ui-radius); flex:none; }
-
+  .dock { max-width:calc(100vw - 24px)}
+  .dock:not(.workspace-positioned) { max-width:calc(100vw - var(--workspace-left,12px) - var(--workspace-right,12px))}
+  .dock .chips { min-width:0; overflow-x:auto; scrollbar-width:thin}
+  .dock .chip { padding-inline:8px; border-radius:var(--ui-radius); flex:none}
   /* Settings and title controls share field geometry. */
-  #workspace-settings { width:min(320px,calc(100vw - 16px)); font:400 13px/1.35 var(--sans); overscroll-behavior:contain; }
-  #workspace-settings fieldset { min-width:0; }
-  #workspace-settings fieldset>label { min-height:26px; }
-  #workspace-settings .ws-row { min-height:28px; }
-  #workspace-settings .ws-row input[type=range] { min-width:0; flex:1; }
-  #workspace-settings .ws-glass-reset,.tbc-foot button { font:var(--ui-small); letter-spacing:normal; text-transform:none; color:var(--dim); }
+  #workspace-settings { width:min(320px,calc(100vw - 16px)); font:400 13px/1.35 var(--sans); overscroll-behavior:contain}
+  #workspace-settings fieldset { min-width:0}
+  #workspace-settings fieldset>label { min-height:26px}
+  #workspace-settings .ws-row { min-height:28px}
+  #workspace-settings .ws-row input[type=range] { min-width:0; flex:1}
+  #workspace-settings .ws-glass-reset,.tbc-foot button { font:var(--ui-small); letter-spacing:normal; text-transform:none; color:var(--dim)}
   #workspace-settings :is(select,.ws-name input,button:not([data-command=close],.ws-glass-reset)),
   #workspace-settings .ws-show .ws-customize,
   #title-inspector :is(select,textarea,input:not([type=checkbox],[type=color],[type=range]),[data-picture],[data-addpage],[data-remove]),
-  .cover-font-menu { min-height:var(--ui-row); border-radius:var(--ui-radius); }
-  #workspace-settings .ws-show .ws-customize,#title-inspector :is([data-picture],[data-addpage],[data-remove]) { font:var(--ui-action); }
-  #workspace-settings .ws-segment button,#title-inspector [data-modes] button { font:var(--ui-small); border-radius:6px; }
-  #title-inspector [data-modes],#workspace-settings .ws-segment { background:var(--hover); border-radius:var(--ui-radius); }
+  .cover-font-menu { min-height:var(--ui-row); border-radius:var(--ui-radius)}
+  #workspace-settings .ws-show .ws-customize,#title-inspector :is([data-picture],[data-addpage],[data-remove]) { font:var(--ui-action)}
+  #workspace-settings .ws-segment button,#title-inspector [data-modes] button { font:var(--ui-small); border-radius:6px}
+  #title-inspector [data-modes],#workspace-settings .ws-segment { background:var(--hover); border-radius:var(--ui-radius)}
   #title-inspector [data-modes] button[aria-pressed=true],#workspace-settings .ws-segment [aria-pressed=true] {
-    background:var(--panel-solid); color:var(--text); box-shadow:0 1px 3px #0002; font-weight:600;
-  }
-  body .room-find { top:92px; }
-  .room-input input { font-size:13px; }
+    background:var(--panel-solid); color:var(--text); box-shadow:0 1px 3px #0002; font-weight:600}
+  body .room-find { top:92px}
+  .room-input input { font-size:13px}
   .room-select select,.tbc-groups button,.tbc-row kbd {
-    font:var(--ui-small); letter-spacing:normal; text-transform:none; color:var(--dim);
-  }
-  .tbc-sec span,.tbc-groups button em { color:var(--dim); }
-  .tbc-groups button[aria-pressed=true] { color:var(--text); }
+    font:var(--ui-small); letter-spacing:normal; text-transform:none; color:var(--dim)}
+  .tbc-sec span,.tbc-groups button em { color:var(--dim)}
+  .tbc-groups button[aria-pressed=true] { color:var(--text)}
   @media(max-width:780px) {
-    body[data-navigator] .dock:not(.workspace-positioned) { left:50%; max-width:calc(100vw - 24px); }
-    body[data-navigator]:not([data-navigator=float]):has(.dock:not(.workspace-hidden,.workspace-positioned)) .rail:not(.workspace-positioned) { bottom:72px; }
+    body[data-navigator] .dock:not(.workspace-positioned) { left:50%; max-width:calc(100vw - 24px)}
+    body[data-navigator]:not([data-navigator=float]):has(.dock:not(.workspace-hidden,.workspace-positioned)) .rail:not(.workspace-positioned) { bottom:72px}
   }
   @media(max-width:980px) {
-    body[data-navigator] .room-find { left:50%; }
+    body[data-navigator] .room-find { left:50%}
   }
   @media(max-width:940px) {
-    body :is(#title-inspector,.room-find,#toolbar-customize) { top:120px; }
-    body #toolbar-customize { max-height:calc(100vh - 128px); }
+    body :is(#title-inspector,.room-find,#toolbar-customize) { top:120px}
+    body #toolbar-customize { max-height:calc(100vh - 128px)}
   }
 }
-
 /* No glowing dots anywhere. Names sit flush left where a dot used to be. */
 .ins-char .ch-name>i,.ins-char .ch-chip i,.ins-sp-who i,.ins-gap-n i,
 .ins-brand i,.ins-live i,.pagination-brand i,.prod-tagchip i,.prod-bd-tag i,
 .prod-bd-cat header i,.prod-pk-item i,.prod-cell label i{display:none!important}
-.ins-cast-row .ins-av,.ins-tr-av.narr,.ins-rng input::-webkit-slider-thumb,.prod-swatch .chip-c,.prod-swatch.on,.rev-set.on{box-shadow:none!important}
-.prod-swatch .chip-c{box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)!important}
-
+.ins-cast-row .ins-av,.ins-tr-av.narr,.ins-rng input::-webkit-slider-thumb,.rev-set.on{box-shadow:none!important}
