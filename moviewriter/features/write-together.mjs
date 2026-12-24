@@ -328,20 +328,21 @@ function edges(path, w, h, k){
   const o = far(true), n = far(false); return o.map((v, i) => (Math.sqrt(n[i]) - Math.sqrt(v) + (v ? .5 : -.5)) / k);
 }
 const ease = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, MID = 56.4, APART = 52;
-function makeHeads(css, thin, isDark, ink){ // css: width on screen; thin: outline in drawing units
+function makeHeads(css, thin, isDark, ink, dim){ // css: width to draw at; thin: outline in drawing units; dim: on a dark desk, the color once you are both here
   const e = el('span', 'tw-heads'), c = el('canvas'), k = css * 2 / (HEADS.W + 4), w = c.width = Math.round((HEADS.W + 4) * k), h = c.height = Math.round(104 * k), x = c.getContext('2d');
   e.setAttribute('aria-hidden', 'true'); e.append(c); let L, R, raf = 0, lamp = null, now = {split: 1, fill: 0}, state = '';
   const pick = (D, i, y) => { if(i < 0 || i >= w - 1) return -40; const f = i | 0, t = i - f; return D[y * w + f] * (1 - t) + D[y * w + f + 1] * t; };
   function draw(){
     L ||= edges(HEADS.L, w, h, k); R ||= edges(HEADS.R, w, h, k);
-    const im = x.createImageData(w, h), d = im.data, s = ease(now.split), turn = ease(now.split * 1.25 - .12), hollow = ease(now.split * 1.6 - .6) * (1 - ease(now.fill)), drk = isDark(), edge = thin * (drk ? .8 : 1);
+    const im = x.createImageData(w, h), d = im.data, s = ease(now.split), turn = ease(now.split * 1.25 - .12), hollow = ease(now.split * 1.6 - .6) * (1 - ease(now.fill)), lit = dim ? ease(now.fill) : 0, drk = isDark(), edge = thin * (drk ? .8 : 1);
     e.classList.toggle('dark', drk); x.fillStyle = drk ? '#f2f1ee' : ink || getComputedStyle(e).color; x.fillRect(0, 0, 1, 1); const [r, g, b] = x.getImageData(0, 0, 1, 1).data;
     for(let y = 0; y < h; y++) for(let i = 0; i < w; i++){
       const l = pick(L, i - (1 - s) * MID * k, y), ra = pick(L, i - (MID + s * APART) * k, y), rb = pick(R, i + (1 - s) * APART * k, y), whole = ra + (rb - ra) * turn;
       const second = hollow > 0 ? Math.min(whole, edge + (1 - hollow) * 45 - whole) : whole, v = Math.max(l, second) * k, j = (y * w + i) * 4;
       if(!drk){ if(v > -1){ d[j] = r; d[j + 1] = g; d[j + 2] = b; d[j + 3] = v > 1 ? 255 : (v + 1) * 127.5; } continue; }
       const u = Math.max(l, whole), ring = Math.max(0, Math.min(1, (Math.min(u, edge - u) * k + 1) / 2)) * (l < whole ? 1 - hollow * .45 : 1), body = Math.max(0, Math.min(1, (v + 1) / 2)), all = ring + body * (1 - ring);
-      if(all > 0){ d[j] = (r * ring + 16 * body * (1 - ring)) / all; d[j + 1] = (g * ring + 18 * body * (1 - ring)) / all; d[j + 2] = (b * ring + 23 * body * (1 - ring)) / all; d[j + 3] = all * 255; }
+      if(all > 0){ const mix = (one, two, both) => { const v = (one * ring + two * body * (1 - ring)) / all; return lit ? v + (both - v) * lit : v; };
+        d[j] = mix(r, 16, dim?.[0]); d[j + 1] = mix(g, 18, dim?.[1]); d[j + 2] = mix(b, 23, dim?.[2]); d[j + 3] = all * 255; }
     }
     x.putImageData(im, 0, 0); lamp?.querySelector('.slide').setAttribute('transform', `translate(${((1 - s) * MID).toFixed(2)} 0)`);
   }
@@ -356,7 +357,7 @@ function makeHeads(css, thin, isDark, ink){ // css: width on screen; thin: outli
 }
 const button = el('button'), line = el('span', 'sep'); button.id = 'tw-button'; button.type = 'button'; button.hidden = line.hidden = true; line.id = 'tw-line';
 ($('#film-name') || $('#docName')).before(button, line); button.onclick = () => show(button);
-const small = makeHeads(48, 3, () => !body.classList.contains('paper'));
+const small = makeHeads(96, 3, () => !body.classList.contains('paper'), null, MW.DIM_HEADS);
 let shown = '', wasDark = null;
 new MutationObserver(() => { const d = !body.classList.contains('paper'); if(d !== wasDark && shown){ wasDark = d; small.draw(); } }).observe(body, {attributes: true, attributeFilter: ['class', 'style']});
 // a new link: the header opens a space, then the heads fade up in it
@@ -376,8 +377,8 @@ function status(slowly){
   button.hidden = line.hidden = !now;
   if(now && now !== shown){ if(small.el.parentNode !== button) button.replaceChildren(small.el); button.title = now === 'here' ? 'Writing with ' + who() : 'Waiting for ' + who(); button.setAttribute('aria-label', button.title); }
   if(now && now !== shown) small.to(1, now === 'here' ? 1 : 0, now, !!shown);
-  const moved = now !== shown, grow = slowly === true && now && !shown; shown = now; MW.maker?.logo?.(); if(moved) dispatchEvent(new Event('resize')); // the title makes room for them
-  if(grow) requestAnimationFrame(easeIn); // after the title has measured, so it never runs under the tabs
+  const moved = now !== shown, grow = slowly === true && now && !shown; shown = now; MW.maker?.logo?.(); const beside = button.parentNode.matches('.brand'); if(moved && beside) small.to(1, 1, now); if(moved) dispatchEvent(new Event('resize')); // the title makes room for them
+  if(grow && !beside) requestAnimationFrame(easeIn); // after the title has measured, so it never runs under the tabs
 }
 
 /* ---------- the card ---------- */

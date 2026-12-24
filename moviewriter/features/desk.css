@@ -5,7 +5,7 @@
   html body.writer-layout:not(#a):not(#b){--menu:28px;--line:48px;--bar:calc(var(--menu) + var(--line));--foot:34px;--logo:20px;--after:116px}
   html body.writer-layout:not(#a):not(#b).mac-app{--menu:0px}
   html body.writer-layout:not(#a):not(#b).mac-app:not(.fullscreen){--logo:100px;--after:196px}
-  html body.writer-layout:not(#a):not(#b).tw-two{--after:150px}
+  html body.writer-layout:not(#a):not(#b):not(#c).logo-two{--after:calc(var(--logo) + 156px)}
   html body.writer-layout:not(#a):not(#b) .browser-menubar{height:var(--menu);background:none;border:0;padding:0 12px}
   html body.writer-layout:not(#a):not(#b).mac-app .browser-menubar{display:none}
 

@@ -123,50 +123,10 @@
   const narrow = () => small.matches || document.body.classList.contains('phone'); // Movie Maker needs the room
   const nameLogo = () => { const t = 'Switch to Movie ' + (MW.actor?.on ? 'Writer' : on || narrow() ? 'Actor' : 'Maker'); logo.title = t; logo.setAttribute('aria-label', t); };
   logo.onclick = () => { if (MW.actor?.on) MW.actor.leave(); else if (on || narrow()) MW.actor?.enter(); else enter(); };
-  /* The ink of one logo flows into the next: Writer, Maker, or 2 Writers while someone is writing with you.
-     For every point of the drawings we know how far it is from the edge of the letters; blending those
-     distances gives a clean outline all the way. MOVIE is the same in all, so it stays still. */
-  const calm = matchMedia('(prefers-reduced-motion:reduce)'), roomy = matchMedia('(min-width:1051px)'), OX = 111, GW = 472, GH = 160, SLOW = 1500, SIDE = 27.75; // the 2 stands left of Writer
-  const art = document.createElement('canvas'), ink = art.getContext('2d', {willReadFrequently:true}); art.width = GW; art.height = GH; art.setAttribute('aria-hidden', 'true'); logo.append(art);
-  let shapes = null, morph = {at:'writer', p:1, raf:0, end:0, rgb:[0, 0, 0]}; const seen = new Float32Array(GW * GH);
-  function edges(paths, lined){
-    ink.clearRect(0, 0, GW, GH); ink.fillStyle = '#000'; ink.setTransform(1, 0, 0, 1, OX, 0); ink.lineWidth = 2.2; ink.lineJoin = 'round';
-    paths.forEach((d, i) => { const q = new Path2D(d); ink.fill(q); if (i === lined) ink.stroke(q); }); ink.setTransform(1, 0, 0, 1, 0, 0); const a = ink.getImageData(0, 0, GW, GH).data; ink.clearRect(0, 0, GW, GH);
-    const line = (f, n) => { const d = new Float32Array(n), v = [0], z = [-1e9, 1e9]; let k = 0; // squared distance along one line
-      for (let q = 1; q < n; q++){ let x; while ((x = (f[q] + q * q - f[v[k]] - v[k] * v[k]) / (2 * q - 2 * v[k])) <= z[k]) k--; v[++k] = q; z[k] = x; z[k + 1] = 1e9; }
-      for (let q = 0, i = 0; q < n; q++){ while (z[i + 1] < q) i++; d[q] = (q - v[i]) ** 2 + f[v[i]]; } return d; };
-    const far = inside => { const g = new Float32Array(GW * GH); for (let i = 0; i < g.length; i++) g[i] = (a[i * 4 + 3] > 127) === inside ? 0 : 1e6;
-      for (let x = 0; x < GW; x++){ const c = new Float32Array(GH); for (let y = 0; y < GH; y++) c[y] = g[y * GW + x]; line(c, GH).forEach((v, y) => { g[y * GW + x] = v; }); }
-      for (let y = 0; y < GH; y++) g.set(line(g.slice(y * GW, y * GW + GW), GW), y * GW); return g; };
-    const o = far(true), n = far(false); return o.map((v, i) => Math.sqrt(n[i]) - Math.sqrt(v) + (v ? .5 : -.5)); // above 0 is ink
-  }
-  async function loadLogo(){
-    try { const [writer, maker, two, actor] = await Promise.all(['movie-writer', 'movie-maker', 'two-writers', 'movie-actor'].map(async f => [...new TextDecoder().decode(await load('app-icons/' + f + '.svg')).matchAll(/<path[^>]* d="([^"]+)"/g)].map(x => x[1])));
-      shapes = {writer:edges(writer), maker:edges(maker), two:edges(two, 2), actor:edges(actor)}; } catch { shapes = null; }
-  }
-  setTimeout(loadLogo, 1500);
-  const near = v => v < -14 ? -14 : v > 14 ? 14 : v, glide = u => 1 - (1 - Math.max(0, Math.min(1, u))) ** 2.4; // moves on the first frame, settles slowly
-  function drawLogo(){
-    const im = ink.createImageData(GW, GH), px = im.data, {from:A, to:Q, wide, p} = morph, [r, g, b] = morph.rgb;
-    for (let x = 0; x < GW; x++){
-      // Writer to Maker runs left to right; the 2 and the s arrive from the middle outward
-      const t = glide(wide ? p * 1.2 - Math.abs(x - 236) / 236 * .2 : p * 1.12 - Math.max(0, x - OX) / 340 * .12), swell = (wide ? 3.5 : 5) * t * (1 - t);
-      for (let y = 0; y < GH; y++){ const i = y * GW + x; let a = A[i], q = Q[i], v = a;
-        if (a !== q){ if (wide){ a = near(a); q = near(q); } v = a + (q - a) * t + (wide && a === q ? 0 : swell); }
-        seen[i] = v; if (v > -1){ const k = i * 4; px[k] = r; px[k + 1] = g; px[k + 2] = b; px[k + 3] = v > 1 ? 255 : (v + 1) * 127.5; } }
-    }
-    ink.putImageData(im, 0, 0); morph.x = morph.x0 + (morph.x1 - morph.x0) * glide(p); art.style.transform = 'translateX(' + morph.x.toFixed(2) + 'px)';
-  }
-  function rest(){ const moved = logo.classList.contains('morph') && morph.wide; cancelAnimationFrame(morph.raf); clearTimeout(morph.end); morph.p = 1; logo.classList.remove('morph'); word.style.removeProperty('background'); if (moved) dispatchEvent(new Event('resize')); }
-  function bend(){
-    nameLogo(); const was = morph.at, next = on ? 'maker' : MW.actor?.on ? 'actor' : roomy.matches && document.body.classList.contains('tw-two') ? 'two' : 'writer'; if (was === next) return;
-    const going = logo.classList.contains('morph'); morph.at = next; if (!shapes || calm.matches || document.hidden) return rest();
-    morph.from = going ? seen.slice() : shapes[was]; morph.to = shapes[next]; morph.wide = was === 'two' || next === 'two' || going && morph.wide; morph.x0 = going ? morph.x : was === 'two' ? SIDE : 0; morph.x1 = next === 'two' ? SIDE : 0; morph.p = .02;
-    cancelAnimationFrame(morph.raf); clearTimeout(morph.end); word.style.removeProperty('background'); logo.classList.add('morph');
-    ink.fillStyle = getComputedStyle(word).backgroundColor; ink.fillRect(0, 0, 1, 1); morph.rgb = [...ink.getImageData(0, 0, 1, 1).data].slice(0, 3); word.style.setProperty('background', 'transparent', 'important'); drawLogo();
-    let last = 0; const step = now => { if (last) morph.p += Math.min(50, now - last) / (morph.wide ? SLOW * 1.3 : SLOW); last = now; if (morph.p >= 1) return rest(); drawLogo(); morph.raf = requestAnimationFrame(step); };
-    morph.raf = requestAnimationFrame(step); morph.end = setTimeout(rest, SLOW * 3);
-  }
+  const roomy = matchMedia('(min-width:1051px)'), mark = MW.logoLine(logo, word, load); // the heads need the room
+  const says = () => on ? 'maker' : MW.actor?.on ? 'actor' : roomy.matches && document.body.classList.contains('tw-two') ? 'two' : 'writer';
+  const bend = () => { nameLogo(); mark.go(says()); };
+  roomy.addEventListener('change', () => mark.snap(says()));
 
   /* ================= the Movie Maker screen ================= */
   const tabs = document.createElement('div');
