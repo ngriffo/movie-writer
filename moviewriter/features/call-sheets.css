@@ -8,6 +8,8 @@
   .mk-sheet .cs .r{text-align:right;white-space:nowrap;padding-left:0}
   .mk-sheet .cs button.no{color:var(--dm);font-weight:400}
   .cs span.no{color:var(--dm)}
+  .mk-sheet .cs button[data-breakdown]{text-align:left}
+  .mk-sheet .cs :is(.cs-f,.no,.add button){position:relative}.mk-sheet .cs :is(.cs-f,.no,.add button):not(:has(input))::after{content:'';position:absolute;inset:-4px -3px}
   .mk-sheet .cs .cs-f{text-align:left;overflow-wrap:anywhere;border-radius:3px}
   .mk-sheet .cs .r .cs-f,.mk-sheet .cs .cs-f.r{text-align:right}
   .mk-sheet .cs button:is(.cs-f,.no,.cs-map):hover{text-decoration:underline;text-underline-offset:3px}
@@ -52,7 +54,7 @@
   .cs .s{color:#151515;background:var(--st);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
   body:not(.paper) .cs .s.intd{--st:#e9e7e1}
   .cs .s .x{grid-column:3/5}.cs .s .y{grid-column:5/8}
-  .mk-sheet .cs .s .cs-f{opacity:.78;color:inherit}.mk-sheet .cs .s .cs-f.no{opacity:.55}
+  .mk-sheet .cs .s .cs-f{opacity:.9;color:inherit}.mk-sheet .cs .s .cs-f.no{opacity:.7}
   .cs .s input{background:#fff;color:#151515;outline-offset:0}
   .cs .bn{display:flex;justify-content:space-between;gap:12px;background:#ecece9;color:#151515;padding:3px 10px;font-weight:600}
   body:not(.paper) .cs .bn{background:#c9c7c1}

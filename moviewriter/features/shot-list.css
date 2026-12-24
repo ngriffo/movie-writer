@@ -19,9 +19,10 @@
   .sl-s:hover{background:color-mix(in srgb,var(--page-ink) 3%,var(--page))}
   .sl-s b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
   .mk-sheet .sl-f{display:block;width:100%;min-width:0;text-align:left;overflow-wrap:anywhere;border-radius:3px;-webkit-user-select:none;user-select:none}
-  .mk-sheet .sl-f.no{color:var(--dm);opacity:.62}
-  .sl-s .sl-f:not(.sl-d).no{opacity:0}
-  .sl-s:is(:hover,:focus-within) .sl-f:not(.sl-d).no{opacity:.62}
+  .mk-sheet .sl-f.no{color:var(--dm)}
+  /* the whole cell takes the click, not only its line of text */
+  .mk-sheet .sl-f{position:relative}.mk-sheet .sl-f::after,.mk-sheet .sl-s .sl-x::after{content:'';position:absolute;inset:-3px}
+  .mk-sheet .sl-s .sl-f::after{inset:-8px -5px}.mk-sheet .sl-s .sl-x::after{inset:-6px 0}
   .mk-sheet .sl-f:hover{text-decoration:underline;text-underline-offset:3px}
   .mk-sheet :is(.sl-f,.sl-c span).r{text-align:right;font-variant-numeric:tabular-nums;padding:0}
   .mk-sheet .sl-f:is(:focus-visible,.open),.mk-sheet :is(.sl-k,.sl-x,.sl-add,.sl-go):focus-visible{outline:2px solid currentColor;outline-offset:3px;opacity:1!important}
@@ -31,8 +32,7 @@
   .sl-k::before{content:'';position:absolute;left:7px;top:7px;box-sizing:border-box;width:11px;height:11px;border:1px solid}
   .sl-k[aria-pressed=true]::after{content:'';position:absolute;left:9px;top:9px;width:7px;height:7px;background:linear-gradient(45deg,transparent 43%,currentColor 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,currentColor 43% 57%,transparent 57%)}
   .sl-s.done>:is(b,.sl-f:not(.no)){opacity:.5}
-  .mk-sheet .sl-x{position:absolute;right:-20px;top:6px;width:20px;height:22px;opacity:0;color:var(--dm)}
-  .sl-s:hover .sl-x,.mk-sheet .sl-x:focus-visible{opacity:1}
+  .mk-sheet .sl-x{position:absolute;right:-20px;top:6px;width:20px;height:22px;color:var(--dm)}.mk-sheet .sl-x:hover{color:var(--page-ink)}
   .mk-sheet .sl-add{color:var(--dm);padding:9px 12px 4px 34px}.mk-sheet .sl-add:hover{color:var(--page-ink)}
   .sl-s.lift{z-index:2;box-shadow:0 6px 22px #0003,0 0 0 1px var(--ln);cursor:grabbing}
   /* List or Boards */
@@ -61,13 +61,11 @@
   .mk-sheet .bd-m .sl-f{width:auto}.mk-sheet .bd-m .c-s{flex:1}
   .mk-sheet .bd-m .sl-f:is(.r,.c-l){color:var(--dm);white-space:nowrap}
   .mk-sheet .bd-m .c-l{text-align:right}
-  .bd-m .sl-f.no{opacity:0}.bd-s:is(:hover,:focus-within) .bd-m .sl-f.no{opacity:.62}
   .bd-m input{flex:1;width:0}.bd-m input:is(.r,.c-l){flex:0 0 52px}
   .mk-sheet .bd-m .sl-k{left:-7px;top:-3px}
   .bd-s>.sl-f{margin-top:2px}
   .bd-s.done :is(b,.sl-f:not(.no)){opacity:.5}
   .mk-sheet .bd-s .sl-x{right:4px;top:4px;width:24px;height:24px;border-radius:12px;background:var(--page);color:var(--page-ink)}
-  .bd-s:hover .sl-x{opacity:1}
   .bd-s.lift{z-index:2;cursor:grabbing;border-radius:4px;box-shadow:0 6px 22px #0003,0 0 0 6px var(--page)}
   .pics .sl-s{align-items:center;padding-block:6px}.pics .sl-s .sl-k{top:50%;margin-top:-12px}.pics .sl-s .sl-x{top:50%;margin-top:-11px}
   .mk-sheet .sl-th{border-radius:3px}

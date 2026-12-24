@@ -1630,7 +1630,7 @@ function followToast(){
   step();
 }
 /* A message ending in … is work still going on: it stays, with moving dots, until the next message. */
-function toast(msg, ms=1300){
+function toast(msg, ms=1300, act){ // act: one button after the words, {label, run}
   if(!NATIVE && (document.body.classList.contains('phone') || matchMedia('(hover:none)').matches)) msg = msg.replace(/ · ⌘Z.*$/, ''); // no such key there
   const t = $('#toast'), going = /…$/.test(msg), text = going ? msg.slice(0, -1) : msg;
   if(going && t.classList.contains('going') && toast.animation?.playState === 'running') t.firstChild.data = text;   // keep the dots moving evenly
@@ -1639,12 +1639,19 @@ function toast(msg, ms=1300){
     if(going){ const dots = document.createElement('span'); dots.className = 'dots'; dots.innerHTML = '<i>.</i><i>.</i><i>.</i>'; t.append(dots); }
   }
   toast.animation?.cancel();
+  t.classList.toggle('act', !!act);
+  if(act){
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = act.label; t.append(b);
+    b.onclick = () => { shutToast(); act.run(); };
+  }
   placeToast(t);
-  toast.animation = t.animate(going ? [{opacity:1}, {opacity:1}] : [{opacity:1}, {opacity:1, offset:.6}, {opacity:0}], {
+  toast.animation = t.animate(going ? [{opacity:1}, {opacity:1}] : [{opacity:1}, {opacity:1, offset:act ? .95 : .6}, {opacity:0}], {
     duration: ms, easing: 'linear', fill: 'backwards'
   });
+  if(act) toast.animation.onfinish = shutToast;
   followToast();
 }
+function shutToast(){ const t = $('#toast'); if(!t.classList.contains('act')) return; toast.animation?.cancel(); t.classList.remove('act'); t.textContent = ''; }
 
 const appearanceIds=['light','dark','mixed'];
 function appearanceMode(){
@@ -1977,11 +1984,13 @@ function startWriting(){
 }
 function boot(){
   if(NATIVE){
-    document.body.classList.add('mac');
+    document.body.classList.add('mac-app');
     try { const l = lib(); if(window.__MW_NATIVE_LIBRARY === null || Object.keys(l).length !== Object.keys(window.__MW_NATIVE_LIBRARY || {}).length) saveLib(l); } catch {}
-    const report = () => { const r = [...document.querySelectorAll('.top button, .top input, .top a, .top select')].filter(e => e.offsetParent).map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; }); native({type:'rects', rects: r}); };
-    window.addEventListener('resize', report); setTimeout(report, 300); setTimeout(report, 1500); on('opts', report);
-    new MutationObserver(() => setTimeout(report, 60)).observe(document.body, {attributes:true, attributeFilter:['class']}); // Movie Maker and Movie Actor have their own buttons up there
+    // the bar drags the window wherever nothing under the pointer can be pressed
+    document.querySelector('.top').addEventListener('mousedown', e => {
+      if(e.button || e.target.closest('button,input,a,select,textarea,label,[role=button],[contenteditable]')) return;
+      e.preventDefault(); native({type:'grab', twice: e.detail === 2});
+    });
   }
   try { state.opts = JSON.parse(localStorage.getItem('moviewriter.opts') || '{"paper":true}'); } catch { state.opts = {}; }
   setOpt('_', 0);
@@ -2033,7 +2042,7 @@ window.MW = {
   get ed(){ return ed; }, get state(){ return state; }, TYPES, LABEL, UPPER, SCENE_RE, PX_PER_IN, PAGE_H,
   renderTitle, drawCover, pictureElement, blocks, isSceneHeading, mk, textOf, setText, setRich, runsOf, toggleFormat, syncAttrs, serialize, load, normalize, caret, setCaret, curBlock, getMeta, setMeta, setType,
   commit, doUndo, doRedo, resetUndo(){ undo = []; redo = []; commit(); }, refresh, refreshNow, refreshIfPending, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
-  parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, jumpTo, keepInView,
+  parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, shutToast, jumpTo, keepInView,
   characters, locations, cleanChar, sceneRange, openModal, closeModals, closeMenus, ACTIONS, on, emit,
   addMenuItem, addCommand, runCommand, commandList, NATIVE, addSidebarTab, setOpt, todOf, sceneTime, hueOf, colorOf, shuffleCastColors, FILM_STOCKS, STOCKS_ON, stockId, setFilmStock, applyStock, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, saveWithSnapshot, boot,
   get pageMetrics(){ return refreshNow.metrics; }, get pageOf(){ return refreshNow.pageOf; }, get pages(){ return refreshNow.pages; },

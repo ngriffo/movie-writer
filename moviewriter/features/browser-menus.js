@@ -1,6 +1,9 @@
 (() => {
   const mw = window.MW;
-  if (!mw || mw.NATIVE) return;
+  if (!mw) return;
+  if (mw.NATIVE) { // the Mac has its own menus: this strip holds the window's three buttons
+    const strip = document.createElement('div'); strip.className = 'browser-menubar'; document.body.append(strip); return;
+  }
   const bar = document.createElement('nav');
   bar.className = 'browser-menubar';
   bar.setAttribute('aria-label','Application menus');

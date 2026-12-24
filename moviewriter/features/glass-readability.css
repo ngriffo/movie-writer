@@ -36,7 +36,6 @@
   body:not(.frosted) .rail .scene-item .tag { color: var(--dim); }
   body:not(.frosted) :is(.rail .scene-item.cur .n, .dock .chip.on kbd) { color: var(--chrome-active); }
   body:not(.frosted) .dock:hover .chip kbd { opacity: 1; }
-  body.mac.focus:not(.frosted) .top:not(:hover):not(:focus-within) { background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
   body:not(.frosted) .glass :focus-visible { outline: 2px solid var(--chrome-text); outline-offset: -2px; }
 }
 @media screen and (prefers-reduced-transparency: reduce) {

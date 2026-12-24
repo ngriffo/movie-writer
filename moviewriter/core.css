@@ -288,6 +288,8 @@ body.paper #palModal.drop{background:none}
 /* messages: a small pill at the bottom that holds, then fades out. core.js places it. */
 #toast{position:fixed;bottom:36px;left:50%;transform:translateX(-50%);z-index:200;width:max-content;max-width:min(560px,84vw);box-sizing:border-box;padding:9px 18px;border-radius:19px;text-align:center;text-wrap:balance;font:500 12.5px/20px var(--mono);color:#fff;background:#1f1f1e;box-shadow:0 8px 24px -10px #0006;opacity:0;pointer-events:none}
 #toast.on-dark{color:#141414;background:#f2f0ea}
+#toast.act{pointer-events:auto}#toast button{border:0;background:none;color:inherit;font:inherit;font-weight:700;padding:9px 18px 9px 14px;margin:-9px -18px -9px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#toast button:focus-visible{outline:2px solid;outline-offset:-6px;border-radius:12px}
 #toast .dots i{font-style:normal;animation:toast-dot 1.5s steps(1) infinite}
 #toast .dots i:nth-child(1){animation-name:none}
 #toast .dots i:nth-child(3){animation-name:toast-dot-last}
@@ -333,15 +335,8 @@ body.paper #palModal.drop{background:none}
 }
 
 /* ---------- native macOS shell ---------- */
-body.mac .top{top:6px;padding-left:72px}
-body.mac.fullscreen .top{padding-left:16px}
-body.mac .rail{top:64px}
-body.mac main{padding-top:76px}
-body.mac .brand,body.mac .status,body.mac .doc-name{-webkit-user-select:none;user-select:none}
-body.mac .doc-name{-webkit-user-select:text;user-select:text}
-body.mac.focus .top{opacity:1;background:transparent;border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
-body.mac.focus .top > *{opacity:0;transition:opacity .3s}
-body.mac.focus .top:hover > *{opacity:1}
+body.mac-app .brand,body.mac-app .status,body.mac-app .doc-name{-webkit-user-select:none;user-select:none}
+body.mac-app .doc-name{-webkit-user-select:text;user-select:text}
 
 /* serif digits are display-only; data numerals use tabular sans */
 .lib-item .thumb{font:400 9px var(--mono)}

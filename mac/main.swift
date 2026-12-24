@@ -6,18 +6,21 @@ import WebKit
 import ScreenCaptureKit
 import UniformTypeIdentifiers
 
-let TITLEBAR_H: CGFloat = 52
+let STRIP_H: CGFloat = 28 // the strip that holds the window buttons
 
 // MARK: - Web view that lets the glass top bar drag the window
 final class MWWebView: WKWebView {
-    /// Interactive rects inside the top bar (CSS px, top-left origin), reported by the page.
-    var noDragRects: [CGRect] = []
+    /// The last press, kept so the page can turn it into a window drag (empty parts of the toolbar).
+    var press: NSEvent?
+    func grab(twice: Bool) {
+        if twice { window?.performZoom(nil) } else if let press, NSEvent.pressedMouseButtons & 1 == 1 { window?.performDrag(with: press) }
+    }
 
     override func mouseDown(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
         let y = isFlipped ? p.y : bounds.height - p.y
-        let pt = CGPoint(x: p.x, y: y)
-        if y < TITLEBAR_H && !noDragRects.contains(where: { $0.contains(pt) }) {
+        press = event
+        if y < STRIP_H {
             if event.clickCount == 2 { window?.performZoom(nil); return }
             window?.performDrag(with: event)
             return
@@ -113,11 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.title = "MOVIE WRITER"
-        let tb = NSToolbar(identifier: "mw")
-        tb.showsBaselineSeparator = false
-        window.toolbar = tb
-        window.toolbarStyle = .unified
-        window.backgroundColor = NSColor(srgbRed: 0.02, green: 0.024, blue: 0.031, alpha: 1)
+        window.backgroundColor = NSColor(srgbRed: 0.106, green: 0.106, blue: 0.11, alpha: 1)
         window.appearance = NSAppearance(named: .darkAqua)
         window.minSize = NSSize(width: 820, height: 560)
         window.isReleasedWhenClosed = false
@@ -222,10 +221,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         case "restoreWorkspacePanels":
             if let layout=body["snapshot"] as? [String:Any]{workspacePanels.apply(layout)}
         case "workspacePanelState": workspacePanels.receive(body)
-        case "rects":
-            if let arr = body["rects"] as? [[Double]] {
-                web.noDragRects = arr.compactMap { $0.count == 4 ? CGRect(x: $0[0], y: $0[1], width: $0[2], height: $0[3]) : nil }
-            }
+        case "grab": web.grab(twice: body["twice"] as? Bool ?? false)
         case "persist":
             if let s = body["data"] as? String { persist(s) }
         case "backupLegacy":
@@ -241,12 +237,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         case "theme":
             let paper = body["paper"] as? Bool ?? false
             window.appearance = NSAppearance(named: paper ? .aqua : .darkAqua)
-            window.backgroundColor = paper ? NSColor(srgbRed: 0.81, green: 0.83, blue: 0.85, alpha: 1) : NSColor(srgbRed: 0.02, green: 0.024, blue: 0.031, alpha: 1)
+            DispatchQueue.main.async { self.placeButtons() }
+            window.backgroundColor = paper ? NSColor(srgbRed: 0.933, green: 0.929, blue: 0.918, alpha: 1) : NSColor(srgbRed: 0.106, green: 0.106, blue: 0.11, alpha: 1)
         case "glass":
             let style = (body["style"] as? String) == "frosted" ? "frosted" : "liquid"
             UserDefaults.standard.set(style, forKey: "glassStyle")
         case "title":
             if let t = body["title"] as? String { window.title = t; window.representedURL = nil }
+            placeButtons()
         default: break
         }
     }
@@ -456,6 +454,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             if !editorStarted { NSApp.terminate(nil) }
         } else { workspacePanels.editorClosing() }
     }
+    /// Close, minimize and zoom start where the toolbar's words do. macOS keeps putting them back, so this runs after every window change.
+    func placeButtons() {
+        guard let window, !window.styleMask.contains(.fullScreen) else { return }
+        for (i, kind) in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].enumerated() {
+            guard let b = window.standardWindowButton(kind) else { continue }
+            let x = 25 + CGFloat(i) * 23
+            if b.frame.origin.x != x { b.setFrameOrigin(NSPoint(x: x, y: b.frame.origin.y)) }
+        }
+    }
+    func windowDidResize(_ n: Notification) { placeButtons() }
+    func windowDidExitFullScreen(_ n: Notification) { placeButtons() }
+    func windowDidBecomeKey(_ n: Notification) { placeButtons() }
+    func windowDidUpdate(_ n: Notification) { placeButtons() }
     func windowWillEnterFullScreen(_ n: Notification) { js("document.body.classList.add('fullscreen')") }
     func windowWillExitFullScreen(_ n: Notification) { js("document.body.classList.remove('fullscreen')") }
 
@@ -621,6 +632,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     var toolsMenu: NSMenu!
 
     func webView(_ w: WKWebView, didFinish nav: WKNavigation!) {
+        placeButtons()
         pageReady = true
         workspacePanels.restore()
         let args=CommandLine.arguments

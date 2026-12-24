@@ -17,14 +17,14 @@ html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-ca
   html body:is(.maker,.actor):not(#x) .browser-menubar button[data-writing]{display:none!important}
   body:is(.maker,.actor) #main{opacity:0;pointer-events:none}
   body:is(.maker,.actor):not(#x) :is(.rail,.floating-tools,.dock,#dock){visibility:hidden!important}
-  :is(#mk-pdf,#mk-display,#ac-voices){flex:none;height:32px;padding:0 14px;margin-right:12px;border-radius:9px;border:1px solid var(--hair2);background:none;color:var(--ink,var(--text));font:500 13px var(--sans);cursor:pointer}
+  :is(#mk-pdf,#mk-display,#ac-voices,#co-writing){flex:none;height:32px;padding:0 14px;margin-right:12px;border-radius:9px;border:1px solid var(--hair2);background:none;color:var(--ink,var(--text));font:500 13px var(--sans);cursor:pointer}
   #mk-display{margin-right:8px!important}
-  :is(#mk-pdf,#mk-display,#ac-voices):hover,#mk-display[aria-expanded=true]{background:var(--active,var(--hover))}
+  #co-writing[hidden]{display:none}
+  @media(min-width:1051px){html body.writer-layout:not(#x) .hud.top .mk-tabs button{min-width:0!important;padding:0 14px!important}}
+  :is(#mk-pdf,#mk-display,#ac-voices,#co-writing):hover,#mk-display[aria-expanded=true]{background:var(--active,var(--hover))}
   #mk-pdf:disabled{opacity:.4;cursor:default}
   :is(#movie-maker,#movie-actor){--mi:var(--ink,var(--text));--ms:var(--sub,var(--dim));--ma:var(--active,var(--hover));position:fixed;inset:98px 0 0;z-index:19;display:grid;grid-template-columns:300px minmax(0,1fr);color:var(--mi)}
-  body.mac:not(#x) :is(#movie-maker,#movie-actor){top:64px}
-  body.mac:is(.maker,.actor) #document-workspace > #main{visibility:hidden} /* the Mac app keeps the script drawn, see document-views.css */
-  @media(max-width:1000px){body.mac:not(#x) :is(#movie-maker,#movie-actor){top:94px}}
+  body.mac-app:is(.maker,.actor) #document-workspace > #main{visibility:hidden} /* the Mac app keeps the script drawn, see document-views.css */
   .mk-side{display:flex;flex-direction:column;min-height:0;padding:10px 0 0 15px}
   .mk-lists{display:flex;justify-content:space-between;padding:0 12px 14px 4px;flex:none}
   .mk-lists button{position:relative;border:0;background:none;color:var(--ms);font:500 13px var(--sans);padding:6px 10px;cursor:pointer}
@@ -84,8 +84,8 @@ html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-ca
   .mk-day header i{flex:1}
   .mk-day header :is(span,b){white-space:nowrap}
   .mk-day header b{font-weight:700}
-  .mk-day header .mk-x{position:static;margin-left:-10px;font-size:15px}
-  .mk-day header:hover .mk-x{opacity:1}
+  .mk-day header .mk-x{position:relative;inset:auto;margin-left:-10px;font-size:15px;opacity:1}
+  .mk-sheet .mk-day header .mk-x{color:var(--dm)}.mk-sheet .mk-day header .mk-x:hover{color:var(--page-ink)}
   .mk-date{position:relative;cursor:pointer}
   .mk-date.none{color:var(--dm)}
   .mk-date:hover span{text-decoration:underline;text-underline-offset:3px}
@@ -115,7 +115,7 @@ html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-ca
   .mk-sheet :is([data-mins],[data-text]):hover{text-decoration:underline;text-underline-offset:3px}
   .mk-sheet [data-mins]{width:46px;flex:none}
   .mk-sheet [data-text]{text-align:left}
-  .mk-sheet .pt.no{font-weight:400;opacity:.55}
+  .mk-sheet .pt.no{font-weight:400;opacity:.7}
   .mk-sheet .pt input{box-sizing:border-box;width:46px;height:22px;border:0;border-radius:4px;outline:2px solid #151515;background:#fff;color:#151515;font:700 13px var(--mk-type);padding:0 4px;text-align:right;opacity:1}
   .mk-sheet .pt.no:has(input){opacity:1}
   .mk-sheet [data-text] input{width:min(420px,46vw);text-align:left}
@@ -127,8 +127,12 @@ html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-ca
   .mk-sheet .mk-strip .ds{grid-column:3/5;text-align:left}
   .mk-sheet .mk-strip .lc{grid-column:5/6;text-align:left}
   .mk-strip :is(.ds,.lc,.ck){align-self:start}
-  .mk-sheet .mk-strip :is(.ds,.lc){min-height:20px;border-radius:4px;opacity:.76}
-  .mk-sheet .mk-strip :is(.ds,.lc).no{opacity:.5}
+  .mk-sheet .mk-strip :is(.ds,.lc){min-height:20px;border-radius:4px;opacity:.9}
+  .mk-sheet .mk-strip :is(.ds,.lc).no{opacity:.7}
+  /* a little more room to click than the words take up */
+  .mk-sheet :is(.pt,.mk-date,[data-more],.mk-day header button){position:relative}
+  .mk-sheet :is(.pt,.mk-date,[data-more],.mk-day header button):not(:has(input[type=text],input:not([type])))::after{content:'';position:absolute;inset:-4px}
+  .mk-sheet .mk-strip :is(.ds,.lc)::after{inset:-2px 0 -4px -4px!important}
   .mk-sheet .mk-strip :is(.ds,.lc):hover{text-decoration:underline;text-underline-offset:3px}
   .mk-strip .ck{grid-column:6/8;text-align:right;white-space:nowrap;opacity:.76;font-variant-numeric:tabular-nums}
   .mk-sheet .mk-strip :is(.ds,.lc):has(input){opacity:1}
@@ -274,6 +278,7 @@ html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-ca
   .mk-dood th i{display:inline-block;width:27px;font-style:normal;font-weight:400;color:var(--dm);vertical-align:top}
   .mk-dood th span{display:inline-block;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis;vertical-align:top}
   .mk-dood td div{height:31px;display:flex;align-items:center;justify-content:center}
+  .mk-dood tbody td{height:31px}
   .mk-roomy .mk-dood tbody td{height:40px}.mk-roomy .mk-dood td div{height:40px}
   .mk-dood .w{background:var(--wk)}
   .mk-dood .w.sf{background:var(--sf);color:var(--bl);font-weight:700}

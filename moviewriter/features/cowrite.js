@@ -5,10 +5,10 @@
   const snapshot=()=>JSON.stringify({name:m.state.name,title:m.state.title,blocks:m.serialize(),extra:m.state.extra});
   let id=null, base='', accepted='', sending='', pending=false, applying=false, ticker;
   const badge=document.createElement('button');
-  badge.type='button';badge.className='btn';badge.hidden=true;
+  badge.type='button';badge.id='co-writing';badge.hidden=true;
   badge.textContent='Co-writing';badge.title='Leave shared writing session';
   badge.onclick=()=>m.runCommand('Leave shared writing session');
-  document.querySelector('#saved')?.after(badge);
+  document.querySelector('.top .tools').before(badge);
   function stop(){
     badge.hidden=true;clearInterval(ticker);id=null;pending=false;sending='';send('stop');
   }

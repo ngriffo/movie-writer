@@ -8,7 +8,6 @@
 .tb-cmd:hover{background:var(--hover);color:var(--text)}
 
 #toolbar-customize{position:fixed;z-index:60;top:76px;left:50%;transform:translateX(-50%);width:min(780px,calc(100vw - 24px));max-height:calc(100vh - 96px);display:flex;flex-direction:column;padding:0;border-radius:16px;background:var(--panel-solid);color:var(--text);border:1px solid var(--hair2);box-shadow:0 30px 80px #0004,0 2px 8px #0002;font:13px var(--sans);overflow:hidden;animation:tbc-in .32s cubic-bezier(.22,.8,.24,1)}
-body.mac #toolbar-customize{top:64px}
 @keyframes tbc-in{from{opacity:0;transform:translate(-50%,-6px)}}
 #toolbar-customize[hidden]{display:none}
 #toolbar-customize>*{flex:none}

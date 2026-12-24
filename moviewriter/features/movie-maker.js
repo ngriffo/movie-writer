@@ -85,7 +85,7 @@
   // typed on one scene: the first location of a set is the set's; after that it is only this scene's
   function putPlace(s, v){ const all = setPlace(s.home); if (!all) putSet(s.home, v); else if (v === all || !v) MW.setMeta(s.b, {loc1:null}); else MW.setMeta(s.b, {loc1:v}); }
   let busy = false; // one redraw per change
-  function change(fn){ busy = true; try { MW.commit(); fn(); MW.commit(); MW.refreshNow(); } finally { busy = false; } render(); }
+  function change(fn){ MW.shutToast(); busy = true; try { MW.commit(); fn(); MW.commit(); MW.refreshNow(); } finally { busy = false; } render(); }
   const setList = (b, key, list) => MW.setMeta(b, {[key]: list.length ? list : null});
   function addItem(ctx, cat, text){
     text = text.replace(/\s+/g, ' ').trim().slice(0, 80); if (!text) return;
@@ -444,9 +444,10 @@
     MW.scheduleSave();
   }
   function dropDay(id){
-    const d = B.days.find(x => x.id === id); if (!d) return;
+    const d = B.days.find(x => x.id === id); if (!d) return; const no = B.days.indexOf(d) + 1, n = d.scenes.length;
     change(() => { delete local()[id]; d.scenes.forEach(s => MW.setMeta(s.b, {shoot:null})); B.days.filter(x => x !== d).forEach(store); });
     MW.scheduleSave();
+    MW.toast('Day ' + no + ' removed.' + (n ? ' ' + plural(n, 'scene') + (n === 1 ? ' is' : ' are') + ' back in the Boneyard.' : ''), 9000, {label:'Undo', run:() => MW.maker.undo()}); // any other change takes the button away
   }
   function setDate(id, v){ const d = B.days.find(x => x.id === id); if (!d) return; change(() => { d.own = isDate(v) ? v : ''; B.days.forEach(store); }); MW.scheduleSave(); }
   /* ---------- days away ---------- */
@@ -1173,5 +1174,5 @@
   Object.assign(calls, MW.callSheets({root, rows, sheet, count, view, esc, title, by, plural, two, f8, sum, CAT, LEFT, RIGHT, TIME, INK, items, told, place, putPlace, mins, tone, clock, oclock, readClock, dood, store, change, render:() => render(), show:s => show(s), goDay, isAway, head, words, picOk, film, span, wrap, cut}));
   Object.assign(shots, MW.shotList({root, rows, sheet, count, view, esc, plural, two, f8, TIME, told, hm, readTime, say, headHtml, change, read, goDay, shrink, named:() => named(), side:() => side, render:() => render()}));
   MW.maker = {read, title, daysFor:k => { const D = read(); return calls.forPart(k, D, plan(D)); }, enter, leave, makePdf, logo:bend, get on(){ return on; }, get side(){ return side; }, get pdfName(){ return what(); }, show,
-    undo:again => { if (!on) return false; if (!(side === 'sheets' && calls.undo(again))){ again ? MW.doRedo() : MW.doUndo(); MW.refreshNow(); render(); repaint(); } return true; }};
+    undo:again => { if (!on) return false; MW.shutToast(); if (!(side === 'sheets' && calls.undo(again))){ again ? MW.doRedo() : MW.doUndo(); MW.refreshNow(); render(); repaint(); } return true; }};
 })();

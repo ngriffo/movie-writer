@@ -119,25 +119,11 @@
   }
 }
 
-/* AppKit supplies the menu bar. Reserve only the toolbar and traffic lights. */
-@media screen {
-  body.mac #document-workspace { top:60px; }
-  body.mac #title-inspector,body.mac .room-find { top:64px; }
-  @media(max-width:1000px) {
-    body.mac .top.hud { flex-wrap:wrap; height:80px; align-content:center; row-gap:1px; column-gap:4px; }
-    body.mac .top.hud .tools { flex:1 1 100%; justify-content:safe center; }
-    body.mac #document-workspace { top:90px; }
-    body.mac :is(.rail,.floating-tools):not(.workspace-positioned),
-    body.mac :is(#title-inspector,.room-find,#toolbar-customize) { top:94px; }
-    body.mac main { padding-top:106px; }
-  }
-}
-
 /* WebKit restyles the whole screenplay when inert or pointer-events changes.
    Visibility keeps the cached layout and excludes hidden controls from focus and hit testing. */
 @media screen {
-  body.mac #document-workspace > :is(main,.board-root,.ins-dash),
-  body.mac.board-open :is(.rail,.dock) { opacity:1; pointer-events:auto; }
-  body.mac #document-workspace > :is(.board-root,.ins-dash):not(.open),
-  body.mac:is(.board-open,.ins-dash-on) #main { visibility:hidden; }
+  body.mac-app #document-workspace > :is(main,.board-root,.ins-dash),
+  body.mac-app.board-open :is(.rail,.dock) { opacity:1; pointer-events:auto; }
+  body.mac-app #document-workspace > :is(.board-root,.ins-dash):not(.open),
+  body.mac-app:is(.board-open,.ins-dash-on) #main { visibility:hidden; }
 }

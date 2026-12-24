@@ -1,7 +1,6 @@
 (()=>{
 const $=s=>document.querySelector(s),icon=paths=>'<svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>';
 const btn=(name,svg)=>{const b=document.createElement('button');b.title=name;b.setAttribute('aria-label',name);b.className='ic';b.innerHTML=icon(svg);return b};
-if(MW.NATIVE)return;
 const side=btn('Hide navigator','<path d="m14 6-6 6 6 6"/>');side.id='collapse-nav';document.body.append(side);
 side.onclick=()=>{let a=MW.workspace.state(),hide=!a.hidden.rail;MW.workspace.set({hidden:{...a.hidden,rail:hide}});side.classList.toggle('closed',hide);side.title=hide?'Show navigator':'Hide navigator';side.setAttribute('aria-label',side.title)};
 const doc=btn('Document menu','<path d="m6 9 6 6 6-6"/>');doc.id='doc-menu';$('#docName').after(doc)
@@ -23,10 +22,14 @@ function scheduleTitleFit(){
     film.style.maxWidth=Math.max(64,room)+'px';
     const cap=innerWidth<=767?23:innerWidth<=1050?26:31;
     film.classList.remove('two-lines','overflowing');
+    const words=document.createRange(),pad=parseFloat(getComputedStyle(film).paddingLeft)+parseFloat(getComputedStyle(film).paddingRight);
+    words.selectNodeContents(film);
+    // scrollWidth is rounded, so one line is measured to the fraction: a hair too wide shows as "…"
+    const oneLine=()=>film.classList.contains('two-lines')||words.getBoundingClientRect().width+pad<=room;
     function fit(min,max){
       for(let size=max;size>=min;size--){
         film.style.fontSize=size+'px';
-        if(film.scrollWidth<=film.clientWidth && film.scrollHeight<=Math.ceil(size*1.15*(film.classList.contains('two-lines')?2:1))+1)return true;
+        if(oneLine() && film.scrollWidth<=film.clientWidth && film.scrollHeight<=Math.ceil(size*1.15*(film.classList.contains('two-lines')?2:1))+1)return true;
       }
       return false;
     }
