@@ -12,11 +12,11 @@
     body.typewriter.tw-rest #deskExtent{transition:transform .8s cubic-bezier(.3,.05,.15,1)}
     body.typewriter:not(.tw-rest) #editor{caret-color:transparent!important}
     #tw{position:fixed;z-index:19;left:0;top:0;pointer-events:none;perspective:900px}
-    #tw .guide{position:absolute;left:-1.2em;top:1.72em;width:3.4em;height:.95em;background:#3a3b3e;border-radius:2px;clip-path:polygon(0 0,34% 0,34% 45%,66% 45%,66% 0,100% 0,100% 100%,0 100%);transition:opacity .4s}
-    #tw .bar{position:absolute;left:.02em;top:.2em;width:.96em;height:13em;transform-origin:50% 100%;opacity:0}
-    #tw .bar::before{content:"";position:absolute;inset:0 0 auto;height:1.6em;border-radius:2px;background:linear-gradient(90deg,#8d8f93,#d7d8da 45%,#83858a)}
-    #tw .bar::after{content:"";position:absolute;left:34%;right:34%;top:1.5em;bottom:0;background:linear-gradient(90deg,#6d6f74,#b9bbbf 50%,#62646a);-webkit-mask:linear-gradient(#000 40%,transparent);mask:linear-gradient(#000 40%,transparent)}
-    body:not(.paper) #tw .guide{background:#5a5d63}
+    #tw .guide,#tw .bar::before,#tw .bar::after{background:var(--page-ink)} /* one solid color, black on white paper */
+    #tw .guide{position:absolute;left:-1.2em;top:1.75em;width:3.4em;height:.55em;clip-path:polygon(0 0,34% 0,34% 50%,66% 50%,66% 0,100% 0,100% 100%,0 100%);transition:opacity .4s}
+    #tw .bar{position:absolute;left:.02em;top:.2em;width:.96em;height:9em;transform-origin:50% 100%;opacity:0}
+    #tw .bar::before{content:"";position:absolute;inset:0 0 auto;height:1.5em}
+    #tw .bar::after{content:"";position:absolute;left:44%;right:44%;top:1.5em;bottom:0}
     body.tw-rest #tw .guide{opacity:0}
     body:not(.typewriter) #tw{display:none}}
     @media print{#tw{display:none}}`;

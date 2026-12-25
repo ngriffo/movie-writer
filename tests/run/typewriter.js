@@ -23,7 +23,7 @@ key('Enter');key('Tab');await W(500);ok('Tab changes the element',MW.curBlock().
 await type('HOLMES');key('Enter');await type('Quiet.');await W(200);ok('name, then dialogue',MW.curBlock().dataset.t==='dialogue'&&txt()==='Quiet.',[MW.curBlock().dataset.t,txt()]);
 await W(2600);ok('comes back to the middle when you stop',Math.abs(slide())<1&&b.classList.contains('tw-rest'),slide());
 key('z',{metaKey:true});await W(300);ok('undo works',txt()!=='Quiet.'||MW.curBlock().dataset.t!=='dialogue',txt());
-ok('silent',!sounds,sounds);
+ok('silent',!sounds,sounds);const g=getComputedStyle($('#tw .guide')),h=getComputedStyle($('#tw .bar'),'::before'),k=getComputedStyle($('#tw .bar'),'::after');ok('one solid color, no shine',[g,h,k].every(x=>x.backgroundImage==='none'&&x.backgroundColor===getComputedStyle(ed).color),[g.backgroundColor,h.backgroundColor,getComputedStyle(ed).color]);
 ok('nothing of it in the script',!ed.querySelector('#tw,[style*=transform],[class*=tw-]')&&!/tw-|typewriter mode/i.test(MW.toFountain(MW.serialize(),MW.state.title)));
 await type('xy');document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));await W(1500);
 if(MW.state.opts.focus){document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));await W(1500)}
