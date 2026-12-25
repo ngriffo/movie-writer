@@ -230,6 +230,10 @@ html body.writer-layout .hud.top #docName.renaming{font:italic 400 28px 'Cormora
   body.seamless-focus.focus:not(.board-open,.ins-dash-on) #pageLayer {visibility:hidden}
   body.seamless-focus.focus:not(.board-open,.ins-dash-on) .browser-menubar:not(:hover,:focus-within) {opacity:0}
   body.seamless-focus.focus:not(.board-open,.ins-dash-on) .vz-win {visibility:hidden}
+  /* edge to edge: nothing but the page */
+  html body.writer-layout.seamless-focus.focus:not(#a):not(#b):not(.board-open,.ins-dash-on) #main{clip-path:none!important;padding:0 0 55vh!important;scrollbar-width:none;transition:none;overflow-x:hidden}
+  body.seamless-focus.focus:not(.board-open,.ins-dash-on) #main::-webkit-scrollbar{display:none}
+  body.seamless-focus.focus:not(.board-open,.ins-dash-on) :is(.top,.browser-menubar):is(:hover,:focus-within){background:var(--page)!important}
 }
 /* A toolbar the writer put together: their buttons, same bar. */
 @media screen and (min-width:601px){

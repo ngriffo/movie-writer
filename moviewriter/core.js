@@ -812,7 +812,7 @@ function jumpTo(b){
 }
 function keepInView(b){
   const m = $('#main'); const r = b.getBoundingClientRect(), mr = m.getBoundingClientRect();
-  if(state.opts.typewriter){
+  if(state.opts.typewriter || document.body.classList.contains('typewriter')){
     const selection=getSelection();
     const range=selection.rangeCount && selection.getRangeAt(0);
     const line=range && range.collapsed && b.contains(range.startContainer) ? range.getBoundingClientRect() : null;
@@ -1717,6 +1717,7 @@ function setOpt(k, v){
   if(changed && k === 'sceneColors') toast(v ? 'Scene colors on' : 'Scene colors off');
   if(changed && k === 'characterColors') toast(v ? 'Character colors on' : 'Character colors off');
   if(changed && k === 'focus'){
+    focusZoom = 0; fitDesk();
     const full = !v || document.body.matches('.phone,.seamless-focus');
     if(full) fullScreen(!!v);
     toast(v ? document.body.classList.contains('phone') ? 'Focus' : 'Focus · Esc to leave' : 'Focus off');
@@ -1884,16 +1885,21 @@ const deskZoomKey='moviewriter.writingZoom';
 // No saved choice: open at 100%, but fall back to Fit when 100% would not fit the window.
 let deskAuto=!localStorage.getItem(deskZoomKey), deskChoice=localStorage.getItem(deskZoomKey) || '100', deskScale=1;
 if(deskChoice!=='fit' && !deskSteps.includes(+deskChoice)) deskChoice='100';
+let focusZoom=0, filled=false;
+const filling=()=>document.body.matches('.focus.seamless-focus:not(.phone,.board-open,.ins-dash-on)');
 function fitDesk(){
   const main=$('#main'),desk=$('#desk'),extent=$('#deskExtent');
   const cs=getComputedStyle(main),width=desk.offsetWidth;
   if(!width) return;
   const available=main.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
-  const fit=deskChoice==='fit' || (deskAuto && available<width);
-  deskScale=fit ? Math.max(.25,Math.min(2,available/width)) : +deskChoice/100;
+  // Focus: the page is as wide as the screen, with at least 24 lines in view. The zoom used at the desk is left alone.
+  const fill=filling(), fit=deskChoice==='fit' || (deskAuto && available<width), was=deskScale, y=main.clientHeight*.45, at=(main.scrollTop+y-extent.offsetTop)/was;
+  deskScale=fill ? focusZoom || Math.min(main.clientWidth/(width*(document.body.classList.contains('typewriter') ? 1.14 : 1)), main.clientHeight/384) : fit ? Math.max(.25,Math.min(2,available/width)) : +deskChoice/100;
   desk.style.transform='scale('+deskScale+')';
   extent.style.width=width*deskScale+'px';
   extent.style.height=desk.offsetHeight*deskScale+'px';
+  if(deskScale!==was && (fill || filled)) main.scrollTop=extent.offsetTop+at*deskScale-y; // keep the same line in front of the writer
+  filled=fill;
   const selector=$('#deskZoom');
   selector.options[0].textContent=fit?'Fit · '+Math.round(deskScale*100)+'%':'Fit to Width';
   selector.value=fit?'fit':deskChoice;
@@ -1905,6 +1911,10 @@ function zoomWritingPage(command){
   const x=left+(main.clientWidth-left-right)*.5,y=Math.max(100,main.clientHeight*.45);
   const anchorX=(x-box.left)/deskScale, anchorY=(y-box.top)/deskScale;
   const percent=Math.round(deskScale*100);
+  if(filling()){ // zoom in Focus lasts until you leave it
+    focusZoom=command==='fit' ? 0 : (command==='in' ? percent+25 : command==='out' ? Math.max(50,percent-25) : +command)/100; fitDesk();
+    if(document.activeElement===ed && curBlock()) keepInView(curBlock()); toast(Math.round(deskScale*100)+'%'); return;
+  }
   if(command==='in') deskChoice=String(deskSteps.find(n=>n>percent) || 200);
   else if(command==='out') deskChoice=String([...deskSteps].reverse().find(n=>n<percent) || 50);
   else if(command==='fit' || deskSteps.includes(+command)) deskChoice=String(command);
@@ -1917,7 +1927,7 @@ function zoomWritingPage(command){
 $('#deskZoom').onchange=e=>zoomWritingPage(e.target.value);
 new ResizeObserver(fitDesk).observe($('#desk'));
 // Re-fit whenever the writing area changes width (sidebar shown/hidden, focus mode, window resize).
-new ResizeObserver(()=>{ if(deskChoice==='fit' || deskAuto) fitDesk(); }).observe($('#main'));
+new ResizeObserver(()=>{ if(deskChoice==='fit' || deskAuto || filling()) fitDesk(); }).observe($('#main'));
 document.addEventListener('keydown',e=>{
   if(!(e.metaKey || e.ctrlKey) || e.altKey || e.defaultPrevented)return;
   const cmd=({'+':'in','=':'in','-':'out','0':e.shiftKey?'fit':'100',')':'fit'})[e.key];
@@ -2064,7 +2074,7 @@ window.MW = {
   get ed(){ return ed; }, get state(){ return state; }, TYPES, LABEL, UPPER, SCENE_RE, PX_PER_IN, PAGE_H,
   renderTitle, drawCover, pictureElement, blocks, isSceneHeading, mk, textOf, setText, setRich, runsOf, toggleFormat, syncAttrs, serialize, load, normalize, caret, setCaret, curBlock, getMeta, setMeta, setType,
   commit, doUndo, doRedo, resetUndo(){ undo = []; redo = []; commit(); }, refresh, refreshNow, refreshIfPending, saveNow, scheduleSave, newScript, openScript, lib, saveLib, addToLibrary, renderLib,
-  parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, shutToast, jumpTo, keepInView,
+  parseFountain, toFountain, parseFdx, toFdx, parseOsf, unzipFirstXml, download, safeName, toast, shutToast, jumpTo, keepInView, fitDesk, suggesting: () => sugg.open,
   characters, locations, cleanChar, sceneRange, openModal, closeModals, closeMenus, ACTIONS, on, emit,
   addMenuItem, addCommand, runCommand, commandName, commandList, NATIVE, setOpt, fullScreen, leftFullScreen, todOf, sceneTime, sceneName, tidyCase, hueOf, colorOf, shuffleCastColors, FILM_STOCKS, STOCKS_ON, stockId, setFilmStock, applyStock, eighths, chooseAppearance, appearanceMode, fitDesk, zoomWritingPage, placeGlider, paginate: null, openWelcomeGuide, showSample, startWriting, saveWithSnapshot, boot,
   get pageMetrics(){ return refreshNow.metrics; }, get pageOf(){ return refreshNow.pageOf; }, get pages(){ return refreshNow.pages; },
