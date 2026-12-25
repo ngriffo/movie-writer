@@ -234,7 +234,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             save(name: body["name"] as? String ?? "Untitled", text: body["text"] as? String ?? "",
                  key: body["key"] as? String, forceDialog: body["saveAs"] as? Bool ?? false)
         case "print":
-            printPage()
+            if let page = m.webView, page !== web { saveExport(page) } else { printPage() }
         case "theme":
             let paper = body["paper"] as? Bool ?? false
             window.appearance = NSAppearance(named: paper ? .aqua : .darkAqua)
@@ -342,19 +342,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                 toast("Saved " + url.lastPathComponent); return
             }
         }
-        let panel = NSSavePanel()
-        panel.nameFieldStringValue = name
-        panel.canCreateDirectories = true
-        panel.isExtensionHidden = false
-        let ext = (name as NSString).pathExtension
-        if !ext.isEmpty, let t = UTType(filenameExtension: ext) { panel.allowedContentTypes = [t] }
-        panel.beginSheetModal(for: window) { r in
-            guard r == .OK, let url = panel.url else { return }
+        askWhere(name) { url in
+            guard let url else { return }
             do {
                 try text.write(to: url, atomically: true, encoding: .utf8)
                 if let k = key { var d = self.savedURLs; d[k] = url.path; self.savedURLs = d }
                 self.toast("Saved " + url.lastPathComponent)
             } catch { self.toast("Could not save: " + error.localizedDescription) }
+        }
+    }
+
+    // Every file the app writes is placed here first.
+    func askWhere(_ name: String, _ done: @escaping (URL?) -> Void) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = name
+        panel.canCreateDirectories = true
+        panel.isExtensionHidden = false
+        if let t = UTType(filenameExtension: (name as NSString).pathExtension) { panel.allowedContentTypes = [t] }
+        panel.beginSheetModal(for: window) { r in done(r == .OK ? panel.url : nil) }
+    }
+
+    // Export Insights and the location list draw their own page and print it. Here that page is saved as a PDF.
+    var exportPage: WKWebView?, exportFile: URL?
+    func saveExport(_ page: WKWebView) {
+        page.evaluateJavaScript("[document.title, document.body.dataset.paper || '']") { res, _ in
+            let r = res as? [String] ?? ["Insights", ""]
+            self.askWhere(r[0].replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-") + ".pdf") { url in
+                guard let url else { self.exportPage = nil; return }
+                let info = NSPrintInfo.shared.copy() as! NSPrintInfo
+                info.paperSize = NSSize(width: 612, height: 792); info.orientation = r[1] == "landscape" ? .landscape : .portrait
+                info.topMargin = 0; info.bottomMargin = 0; info.leftMargin = 0; info.rightMargin = 0 // the page brings its own margins
+                info.horizontalPagination = .fit; info.verticalPagination = .automatic
+                info.isHorizontallyCentered = false; info.isVerticallyCentered = false
+                info.jobDisposition = .save; info.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = url
+                let op = page.printOperation(with: info)
+                op.showsPrintPanel = false; op.showsProgressPanel = false
+                op.view?.frame = page.bounds
+                self.exportFile = url
+                op.runModal(for: self.window, delegate: self, didRun: #selector(self.exportDone(_:success:info:)), contextInfo: nil)
+            }
+        }
+    }
+    @objc func exportDone(_ op: NSPrintOperation, success: Bool, info: UnsafeMutableRawPointer?) {
+        DispatchQueue.main.async { // macOS reports this from a background thread
+            self.toast(success ? "Saved " + (self.exportFile?.lastPathComponent ?? "") : "Could not save the PDF")
+            self.exportPage = nil; self.exportFile = nil
         }
     }
 
@@ -405,13 +437,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     var downloads: [ObjectIdentifier: URL] = [:]
     func webView(_ w: WKWebView, navigationAction a: WKNavigationAction, didBecome d: WKDownload) { d.delegate = self }
     func download(_ d: WKDownload, decideDestinationUsing r: URLResponse, suggestedFilename name: String, completionHandler done: @escaping (URL?) -> Void) {
-        let panel = NSSavePanel()
-        panel.nameFieldStringValue = name
-        panel.canCreateDirectories = true
-        panel.isExtensionHidden = false
-        if let t = UTType(filenameExtension: (name as NSString).pathExtension) { panel.allowedContentTypes = [t] }
-        panel.beginSheetModal(for: window) { r in
-            guard r == .OK, let url = panel.url else { return done(nil) }
+        askWhere(name) { url in
+            guard let url else { return done(nil) }
             // A download never replaces a file, so it lands beside it first.
             let part = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             self.downloads[ObjectIdentifier(d)] = url
@@ -443,8 +470,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         d(.allow)
     }
     func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures f: WKWindowFeatures) -> WKWebView? {
-        if let u = a.request.url { NSWorkspace.shared.open(u) }
-        return nil
+        if let u = a.request.url, !u.absoluteString.isEmpty, u.absoluteString != "about:blank" { NSWorkspace.shared.open(u); return nil }
+        exportPage = WKWebView(frame: NSRect(x: 0, y: 0, width: 1200, height: 900), configuration: c) // an export's own page, never shown
+        return exportPage
     }
 
     // MARK: Full screen: Focus goes there and back; a window that was already full screen stays so afterwards

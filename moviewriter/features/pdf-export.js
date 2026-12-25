@@ -190,7 +190,7 @@
       a.href = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'}));
       a.download = (mw.safeName ? mw.safeName() : title) + '.pdf'; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      mw.toast('PDF saved to your Downloads · ' + pages.length + ' pages', 3500);
+      if (!mw.NATIVE) mw.toast('PDF saved to your Downloads · ' + pages.length + ' pages', 3500); // the Mac app says where it went
     } catch (err){
       console.error(err);
       mw.toast('Could not make the PDF here. Opening the print window instead.', 4000);

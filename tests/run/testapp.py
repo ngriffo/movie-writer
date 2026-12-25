@@ -31,11 +31,10 @@ r('final class AppDelegate:','''final class OffWindow: NSWindow { override func 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { if on { d.windowDidEnterFullScreen(n) } else { d.windowDidExitFullScreen(n) } }
     } }
 final class AppDelegate:''')
-# downloads: same code, but the panel answers by itself
-a=s.index('func download(_ d: WKDownload, decideDestinationUsing'); b=s.index('var parts: [ObjectIdentifier: URL]')
-seg=s[a:b].replace('panel.beginSheetModal(for: window) { r in\n            guard r == .OK, let url = panel.url else { return done(nil) }',
- 'do {\n            let url = URL(fileURLWithPath: ProcessInfo.processInfo.environment["MWT_DATA"]!).appendingPathComponent(panel.nameFieldStringValue)')
-assert 'do {' in seg; s=s[:a]+seg+s[b:]
+# saving: same code, but the panel answers by itself
+r('panel.beginSheetModal(for: window) { r in done(r == .OK ? panel.url : nil) }','done(URL(fileURLWithPath: ProcessInfo.processInfo.environment["MWT_DATA"]!).appendingPathComponent(panel.nameFieldStringValue))')
+# the print window saves a PDF instead of waiting for someone
+r('op.showsPrintPanel = true\n        op.showsProgressPanel = true','op.showsPrintPanel = false; op.showsProgressPanel = false; op.printInfo.jobDisposition = .save; op.printInfo.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = URL(fileURLWithPath: ProcessInfo.processInfo.environment["MWT_DATA"]!).appendingPathComponent("Printed script.pdf"); DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.toast("Saved Printed script.pdf") }')
 # the page is tested by a script, then the app quits the normal way
 s=s.replace('        pageReady = true\n','''        pageReady = true
         let env = ProcessInfo.processInfo.environment
@@ -55,7 +54,7 @@ s=s.replace('        pageReady = true\n','''        pageReady = true
             }
         }
 ''',1)
-s=s.replace('app.run()','DispatchQueue.main.asyncAfter(deadline: .now() + 100) { print("TIMEOUT"); fflush(stdout); exit(1) }\napp.run()')
+s=s.replace('app.run()','setvbuf(stdout, nil, _IOLBF, 0); DispatchQueue.main.asyncAfter(deadline: .now() + 100) { print("TIMEOUT"); fflush(stdout); exit(1) }\napp.run()')
 # menu items can be pressed from the page
 s=s.replace('case "grab":','case "grab": print("GRAB", body["twice"] ?? ""); ',1)
 s=s.replace('        default: break\n        }\n    }\n\n    // MARK: Library on disk','''        case "greenButton": window.toggleFullScreen(nil)

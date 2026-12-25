@@ -798,21 +798,21 @@
     copy.querySelectorAll('button.btn,.ins-live,.ins-navigation,.runtime-details,kbd').forEach(x=>x.remove());
     copy.querySelector('.ins-top').insertAdjacentHTML('afterbegin','<div class="ins-title"><h2>'+escH(script)+'</h2></div>'); // the page shows it in the toolbar, paper has no toolbar
     copy.querySelectorAll('.ins-sub').forEach(x=>{if(/click/i.test(x.textContent))x.remove();});
-    copy.querySelectorAll('button').forEach(b=>{const sp=document.createElement('span');sp.className=b.className;sp.innerHTML=b.innerHTML;b.replaceWith(sp);});
+    copy.querySelectorAll('button').forEach(b=>{const sp=document.createElement('span');sp.className=b.className;sp.style.cssText=b.style.cssText;sp.innerHTML=b.innerHTML;b.replaceWith(sp);});
     const sheets=[...document.querySelectorAll('link[rel=stylesheet]')].map(l=>'<link rel="stylesheet" href="'+escH(l.href)+'">').join('')+
       [...document.querySelectorAll('style')].map(x=>x.outerHTML).join('');
     const W=Math.max(800,src.clientWidth),Z=Math.min(1,979/W).toFixed(3);
     const date=new Date().toLocaleDateString([], {year:'numeric',month:'long',day:'numeric'});
     const w=window.open('','_blank');if(!w){MW.toast('Allow the print window to export Insights.');return;}w.opener=null;
     w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escH(script+' — Insights')+'</title>'+sheets+
-      '<style>@page{size:letter landscape;margin:.4in}html,body{background:#fff!important;height:auto!important;overflow:visible!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;animation:none!important;transition:none!important}'+
+      '<style>@page{size:letter landscape;margin:.4in}@page:first{margin:.4in}html,body{background:#fff!important;height:auto!important;overflow:visible!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;animation:none!important;transition:none!important}'+
       '#document-workspace,#insights-panel,.ins-shell,.ins-scroll{position:static!important;inset:auto!important;transform:none!important;height:auto!important;max-height:none!important;overflow:visible!important;width:'+W+'px!important;max-width:none!important;margin:0!important;box-shadow:none!important;background:#fff!important;backdrop-filter:none!important;opacity:1!important;visibility:visible!important;display:block!important}'+
       'body{zoom:'+Z+'}.ins-scroll{padding:0!important}.ins-card,.ins-kpis{break-inside:avoid;page-break-inside:avoid}.ins-top{border:0!important}.ins-top .sample-attribution{display:block!important}.mw-ins-foot{margin-top:14pt;font:9pt system-ui;color:#777;display:flex;justify-content:space-between}</style></head>'+
-      '<body class="paper ins-dash-on"><div id="document-workspace"><div id="insights-panel" class="ins-dash open"><div class="ins-shell">'+copy.outerHTML+
+      '<body class="paper ins-dash-on" data-paper="landscape"><div id="document-workspace"><div id="insights-panel" class="ins-dash open"><div class="ins-shell">'+copy.outerHTML+
       '<div class="mw-ins-foot"><span>'+escH(script)+' · Insights</span><span>Movie Writer · '+escH(date)+'</span></div></div></div></div></body></html>');
     w.document.close();
     const go=()=>{w.focus();w.print();};
-    w.addEventListener('load',()=>setTimeout(go,300));
+    const ready=()=>setTimeout(w.document.readyState==='complete'?go:ready,300);ready(); // its load event never comes in the Mac app
   }
   // Sides: the real script pages for this character's scenes, page numbers intact, other scenes crossed out. Downloads a PDF.
   async function exportSides(name,day){
@@ -900,19 +900,13 @@
   function exportReport(kind){
     if(kind==='summary'){exportDashboard();return;}
     const D=dashData,script=MW.state.name||'Screenplay';
-    let title,html='';
     if(kind==='sides'){exportSides(detail?.value);return;}
-    if(kind==='locations'){
-      title=detail?.type==='location'?detail.value+' · Location list':'Location list';
-      const groups=new Map();for(const s of D.realScenes){const loc=siteFor(s);if(detail?.type==='location'&&loc.name!==detail.value)continue;
-        const key=loc.kind+' · '+todLabel(s.tod);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s);}
-      html='<main><h1>'+escH(title)+'</h1><p>'+escH(script)+'</p>'+[...groups.keys()].sort().map(k=>'<h2>'+escH(k)+'</h2>'+groups.get(k).map(s=>'<p>'+escH(siteFor(s).name)+' · Scene '+s.n+' · p '+(s.pg||Math.floor(s.p0)+1)+' · '+pageText(s.len)+'</p>').join('')).join('')+'</main>';
-    }else{
-      title='Insights';const roles=D.cast.slice(0,6),longest=[...D.realScenes].sort((a,b)=>b.seconds-a.seconds).slice(0,5);
-      html='<main class="summary"><h1>'+escH(script)+'</h1><h2>Insights</h2><p>'+MW.pages+' pages · '+D.realScenes.length+' scenes · '+D.cast.length+' speaking roles · '+MW.runtimeLabel(D.scenes.reduce((n,s)=>n+s.seconds,0))+' estimated</p><h2>Day / night</h2><p>'+escH(splitText(D.realScenes))+'</p><h2>Dialogue share</h2>'+roles.map(c=>'<p>'+escH(c.name)+' · '+c.words+' words · '+Math.round(c.share*100)+'%</p>').join('')+'<h2>Longest estimated scenes</h2>'+longest.map(s=>'<p>Scene '+s.n+' · '+escH(s.head)+' · '+fmtT(s.seconds)+'</p>').join('')+'</main>';
-    }
+    const title=detail?.type==='location'?detail.value+' · Location list':'Location list';
+    const groups=new Map();for(const s of D.realScenes){const loc=siteFor(s);if(detail?.type==='location'&&loc.name!==detail.value)continue;
+      const key=loc.kind+' · '+todLabel(s.tod);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s);}
+    const html='<main><h1>'+escH(title)+'</h1><p>'+escH(script)+'</p>'+[...groups.keys()].sort().map(k=>'<div><h2>'+escH(k)+'</h2>'+groups.get(k).map((s,i)=>(i===1?'</div>':'')+'<p>'+escH(siteFor(s).name)+' · Scene '+s.n+' · p '+(s.pg||Math.floor(s.p0)+1)+' · '+pageText(s.len)+'</p>').join('')+(groups.get(k).length===1?'</div>':'')).join('')+'</main>'; // a heading stays with its first scene
     const w=window.open('','_blank');if(!w){MW.toast('Allow the print window to export this report.');return;}w.opener=null;
-    w.document.write('<!doctype html><meta charset="utf-8"><title>'+escH(script+' — '+title)+'</title><style>@page{size:letter;margin:0}*{box-sizing:border-box}body{margin:0;color:#111;font:11pt system-ui}main{padding:.65in}h1{font:italic 26pt Georgia}h2{font-size:14pt;break-after:avoid}p{margin:7pt 0;break-inside:avoid}.summary{height:10.98in;overflow:hidden}.summary p,.summary h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pagination-sheet{width:8.5in;height:10.98in;position:relative;overflow:hidden;break-after:page;font:12pt/12pt Courier,monospace}.pagination-sheet:last-child{break-after:auto}.pagination-r,.pagination-num,header,small{position:absolute}.pagination-r{white-space:pre}.pagination-scene{font-weight:bold}.pagination-num{right:.55in;top:.5in}.pagination-snr{right:.45in}.pagination-transition{text-align:right;width:6in}header{left:1in;top:.45in;font:9pt system-ui}small{left:.15in;font:7pt system-ui}</style>'+html);w.document.close();
+    w.document.write('<!doctype html><meta charset="utf-8"><title>'+escH(script+' — '+title)+'</title><style>@page{size:letter;margin:.65in}*{box-sizing:border-box}body{margin:0;color:#111;font:11pt system-ui}h1{font:italic 26pt Georgia;margin-top:0}h2{font-size:14pt}p{margin:7pt 0}p,div{break-inside:avoid}</style>'+html);w.document.close();
     Promise.all([...w.document.images].map(i=>i.decode().catch(()=>{}))).then(()=>{w.focus();w.print();});
   }
 
