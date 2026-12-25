@@ -52,7 +52,5 @@
 #workspace-settings .ws-float kbd{margin-left:auto;font:400 8.5px var(--mono);letter-spacing:.12em;color:var(--faint);background:none;border:0;padding:0}
 #workspace-settings .ws-float label{display:flex;align-items:center}
 #workspace-settings .ws-row output{min-width:58px}
-#workspace-settings .ws-glass-reset{margin:0 0 0 6px;padding:0;border:0;background:none;font:400 8.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);cursor:pointer}
-#workspace-settings .ws-glass-reset:hover{color:var(--text)}
 #workspace-settings .ws-focus-mode{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer;font:500 13px var(--sans)}
 #workspace-settings .ws-focus-mode kbd{margin-left:auto;color:var(--dim);font:400 12px var(--sans);background:none;border:0;padding:0}

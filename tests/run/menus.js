@@ -42,6 +42,10 @@ if(!mac){
   const b=$$('.browser-menubar button')[0];b.click();const p=$('.browser-menu-popup'),n=p.querySelectorAll('button').length;
   for(let i=0;i<n;i++)document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));ok('arrows pass the lines and come round',document.activeElement===p.querySelector('button'));b.click();
 }
+// the old glass looks are gone: no command, no shortcut, no setting, nothing see-through
+const cls=document.body.className;$('#toast').textContent='';document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'G',code:'KeyG',metaKey:true,shiftKey:true,bubbles:true,cancelable:true}));await W(200);
+ok('no glass anywhere',document.body.className===cls&&!$('#toast').textContent&&!/glass|frost/i.test(MW.commandList().map(c=>c.label).join()+$('#workspace-settings').textContent)&&!$('[data-act=glass]'),[$('#toast').textContent,cls,document.body.className]);
+const thru=$$('.glass').filter(e=>{const g=css(e,'backgroundColor'),f=css(e,'webkitBackdropFilter')||css(e,'backdropFilter');return /blur/.test(f)||(/^rgba/.test(g)&&!/, 0\)$/.test(g))}).map(e=>e.id||e.className);ok('no blurred or see-through windows',!thru.length,thru);
 // names from before
 for(const old of ['Table read from caret','Find & replace','Add note to current line','Library','Workspace settings','Toggle sidebar'])ok('old name works: '+old,MW.commandList().some(c=>c.label===MW.commandName(old)));
 MW.workspace.set({toolbarCustom:true,toolbarItems:['tabs','cmd:Add note to current line','cmd:Table read from caret']});await W(300);ok('a toolbar made before keeps its buttons',$$('.top .tb-made').length===2,$$('.top .tb-made').map(e=>e.title));MW.workspace.set({toolbarCustom:false,toolbarItems:[]});await W(300);

@@ -240,9 +240,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             window.appearance = NSAppearance(named: paper ? .aqua : .darkAqua)
             DispatchQueue.main.async { self.placeButtons() }
             window.backgroundColor = paper ? NSColor(srgbRed: 0.933, green: 0.929, blue: 0.918, alpha: 1) : NSColor(srgbRed: 0.106, green: 0.106, blue: 0.11, alpha: 1)
-        case "glass":
-            let style = (body["style"] as? String) == "frosted" ? "frosted" : "liquid"
-            UserDefaults.standard.set(style, forKey: "glassStyle")
         case "title":
             if let t = body["title"] as? String { window.title = t; window.representedURL = nil }
             placeButtons()
@@ -665,7 +662,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                 do {
                     try await Task.sleep(nanoseconds:2_500_000_000)
                     if args.contains("--light-pages-on-black") {
-                        _ = try await w.evaluateJavaScript("MW.chooseAppearance('mixed'); MW.setOpt('focus',false); MW.setOpt('frosted',false); true")
+                        _ = try await w.evaluateJavaScript("MW.chooseAppearance('mixed'); MW.setOpt('focus',false); true")
                     }
                     if let k=args.firstIndex(of:"--writing-page"),args.indices.contains(k+1),let page=Int(args[k+1]){
                         w.callAsyncJavaScript("return MW.writingPages.go(page)",arguments:["page":page],in:nil,in:.page,completionHandler:nil)

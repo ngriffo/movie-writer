@@ -111,11 +111,11 @@ body.paper .board-chip:not(.board-more){color:color-mix(in srgb,var(--cc,hsl(var
 .board-item{transition:opacity .25s,filter .25s,box-shadow .25s,border-color .25s,background .25s}
 /* ---------- cards ---------- */
 .board-card{display:flex;flex-direction:column;gap:7px;padding:12px 13px 11px;border-radius:6px;cursor:grab;overflow:hidden;
-  background:var(--panel);border:1px solid var(--hair);box-shadow:none}
+  background:var(--panel-solid);border:1px solid var(--hair);box-shadow:none}
 body.paper .board-card{background:rgba(255,255,255,.82)}
 .board-card:hover{border-color:var(--hair2)}
 .board-card .board-edge{position:absolute;left:0;right:0;top:0;height:2px;background:var(--tod)}
-.board-card.board-has-c{background:color-mix(in srgb,var(--uc) 7%,var(--panel))}
+.board-card.board-has-c{background:color-mix(in srgb,var(--uc) 7%,var(--panel-solid))}
 body.paper .board-card.board-has-c{background:color-mix(in srgb,var(--uc) 8%,#fff)}
 .board-card.board-has-c::after{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--uc)}
 .board-card-top{display:flex;align-items:center;gap:8px}
@@ -178,7 +178,7 @@ body.board-dragging,body.board-dragging *{cursor:grabbing!important;user-select:
   background-image:radial-gradient(color-mix(in srgb,var(--text) 14%,transparent) 1px,transparent 1.3px);background-size:24px 24px}
 .board-canvas.board-panning{cursor:grabbing}
 .board-world{position:absolute;left:0;top:0;width:0;height:0}
-.board-canvas-ctl{position:absolute;left:16px;bottom:16px;z-index:3;display:flex;gap:8px;padding:5px;border-radius:12px;background:var(--panel);border:1px solid var(--hair);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.board-canvas-ctl{position:absolute;left:16px;bottom:16px;z-index:3;display:flex;gap:8px;padding:5px;border-radius:12px;background:var(--panel-solid);border:1px solid var(--hair);}
 .board-canvas-hint{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:44ch;max-width:44ch;text-align:center;display:none;flex-direction:column;gap:8px;pointer-events:none;color:var(--faint);font-size:12.5px;line-height:1.55}
 .board-canvas-hint b{font:italic 400 28px var(--serif);color:var(--dim)}
 .board-canvas-empty .board-canvas-hint{display:flex}

@@ -5,7 +5,6 @@
    ========================================================= */
 :root{
   --void:#050608;
-  --panel:rgba(16,18,23,.66);
   --panel-solid:#1d1f23;
   --hair:rgba(255,255,255,.065);
   --hair2:rgba(255,255,255,.12);
@@ -35,7 +34,6 @@ body.paper{
   --accent:#9a7742;
   --accent-soft:rgba(154,119,66,.13);
   --void:#cfd3d9;
-  --panel:rgba(250,251,252,.72);
   --panel-solid:#f8f7f5;
   --hair:rgba(10,14,22,.07);
   --hair2:rgba(10,14,22,.14);
@@ -64,8 +62,8 @@ kbd{font:400 9px var(--mono);color:var(--dim);border:1px solid var(--hair2);bord
 .atmos::after{display:none;content:"";position:absolute;inset:0;opacity:.05;mix-blend-mode:overlay;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 body.paper .atmos{background:linear-gradient(180deg,rgba(255,255,255,.35),transparent 40%)}
-/* ---------- glass HUD ---------- */
-.glass{background:var(--panel);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+/* ---------- panels ---------- */
+.glass{background:var(--panel-solid);
   border:1px solid var(--hair);box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 20px 50px -20px rgba(0,0,0,.6)}
 body.paper .glass{box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 18px 40px -22px rgba(20,25,40,.35)}
 .hud{position:fixed;z-index:20;transition:opacity .35s var(--ease),transform .45s var(--ease)}
@@ -305,29 +303,6 @@ body.mac-app .brand,body.mac-app .status,body.mac-app .doc-name{-webkit-user-sel
 body.mac-app .doc-name{-webkit-user-select:text;user-select:text}
 /* serif digits are display-only; data numerals use tabular sans */
 .lib-item .thumb{font:400 9px var(--mono)}
-/* ---------- glass materials ----------
-   Liquid Glass (default): nearly clear, light blur, bright specular edges, light gathering at the rim.
-   Frosted (body.frosted): heavy blur, milky body. */
-body:not(.frosted){--panel:rgba(20,22,30,.30)}
-body.paper:not(.frosted){--panel:rgba(255,255,255,.38)}
-body:not(.frosted) .glass:not(.modal,.palette,.prod-console){
-  background:
-    linear-gradient(135deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,0) 38%,rgba(255,255,255,0) 70%,rgba(255,255,255,.06) 100%),
-    var(--panel);
-  backdrop-filter:blur(9px) saturate(190%) brightness(1.08);
-  -webkit-backdrop-filter:blur(9px) saturate(190%) brightness(1.08);
-  border:1px solid rgba(255,255,255,.16);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.22),
-    0 24px 60px -24px rgba(0,0,0,.75),
-    0 2px 6px -2px rgba(0,0,0,.4)}
-body.paper:not(.frosted) .glass:not(.modal,.palette,.prod-console){
-  border-color:rgba(255,255,255,.7);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 22px 50px -24px rgba(20,25,40,.45),0 2px 6px -2px rgba(20,25,40,.18)}
-/* Liquid Glass needs light behind it: give the canvas a touch more color */
-body:not(.frosted) .atmos{background:linear-gradient(180deg,rgba(255,255,255,.04),transparent 45%)}
-body.paper:not(.frosted) .atmos{background:linear-gradient(180deg,rgba(255,255,255,.4),transparent 45%)}
-body.frosted .glass{transition:background .4s,backdrop-filter .4s}
 /* ---------- inline formatting + imported layout ---------- */
 #editor .b b{font-weight:700}
 #editor .b s{text-decoration-color:color-mix(in srgb,var(--accent) 70%,transparent);text-decoration-thickness:1.5px}

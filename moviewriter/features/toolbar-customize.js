@@ -40,7 +40,6 @@
     ['act:save', 'Save', () => nav.querySelector(':scope>[data-act=save]')],
     ['act:print', 'Print / PDF', () => nav.querySelector(':scope>[data-act=print]')],
     ['act:focus', 'Focus', () => nav.querySelector(':scope>[data-act=focus]')],
-    ['act:glass', 'Glass material', () => nav.querySelector(':scope>[data-act=glass]')],
     ['act:theme', 'Appearance', () => nav.querySelector(':scope>[data-act=theme]')],
     ['workspace', 'Workspace', () => document.getElementById('workspace-button')],
     ['act:palette', 'Search', () => document.getElementById('all-tools')],

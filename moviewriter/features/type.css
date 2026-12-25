@@ -91,8 +91,8 @@
   #workspace-settings fieldset>label { min-height:26px}
   #workspace-settings .ws-row { min-height:28px}
   #workspace-settings .ws-row input[type=range] { min-width:0; flex:1}
-  #workspace-settings .ws-glass-reset,.tbc-foot button { font:var(--ui-small); letter-spacing:normal; text-transform:none; color:var(--dim)}
-  #workspace-settings :is(select,.ws-name input,button:not([data-command=close],.ws-glass-reset)),
+  .tbc-foot button { font:var(--ui-small); letter-spacing:normal; text-transform:none; color:var(--dim)}
+  #workspace-settings :is(select,.ws-name input,button:not([data-command=close])),
   #workspace-settings .ws-show .ws-customize,
   #title-inspector :is(select,textarea,input:not([type=checkbox],[type=color],[type=range]),[data-picture],[data-addpage],[data-remove]),
   .cover-font-menu { min-height:var(--ui-row); border-radius:var(--ui-radius)}

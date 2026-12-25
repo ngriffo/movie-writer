@@ -1699,19 +1699,18 @@ function setOpt(k, v){
   state.opts[k] = v; localStorage.setItem('moviewriter.opts', JSON.stringify(state.opts));
   if(['suggestSpeaker','suggestCharacters','suggestScenes'].includes(k)) sugg.hide();
   document.body.classList.toggle('paper', !!state.opts.paper);
-  document.body.classList.toggle('frosted', !!state.opts.frosted);
   document.body.classList.toggle('focus', !!state.opts.focus);
   document.body.classList.toggle('focus-dim', !!state.opts.dim);
   document.body.classList.toggle('script-scene-colors',!!state.opts.sceneColors);
   document.body.classList.toggle('script-character-colors',!!state.opts.characterColors);
   document.body.classList.toggle('numbers', !!state.opts.numbers);
   document.querySelectorAll('[data-opt]').forEach(b=>{
-    const active=b.dataset.opt==='liquid' ? !state.opts.frosted : !!state.opts[b.dataset.opt]; b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));
+    const active=!!state.opts[b.dataset.opt]; b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));
   });
-  native({type:'viewStates',values:{writingPages:!!state.opts.writingPages,paper:!!state.opts.paper,focus:!!state.opts.focus,liquid:!state.opts.frosted,frosted:!!state.opts.frosted,dim:!!state.opts.dim,typewriter:!!state.opts.typewriter,numbers:!!state.opts.numbers,
+  native({type:'viewStates',values:{writingPages:!!state.opts.writingPages,paper:!!state.opts.paper,focus:!!state.opts.focus,dim:!!state.opts.dim,typewriter:!!state.opts.typewriter,numbers:!!state.opts.numbers,
     boldHeadings:!state.opts.plainHeadings,underlineHeadings:!!state.opts.underlineHeadings,
     sceneColors:!!state.opts.sceneColors,characterColors:!!state.opts.characterColors,printColors:!!state.opts.printColors}});
-  native({type:'theme', paper: !!state.opts.paper}); native({type:'glass', style: state.opts.frosted ? 'frosted' : 'liquid'}); emit('opts', state.opts);
+  native({type:'theme', paper: !!state.opts.paper}); emit('opts', state.opts);
   if(changed && k === 'writingPages') toast(v ? 'Page View' : 'Continuous');
   if(changed && k === 'dim') toast(v ? 'Spotlight' : 'Spotlight off');
   if(changed && k === 'numbers') toast(v ? 'Scene numbers on' : 'Scene numbers off');
@@ -1722,7 +1721,6 @@ function setOpt(k, v){
     if(full) fullScreen(!!v);
     toast(v ? document.body.classList.contains('phone') ? 'Focus' : 'Focus · Esc to leave' : 'Focus off');
   }
-  if(changed && k === 'frosted') toast(v ? 'Frosted glass' : 'Liquid Glass');
   setTimeout(refreshNow, 480);
 }
 /* Seamless Focus is the whole screen, on the website and the Mac. Leaving full screen any other way (Esc, the back gesture, the green button) leaves Focus too.
@@ -1756,7 +1754,6 @@ const ACTIONS = {
   theme(){ cycleAppearance(); },
   palette(){ openPalette(); },
   bold(){ toggleFormat('b'); }, italic(){ toggleFormat('i'); }, underline(){ toggleFormat('u'); },
-  glass(){ setOpt('frosted', !state.opts.frosted); },
   focus(){ setOpt('focus', !state.opts.focus); },
   sidebar(){ const ws=window.MW&&MW.workspace; if(!ws) return; const h=ws.state().hidden||{}; ws.set({hidden:{...h,rail:!h.rail}}); },
   dim(){ setOpt('dim', !state.opts.dim); },
@@ -1782,7 +1779,6 @@ document.addEventListener('keydown', e => {
   else if(e.shiftKey && k === 'f'){ e.preventDefault(); ACTIONS.focus(); }
   else if(k === '\\' && !e.shiftKey){ e.preventDefault(); ACTIONS.sidebar(); }
   else if(e.shiftKey && k === 'd'){ e.preventDefault(); ACTIONS.theme(); }
-  else if(e.shiftKey && k === 'g'){ e.preventDefault(); ACTIONS.glass(); }
   else if(!e.shiftKey && !e.altKey && (k === 'b' || k === 'i' || k === 'u') && document.activeElement === ed){ e.preventDefault(); toggleFormat(k); }
 });
 
@@ -1870,7 +1866,6 @@ $('#palIn').addEventListener('keydown', e => {
 addCommand('Light, Dark or Black Desk', () => ACTIONS.theme(), '⌘⇧D', 'View');
 addCommand('Shuffle Character Colors', () => shuffleCastColors(), '', 'View');
 if (STOCKS_ON) Object.entries(FILM_STOCKS).forEach(([id, s]) => addCommand('Film stock: ' + s.name, () => { setFilmStock(id); toast('Film stock: ' + s.name); }, '', 'View'));
-addCommand('Frosted Glass', () => ACTIONS.glass(), '⌘⇧G', 'View', 'frosted');
 addCommand('Bold', () => ACTIONS.bold(), '⌘B', 'Format');
 addCommand('Italic', () => ACTIONS.italic(), '⌘I', 'Format');
 addCommand('Underline', () => ACTIONS.underline(), '⌘U', 'Format');
@@ -2057,7 +2052,7 @@ function boot(){
 }
 // commands that were renamed: a toolbar someone made with the old name keeps working
 const RENAMED = {'Library':'Scripts…', 'Import Fountain / FDX / FadeIn…':'Open…', 'Save screenplay':'Save', 'Export Fountain':'Save as Fountain…', 'Export Final Draft (.fdx)':'Save as Final Draft…', 'Print / PDF':'Print…', 'Edit title page':'Title Page…',
-  'Save Movie Writer Project…':'Save as Project…', 'Frosted glass (off = Liquid Glass)':'Frosted Glass', 'Toggle sidebar':'Sidebar', 'Go to writing page…':'Go to Page…', "Auto (CONT'D) in print":"Automatic (CONT'D)", 'Tag selection for breakdown…':'Tag for Breakdown…',
+  'Save Movie Writer Project…':'Save as Project…', 'Toggle sidebar':'Sidebar', 'Go to writing page…':'Go to Page…', "Auto (CONT'D) in print":"Automatic (CONT'D)", 'Tag selection for breakdown…':'Tag for Breakdown…',
   'Breakdown highlights · hide':'Show Breakdown Tags', 'Breakdown highlights · show':'Show Breakdown Tags', 'Reports':'Reports…', 'Add note to current line':'Add Note…', 'Save draft snapshot':'Save Draft…', 'Drafts: compare & restore':'Compare Drafts…', 'Find':'Find…', 'Find & replace':'Find & Replace…',
   'Issue Revision / Next Color':'Next Revision Color', 'Table read from caret':'Table Read', 'Table read: cast voices':'Cast Voices…', 'Insights dashboard':'Insights', 'Workspace settings':'Workspace Settings…'};
 function commandName(label){ const now = RENAMED[label] || label; return (COMMANDS.find(c => c.label === now) || COMMANDS.find(c => c.label.toLowerCase() === now.toLowerCase()))?.label || now; }
