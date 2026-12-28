@@ -108,7 +108,7 @@ bar.innerHTML = `
   </div></div>
   <div class="room-scope">
     <span class="room-lbl">In</span><span class="room-select"><select data-f="type"></select></span>
-    <span class="room-lbl">Spoken by</span><span class="room-select"><select data-f="speaker"></select></span>
+    <span class="room-lbl">Spoken by</span><span class="room-select"><select data-f="speaker" aria-label="Spoken by"></select></span>
     <span class="spacer"></span>
   </div>`;
 document.body.appendChild(bar);
@@ -467,7 +467,7 @@ function restoreSnapshot(snap){
 const snapModal = h('div', 'modal-bg room-snapm');
 snapModal.innerHTML = `<div class="modal glass">
   <div class="m-head"><h2>Save a snapshot</h2></div>
-  <div class="field"><label>Name</label><input data-s="name" spellcheck="false" autocomplete="off"></div>
+  <div class="field"><label>Name</label><input data-s="name" aria-label="Name" spellcheck="false" autocomplete="off"></div>
   <div class="row"><button class="btn ghost" data-s="list">View all drafts</button><span class="spacer"></span><button class="btn" data-s="cancel">Cancel</button><button class="btn primary" data-s="save">Save snapshot</button></div>
 </div>`;
 document.body.appendChild(snapModal);
@@ -588,7 +588,7 @@ dm.innerHTML = `<div class="modal glass room-dm">
   </aside>
   <section class="room-dv">
     <header class="room-dv-head">
-      <div class="room-dv-title"><span class="room-lbl">Compare</span><div class="room-dv-pair"><b class="room-dv-a"></b><span class="room-arrow">→</span><span class="room-select"><select data-d="target"></select></span></div></div>
+      <div class="room-dv-title"><span class="room-lbl">Compare</span><div class="room-dv-pair"><b class="room-dv-a"></b><span class="room-arrow">→</span><span class="room-select"><select data-d="target" aria-label="Compare with"></select></span></div></div>
       <div class="room-dv-stats"></div>
       <label class="room-switch"><input type="checkbox" data-d="only" checked><i></i><span>Changes only</span></label>
       <button class="room-ico" data-d="close" title="Close  esc">${ICON.x}</button>
