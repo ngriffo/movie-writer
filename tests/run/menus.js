@@ -67,7 +67,7 @@ ok('table read is Movie Actor’s',MW.actor.on&&MW.actor.tab==='read'&&!$('.ins-
 MW.runCommand('Cast Voices…');await W(900);{const c=$('.ins-cast'),r=c.getBoundingClientRect();ok('cast voices open, and can be seen',css(c,'opacity')==='1'&&c.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))&&!$('.ins-me'),css(c,'opacity'))}$('.ins-cast [data-a=close]')?.click();
 MW.actor.leave();await W(1500);MW.insights.open();await W(700);$('[data-x=read]').click();await W(1200);ok('Insights opens it too',MW.actor.on&&MW.actor.tab==='read');MW.actor.leave();await W(1200);
 // Help, and the menus in Movie Maker and Movie Actor
-ok('Help rows',mac||names('Help').join()==='Movie Writer Help,Keyboard Shortcuts,Send Feedback…',mac||names('Help'));
+ok('Help rows',mac||names('Help').join()==='Movie Writer Help,Keyboard Shortcuts,Send Feedback…,Privacy',mac||names('Help'));
 if(!mac)for(const [name,app,views] of [['Movie Maker',MW.maker,{Breakdown:'breakdown',Schedule:'schedule',Shots:'shots','Call Sheets':'sheets'}],['Movie Actor',MW.actor,{Lines:'lines','Table Read':'read',Sides:'sides','Self Tape':'tape'}]]){
   await press('View',name);await W(1500);ok(name+' opens from View',app.on);m=await read();
   for(const k of Object.keys(m)){const L=m[k];ok(name+' '+k+': lines only between rows',L[0]&&L.at(-1)&&!L.some((r,i)=>!r&&!L[i+1]),L)}

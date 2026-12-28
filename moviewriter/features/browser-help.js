@@ -256,7 +256,11 @@
 
     {id: 'feedback', title: 'Send feedback', body: `
       <p>Found a problem, or something you wish Movie Writer did? Choose ${menu('Help → Send Feedback')}. It opens an email with your browser and page count filled in. Write what happened and send it.</p>`,
-      actions: [['Send feedback', () => sendFeedback()]]}
+      actions: [['Send feedback', () => sendFeedback()]]},
+
+    {id: 'privacy', title: 'Privacy', body: `
+      <p>Your scripts stay on this computer. The privacy page says exactly what Movie Writer sends, and what it never sees.</p>`,
+      actions: [['Open the privacy page', () => window.open('https://movie-writer.vercel.app/privacy')]]}
   ];
 
   function sendFeedback() {
