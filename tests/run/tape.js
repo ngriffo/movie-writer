@@ -1,0 +1,21 @@
+// Self Tape: the picture fits, a take is filmed with a made-up camera, and it can be watched. Silent: no voice speaks.
+const W=ms=>new Promise(r=>setTimeout(r,ms)),R=[],ok=(n,v,x)=>R.push((v?'ok   ':'FAIL ')+n+(v?'':' -> '+JSON.stringify(x))),errs=[];addEventListener('error',e=>/ResizeObserver loop/.test(e.message)||errs.push(e.message));addEventListener('unhandledrejection',e=>errs.push(String(e.reason)));
+const until=async(f,ms=6000)=>{const t=performance.now();for(;;){let v;try{v=f()}catch{}if(v||performance.now()-t>ms)return v;await W(40)}};
+const cam=document.createElement('canvas'),cx=cam.getContext('2d');cam.width=720;cam.height=1280;let hue=0;setInterval(()=>{cx.fillStyle='hsl('+(hue+=9)%360+' 30% 60%)';cx.fillRect(0,0,720,1280)},50);
+const ac=new(window.AudioContext||window.webkitAudioContext)(),mic=ac.createMediaStreamDestination();Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>new MediaStream([...cam.captureStream(20).getVideoTracks(),...mic.stream.getAudioTracks()]),enumerateDevices:async()=>[],addEventListener(){},removeEventListener(){}}});
+if(window.speechSynthesis)try{speechSynthesis.speak=u=>setTimeout(()=>{u.onend?.({});u.dispatchEvent?.(new Event('end'))},300)}catch{}
+document.hasFocus=()=>true;await W(900);document.querySelectorAll('dialog[open]').forEach(d=>d.close());MW.showSample();await W(700);MW.actor.enter('HOLMES');await W(200);MW.actor.show('tape');
+const act=document.querySelector('#movie-actor'),$=s=>act.querySelector(s),phone=document.body.classList.contains('phone'),box=e=>e.getBoundingClientRect(),inside=e=>{const r=box(e);return r.width>0&&r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1};
+await until(()=>$('.ac-cam video')?.videoWidth);await W(300);const v=$('.ac-cam video'),frame=v&&box($('.ac-cam'));
+ok('the picture fits its frame',v&&inside(v)&&Math.abs(box(v).width-frame.width)<2&&Math.abs(box(v).height-frame.height)<2&&frame.height>200,v&&[box(v),frame]);
+ok('nothing runs off the side',act.scrollWidth<=innerWidth&&$('.ac-page').scrollWidth<=innerWidth+1,[act.scrollWidth,$('.ac-page').scrollWidth]);
+const rec=$('.ac-bar [data-k=t-roll]');ok('Record can be pressed',rec&&inside(rec)&&(e=>e===rec||rec.contains(e))(document.elementFromPoint(box(rec).x+box(rec).width/2,box(rec).y+box(rec).height/2)),rec&&box(rec));
+if(phone)ok('the picture fills the page',frame.width===innerWidth&&box($('.ac-bar')).top>=frame.bottom-1,[frame,box($('.ac-bar'))]);
+rec.click();const film=document.querySelector('.ac-film');await until(()=>!film.hidden&&act.classList.contains('filming'));await W(150);ok('filming fills the screen',box(film).width===innerWidth&&box(film).height===innerHeight&&getComputedStyle(film).position==='fixed',box(film));
+const n=$('.ac-count')||document.querySelector('.ac-count');ok('counting down, in the middle',n&&/^[1-5]$/.test(n.textContent)&&box(n).width===innerWidth,n&&[n.textContent,box(n)]);
+await until(()=>document.querySelector('.ac-time:not([hidden])'),9000);const time=document.querySelector('.ac-time');ok('Take 1 is running',/^Take 1/.test(time.textContent)&&inside(time),time.textContent);
+const next=await until(()=>document.querySelector('.ac-fb [data-k=t-next]'),4000),stop=document.querySelector('.ac-fb [data-k=t-stop]'),near=document.querySelector('.ac-near');ok('Next line, Stop and whose turn it is, on screen',next&&inside(next)&&inside(stop)&&inside(near)&&/HOLMES/i.test(near.textContent),[next&&box(next),stop&&box(stop),near.textContent]);
+const apart=(a,b)=>{a=box(a);b=box(b);return a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top};ok('they do not cover each other',next&&apart(next,stop)&&apart(near,stop)&&apart(near,time)&&apart(time,stop),1);
+await W(1300);document.querySelector('.ac-fb [data-k=t-stop]').click();await until(()=>$('.ac-tk'),8000);ok('the take is kept',/Take 1/.test($('.ac-tk')?.textContent),$('.ac-page').innerText);
+{const i=$('.ac-tk img');ok('with a small picture',i&&box(i).width<=100&&box(i).height<=60,i&&box(i))}$('[data-k=t-watch]')?.click();await W(500);const w=$('.ac-watch video');ok('it opens, and fits',w&&inside(w),w&&box(w));
+ok('no errors',!errs.length,errs);return R.join('\n');
