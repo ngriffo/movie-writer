@@ -4,7 +4,7 @@
 body{--mk-type:'Public Sans',var(--sans)}
 #side-switch{border:0;background:none;padding:0;margin:0;cursor:pointer;display:block;border-radius:6px;color:inherit}
 #side-switch:focus-visible{outline:2px solid currentColor;outline-offset:4px}
-html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-cal,#mk-off,#mk-kinds,#mk-ways,#mk-pick,#mk-move,.mk-secs,#mk-head *,.mk-opt,.mk-lists)[hidden]{display:none!important}
+html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-link,#mk-display,#mk-panel,#mk-cal,#mk-off,#mk-kinds,#mk-ways,#mk-pick,#mk-move,.mk-secs,#mk-head *,.mk-opt,.mk-lists)[hidden]{display:none!important}
 #side-switch{position:relative}
 #side-switch canvas{position:absolute;left:-30.75px;top:-2px;width:124px;height:44px;display:none;pointer-events:none;overflow:visible}
 #side-switch.morph canvas{display:block}
@@ -15,10 +15,10 @@ html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-ca
   html body:is(.maker,.actor):not(#x) .browser-menubar button[data-writing]{display:none!important}
   body:is(.maker,.actor) #main{opacity:0;pointer-events:none}
   body:is(.maker,.actor):not(#x) :is(.rail,.floating-tools,.dock,#dock){visibility:hidden!important}
-  :is(#mk-pdf,#mk-display,#ac-voices){flex:none;height:32px;padding:0 14px;margin-right:12px;border-radius:9px;border:1px solid var(--hair2);background:none;color:var(--ink,var(--text));font:500 13px var(--sans);cursor:pointer}
-  #mk-display{margin-right:8px!important}
+  :is(#mk-pdf,#mk-link,#mk-display,#ac-voices){flex:none;height:32px;padding:0 14px;margin-right:12px;border-radius:9px;border:1px solid var(--hair2);background:none;color:var(--ink,var(--text));font:500 13px var(--sans);cursor:pointer}
+  :is(#mk-display,#mk-link){margin-right:8px!important;white-space:nowrap}
   @media(min-width:1051px){html body.writer-layout:not(#x) .hud.top .mk-tabs button{min-width:0!important;padding:0 14px!important}}
-  :is(#mk-pdf,#mk-display,#ac-voices):hover,#mk-display[aria-expanded=true]{background:var(--active,var(--hover))}
+  :is(#mk-pdf,#mk-link,#mk-display,#ac-voices):hover,#mk-display[aria-expanded=true]{background:var(--active,var(--hover))}
   #mk-pdf:disabled{opacity:.4;cursor:default}
   :is(#movie-maker,#movie-actor){--mi:var(--ink,var(--text));--ms:var(--sub,var(--dim));--ma:var(--active,var(--hover));position:fixed;inset:98px 0 0;z-index:19;display:grid;grid-template-columns:300px minmax(0,1fr);color:var(--mi)}
   body.mac-app:is(.maker,.actor) #document-workspace > #main{visibility:hidden} /* the Mac app keeps the script drawn, see document-views.css */
@@ -37,7 +37,7 @@ html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-ca
   .mk-row i{grid-column:2;font:400 11px/14px var(--sans);letter-spacing:.03em;color:var(--ms);white-space:pre;overflow:hidden;text-overflow:ellipsis}
   .mk-row em{font:400 11px/14px var(--sans);font-variant-numeric:tabular-nums;color:var(--ms)}
   .mk-count{flex:none;padding:14px 0 26px;text-align:center;white-space:pre;font:400 12px var(--sans);color:var(--mi)}
-  :is(.mk-row,.mk-lists button,.mk-sheet button,#mk-pdf,#mk-display,#mk-panel button):focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+  :is(.mk-row,.mk-lists button,.mk-sheet button,#mk-pdf,#mk-link,#mk-display,#mk-panel button):focus-visible{outline:2px solid currentColor;outline-offset:-2px}
   .mk-view{overflow:auto;padding:12px 20px 60px}
   .mk-sheet{box-sizing:border-box;width:100%;max-width:860px;min-height:calc(100% + 48px);margin:0 auto;padding:44px 60px 56px;background:var(--page);color:var(--page-ink);box-shadow:0 1px 5px #16304814,0 0 0 1px #25354b0b;font:400 13px/1.4 var(--mk-type);--ln:color-mix(in srgb,var(--page-ink) 15%,transparent);--dm:color-mix(in srgb,var(--page-ink) 68%,transparent)}
   .mk-sheet button{color:inherit;border:0;background:none;padding:0;cursor:pointer;font:inherit}
@@ -291,4 +291,4 @@ html body:not(#x) :is(#movie-maker,.mk-tabs,#mk-pdf,#mk-display,#mk-panel,#mk-ca
   .mk-more button:hover{color:var(--page-ink)}
 }
 @media screen and (max-width:1100px){:is(#movie-maker,#movie-actor){grid-template-columns:260px minmax(0,1fr)}body.mk-t2 #movie-maker{grid-template-columns:290px minmax(0,1fr)}body.mk-t3 #movie-maker{grid-template-columns:315px minmax(0,1fr)}.mk-sheet{padding:36px 34px}.mk-two{gap:0 30px}}
-@media print{#movie-maker,#mk-pdf,#mk-display,#mk-panel,#mk-cal,#mk-kinds,#mk-ways,#mk-pick,#mk-head{display:none!important}}
+@media print{#movie-maker,#mk-pdf,#mk-link,#mk-display,#mk-panel,#mk-cal,#mk-kinds,#mk-ways,#mk-pick,#mk-head{display:none!important}}

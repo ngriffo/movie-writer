@@ -18,7 +18,7 @@
   html body.writer-layout:not(#a):not(#b) .top .document-tabs:not([hidden]){position:static!important;transform:none!important;margin:0 18px 0 0!important;gap:2px!important;padding:0!important;flex:none!important}
   html body.writer-layout:not(#a):not(#b) .top .document-tabs button{height:28px!important;min-width:0!important;padding:0 13px!important}
   html body.writer-layout:not(#a):not(#b) .top .tools{gap:6px!important;margin-left:0!important}
-  html body.writer-layout:not(#a):not(#b) .top :is(#mk-pdf,#mk-display,#ac-voices){height:28px;border-color:transparent;padding:0 11px;margin-right:4px!important}
+  html body.writer-layout:not(#a):not(#b) .top :is(#mk-pdf,#mk-link,#mk-display,#ac-voices){height:28px;border-color:transparent;padding:0 11px;margin-right:4px!important}
   html body.writer-layout:not(#a):not(#b) .top .document-tabs button:focus-visible{outline-offset:-2px}
   /* show or hide the sidebar */
   html body.writer-layout:not(#a):not(#b):not(.focus,.board-open,.ins-dash-on) #collapse-nav{display:grid!important;top:calc(var(--menu) + 10px)!important;bottom:auto!important;left:max(var(--after),calc(var(--workspace-left,24px) - 62px))!important;width:28px!important;height:28px!important;opacity:1!important;border-radius:8px;color:var(--sub)!important}
@@ -50,7 +50,7 @@
   html body.writer-layout:not(#a):not(#b) .top .document-tabs{margin-right:8px!important}
   html body.writer-layout:not(#a):not(#b) .top .document-tabs button{padding:0 10px!important}
   html body.writer-layout:not(#a):not(#b) .top .tools{gap:0!important}
-  html body.writer-layout:not(#a):not(#b) .top :is(#mk-pdf,#mk-display,#ac-voices){padding:0 8px;margin-right:0!important}
+  html body.writer-layout:not(#a):not(#b) .top :is(#mk-pdf,#mk-link,#mk-display,#ac-voices){padding:0 8px;margin-right:0!important}
   }
   @media(max-width:940px){
   html body.writer-layout:not(#a):not(#b):not([data-navigator=float]) #dock.hud:not(.workspace-positioned){left:calc(var(--workspace-left,24px) - 10px)!important;transform:none!important}

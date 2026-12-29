@@ -1,0 +1,46 @@
+/* The page a Movie Maker link opens (links.js): the look of the call sheet, at the size of a phone. */
+@font-face{font-family:"Public Sans";src:url(/fonts/PublicSans-VF.ttf);font-weight:100 900;font-display:swap}
+@font-face{font-family:"Cormorant Infant";src:url(/fonts/CormorantInfant-Italic-Latin.woff);font-style:italic;font-display:swap}
+:root{color-scheme:light;--ln:#dddbd5;--dm:#62605b;--soft:#eceae5}
+*{box-sizing:border-box}
+html{background:#fff;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;color:#111;font:400 16.5px/1.4 "Public Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:calc(12px + env(safe-area-inset-top)) max(20px,calc(50vw - 296px)) 12px;background:#fdfdfb;border-bottom:1px solid var(--ln)}
+header img{display:block;height:44px;margin-left:-5px}
+#me{min-width:0;height:44px;padding:0 0 0 12px;border:0;background:none;color:inherit;font:650 17px "Public Sans",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#me::after{content:"";display:inline-block;width:8px;height:8px;margin:0 3px 3px 10px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}
+main{flex:1;width:100%;max-width:640px;margin:0 auto;padding:20px 24px 44px;outline:0;overflow-wrap:anywhere}
+p{margin:0}b{font-weight:680}small{font-size:14px;color:var(--dm)}
+.dm{color:var(--dm)}.ln{padding:8px 0 2px}.end{margin-top:26px}.say{font-size:18px;margin-top:8px}
+.film{font:italic 400 clamp(19px,5.4vw,24px)/1.15 "Cormorant Infant",serif;text-transform:uppercase;margin-bottom:9px}
+h1{font-size:27px;line-height:1.2;font-weight:700;letter-spacing:-.012em;margin:0 0 4px}.gap{margin-top:16px}
+h2{font-size:21px;font-weight:700;margin:26px 0 -4px}
+h3{display:flex;justify-content:space-between;gap:12px;font-size:16px;font-weight:700;margin:24px 0 0;padding-bottom:7px;border-bottom:1.5px solid}h3 span+span{white-space:nowrap}
+.big{font-size:clamp(48px,16.6vw,64px);line-height:1.05;font-weight:750;letter-spacing:-.03em;margin:16px 0 14px;white-space:nowrap}
+.big small{display:block;font-size:16px;font-weight:500;letter-spacing:0;line-height:1.4}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));border:solid;border-width:1.5px 0;overflow:hidden}
+.two div{padding:9px 8px 10px 14px;margin-left:-14px;border-left:1px solid var(--ln);box-shadow:0 -1px 0 var(--ln)}
+.two .wide{grid-column:1/-1}.two small{display:block}.two b{display:block;font-size:clamp(16px,4.7vw,19px);font-weight:700;line-height:1.3}
+.rw,.lo{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:48px;padding:10px 0;border-bottom:1px solid var(--ln)}
+.rw>b:last-child:not(:first-child),.lo>b:last-child{white-space:nowrap}.lo>div{flex:1;min-width:0}.lo>b:first-child{align-self:flex-start}
+.pk{width:100%;border-width:0 0 1px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.pk span{color:var(--dm);text-align:right}
+.bt{flex:none;min-width:70px;padding:11px 18px;border-radius:22px;background:var(--soft);color:inherit;font-weight:600;font-size:16px;line-height:1.35;text-align:center;text-decoration:none}
+.st{display:grid;grid-template-columns:minmax(28px,auto) minmax(0,1fr) auto;gap:10px;padding:9px 12px;border-bottom:1px solid #0000004d;background:#fff;font-size:15.5px}
+.st.extd{background:#f4cd55}.st.intn{background:#a9c6e6}.st.extn{background:#9cc79a}.st.dusk{background:#f1ab8b}.st.intd{box-shadow:inset 1px 0 #0003,inset -1px 0 #0003}
+.st.bn{display:flex;justify-content:space-between;background:#ecece9;font-weight:600;padding:5px 12px}
+.ct{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--ln)}.ct>div:last-child{text-align:right;white-space:nowrap}
+.nw{margin:-20px -24px 20px;padding:14px 24px 15px;background:#20201f;color:#fff}.nw b{font-size:18px}.nw+.nw{margin-top:-19px}
+.sh{display:grid;grid-template-columns:26px minmax(34px,auto) minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--ln);cursor:pointer}
+.sh input{appearance:none;-webkit-appearance:none;width:26px;height:26px;margin:-1px 0 0;border:1.5px solid #8f8c84;border-radius:7px;background:#fff;cursor:pointer}
+.sh input:checked{border-color:#20201f;background:#20201f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.500 12.500l4.300 4.300 8.700-9.300' fill='none' stroke='white' stroke-width='2.600' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/24px}
+.dd{overflow-x:auto;overflow-wrap:normal;white-space:nowrap;margin:16px -24px 14px;padding-left:24px}.dd table{border-collapse:separate;border-spacing:0;min-width:calc(100% - 24px)}
+.dd :is(td,thead th){min-width:42px;height:46px;padding:0 4px;text-align:center;font-weight:500;border-bottom:1px solid var(--ln)}.dd thead th{font-weight:650;border-bottom:1.5px solid;font-size:15px}.dd thead small{display:block;font-weight:400;font-size:12.5px}
+.dd :is(tbody th,thead th:first-child){position:sticky;left:0;max-width:132px;overflow:hidden;text-overflow:ellipsis;padding:0 12px 0 0;text-align:left;font-weight:650;background:#fff;border-bottom:1px solid var(--ln)}.dd thead th:first-child{border-bottom:1.5px solid}
+.dd td.w{background:#20201f;color:#fff;font-weight:650;box-shadow:inset 0 0 0 .5px #fff}.dd td.h{background:#e3e0d9}
+footer{position:sticky;bottom:0;padding:12px max(18px,calc(50vw - 302px)) calc(12px + env(safe-area-inset-bottom));background:#fdfdfb;border-top:1px solid var(--ln)}
+footer button{display:block;width:100%;min-height:54px;border:0;border-radius:27px;background:var(--soft);color:#111;font:600 18px "Public Sans",sans-serif;cursor:pointer}footer .go{background:#20201f;color:#fff}footer button+button{margin-top:10px}
+#today{scroll-margin:84px}
+:is(button,a,input,.dd):focus-visible{outline:2.5px solid #111;outline-offset:2px}.pk:focus-visible{outline-offset:-2px}
+@media(hover:hover){.pk:hover b{text-decoration:underline;text-underline-offset:3px}.bt:hover,footer button:not(.go):hover{background:#e2dfd8}}
+@media print{header,footer,.bt{display:none!important}}

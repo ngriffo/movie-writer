@@ -1,22 +1,8 @@
-/* Sides as a link. The scenes travel inside the link itself, after the #, so they never reach a server:
-   packed small on the sender's computer, unpacked on the actor's. Anyone who has the link can read them. */
+/* Sides as a link: the ticked scenes travel inside the link (link-code.js). Anyone who has the link can read them. */
 (() => {
   const MW = window.MW; if (!MW) return;
-  const SITE = 'https://movie-writer.vercel.app', IN = /^#sides=([\w-]*)/, MOST = 8000; // letters. Longer than this and some message apps may cut it
-  const KINDS = ['scene', 'action', 'character', 'parenthetical', 'dialogue', 'transition', 'shot'], can = !!(window.CompressionStream && window.DecompressionStream);
-
-  /* ---------- packing. The last bytes are a checksum, so a link that was cut short is noticed ---------- */
-  const pipe = (bytes, way) => new Blob([bytes]).stream().pipeThrough(way);
-  async function pack(v){
-    const b = new Uint8Array(await new Response(pipe(JSON.stringify(v), new CompressionStream('deflate'))).arrayBuffer());
-    let s = ''; for (const x of b) s += String.fromCharCode(x);
-    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  }
-  async function unpack(t){
-    const b = Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), r = pipe(b, new DecompressionStream('deflate')).getReader(), D = new TextDecoder();
-    let s = '', n = 0; for (;;){ const {done, value} = await r.read(); if (done) break; if ((n += value.length) > 3e6){ r.cancel(); throw Error('too big'); } s += D.decode(value, {stream:true}); }
-    return JSON.parse(s + D.decode());
-  }
+  const {pack, unpack, SITE, MOST, can} = window.MWLink, IN = /^#sides=([\w-]*)/;
+  const KINDS = ['scene', 'action', 'character', 'parenthetical', 'dialogue', 'transition', 'shot'];
 
   /* ---------- sending ---------- */
   // only what is on the page: words, bold and italic, side by side dialogue. Never notes, tags, drafts or the title page

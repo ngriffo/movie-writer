@@ -132,13 +132,14 @@
   $('.document-tabs').after(tabs);
   const pdf = document.createElement('button');
   pdf.type = 'button'; pdf.id = 'mk-pdf'; pdf.textContent = 'PDF'; pdf.title = 'Breakdown PDF  ⌘P'; pdf.hidden = true;
+  const lnk = document.createElement('button'); lnk.type = 'button'; lnk.id = 'mk-link'; lnk.textContent = 'Copy link'; lnk.hidden = true;
   /* Display: how Movie Maker looks for this person, on this computer */
   const disp = document.createElement('button'), panel = document.createElement('div');
   disp.type = 'button'; disp.id = 'mk-display'; disp.textContent = 'Display'; disp.hidden = true; disp.setAttribute('aria-expanded', 'false'); disp.setAttribute('aria-controls', 'mk-panel');
   panel.id = 'mk-panel'; panel.hidden = true; panel.setAttribute('role', 'group'); panel.setAttribute('aria-label', 'Display');
   const radios = (key, label, list) => '<div class="mk-opt" data-key="' + key + '"><b id="mk-o-' + key + '">' + label + '</b><div role="group" aria-labelledby="mk-o-' + key + '">' + list.map(([v, t]) => '<button type="button" data-v="' + v + '">' + t + '</button>').join('') + '</div></div>';
   panel.innerHTML = radios('size', 'Text size', [['1', 'Standard'], ['2', 'Large'], ['3', 'Largest']]) + radios('room', 'Spacing', [['', 'Tight'], ['1', 'Roomy']]) + radios('more', 'Details', [['1', 'On'], ['', 'Off']]) + radios('nums', 'Cast', [['', 'Names'], ['1', 'Numbers']]) + radios('grid', 'Grid lines', [['', 'Off'], ['1', 'On']]) + '<div class="mk-secs" hidden></div>';
-  $('.hud.top .tools').before(disp, pdf); document.body.append(panel);
+  $('.hud.top .tools').before(disp, lnk, pdf); document.body.append(panel);
   let look = {size:'1', room:'', more:'1', nums:'', grid:'1'};
   try { const v = JSON.parse(localStorage.getItem('mw.maker.display')); if (v && typeof v === 'object') look = {size:['1', '2', '3'].includes(v.size) ? v.size : '1', room:v.room ? '1' : '', more:v.more === '' ? '' : '1', nums:v.nums ? '1' : '', grid:v.grid === '' ? '' : '1'}; } catch {}
   function applyLook(){
@@ -169,7 +170,7 @@
   document.body.append(root);
   const rows = root.querySelector('.mk-rows'), view = root.querySelector('.mk-view'), sheet = root.querySelector('.mk-sheet'), count = root.querySelector('.mk-count');
   const listTabs = [...root.querySelectorAll('[data-list]')];
-  const calls = {ids:() => []}, shots = {}; // the Call Sheets and Shots tabs
+  const calls = {ids:() => []}, shots = {}; let links = null; // the Call Sheets and Shots tabs
   let on = false, back = null, side = 'breakdown', list = 'sets', chosen = {}, D = null, ctx = null, adding = null, late = false;
 
   const row = (key, n, name, sub, len) => '<button type="button" class="mk-row" data-key="' + esc(key) + '"><u>' + esc(n) + '</u><b title="' + esc(name) + '">' + esc(name) + '</b><i>' + esc(sub) + '</i><em>' + esc(len) + '</em></button>';
@@ -658,7 +659,9 @@
     sheet.innerHTML = headHtml(true) + (total ? (sched === 'cast' ? doodHtml() : boardHtml()) : '<h1>No scenes yet</h1>');
     if (across) { const t = sheet.querySelector('.mk-dood'); if (t) t.scrollLeft = across; }
   }
-  const named = () => { pdf.title = what() + ' PDF  ⌘P'; };
+  // the breakdown stays with the art department, and storyboard pictures do not fit in a link
+  const linkShows = () => { lnk.hidden = !on || !links?.can || side === 'breakdown' || side === 'shots' && shots.boards(); lnk.title = 'Copy a link to ' + (side === 'sheets' ? 'this call sheet' : side === 'shots' ? 'a shot list' : 'the schedule'); if (side === 'schedule' || side === 'shots') lnk.setAttribute('aria-haspopup', 'menu'); else { lnk.removeAttribute('aria-haspopup'); lnk.removeAttribute('aria-expanded'); } };
+  const named = () => { pdf.title = what() + ' PDF  ⌘P'; linkShows(); };
   const what = () => side === 'sheets' ? 'Call Sheet' : side === 'shots' ? (shots.boards() ? 'Storyboard' : 'Shot List') : side !== 'schedule' ? 'Breakdown' : sched === 'cast' ? 'Day Out of Days' : 'Schedule';
   function show(which){
     if (!on || side === which) return;
@@ -667,7 +670,7 @@
     const board = which === 'schedule';
     root.querySelector('.mk-lists:not(.mk-sched)').hidden = which !== 'breakdown'; root.querySelector('.mk-sched').hidden = !board; root.querySelector('.mk-calls').hidden = which !== 'sheets'; root.classList.toggle('sheets', which === 'sheets'); root.querySelector('.mk-shots').hidden = which !== 'shots'; root.classList.toggle('shots', which === 'shots');
     root.classList.toggle('board', board); root.setAttribute('aria-label', sideTabs.find(b => b.dataset.side === which).textContent);
-    rows.scrollTop = 0; render(); pdf.title = what() + ' PDF  ⌘P'; view.scrollTop = 0;
+    rows.scrollTop = 0; render(); named(); view.scrollTop = 0;
   }
   const arrows = (L, i, e) => { const d = {ArrowRight:1, ArrowLeft:-1}[e.key]; if (!d) return; e.preventDefault(); const n = L[(i + d + L.length) % L.length]; n.click(); n.focus(); };
   sideTabs.forEach((b, i) => { b.onclick = () => show(b.dataset.side); b.onkeydown = e => arrows(sideTabs, i, e); });
@@ -802,14 +805,14 @@
     on = true; adding = null;
     document.body.classList.add('maker'); bend(); main.inert = true;
     root.hidden = tabs.hidden = pdf.hidden = disp.hidden = false;
-    render(); view.scrollTop = 0;
+    linkShows(); render(); view.scrollTop = 0;
     rows.querySelector('.on')?.focus({preventScroll:true});
   }
   function leave(){
     if (!on) return;
     drop(false); keep(); done(true); calls.done(true); calls.forget(); shots.done(true); shots.forget(); shutCal(); shutKinds(); shutOff(); on = false; adding = null; back = null;
     document.body.classList.remove('maker'); bend();
-    root.hidden = tabs.hidden = pdf.hidden = disp.hidden = true; closePanel();
+    root.hidden = tabs.hidden = pdf.hidden = disp.hidden = lnk.hidden = true; closePanel();
     main.inert = document.body.matches('.board-open,.ins-dash-on');
   }
   nameLogo();
@@ -838,6 +841,7 @@
   MW.addCommand('Storyboard PDF', () => makePdf('shotsboards'), '', 'Movie Maker');
   MW.addCommand('Call Sheets', () => { enter(); show('sheets'); }, '', 'Movie Maker');
   MW.addCommand('Call Sheet PDF', () => { enter(); if (on){ show('sheets'); makePdf('sheets'); } }, '', 'Movie Maker');
+  [['Call Sheet Link', 'sheets', 'call'], ['One-Line Schedule Link', 'schedule', 'line'], ['Day Out of Days Link', 'schedule', 'days'], ['Shot List Link', 'shots', 'shotsall']].forEach(([n, tab, kind]) => MW.addCommand(n, () => { enter(); if (on && links?.can){ show(tab); sendLink(kind); } }, '', 'Movie Maker'));
   MW.addCommand('Schedule', () => { enter(); show('schedule'); }, '', 'Movie Maker');
 
   /* ================= printable breakdown ================= */
@@ -1123,27 +1127,31 @@
       const check = kind === 'sheets' ? calls.check() : 0; if (!MW.NATIVE) MW.toast('PDF saved to your Downloads · ' + plural(pages.length, 'page') + (check ? ' · ' + plural(check, 'warning') + ' on this day' : ''), check ? 6000 : 3500); else if (check) MW.toast(plural(check, 'warning') + ' on this day', 6000); // the Mac app asks where to save, then says so
     } catch (err){ console.error(err); MW.toast('Could not make the PDF. Try again.', 4000); }
   }
-  // Schedule and Shots print more than one way, so their PDF button asks which. ⌘P makes the one on screen
-  const ways = document.createElement('div'), WAYS = [['schedule', 'Full schedule'], ['oneline', 'One-line schedule'], ['dood', 'Day out of days']];
-  ways.id = 'mk-ways'; ways.hidden = true; ways.setAttribute('role', 'menu'); ways.setAttribute('aria-label', 'PDF');
+  // Schedule and Shots go out more than one way, so PDF and Copy link ask which. ⌘P makes the one on screen
+  const ways = document.createElement('div'); let asked = pdf;
+  ways.id = 'mk-ways'; ways.hidden = true; ways.setAttribute('role', 'menu');
   document.body.append(ways);
-  function shutWays(back){ if (ways.hidden) return; ways.hidden = true; pdf.setAttribute('aria-expanded', 'false'); if (back) pdf.focus({preventScroll:true}); }
-  pdf.onclick = () => {
-    if (side !== 'schedule' && side !== 'shots') return makePdf(); if (!ways.hidden) return shutWays(true);
-    shots.done(true); ways.innerHTML = (side === 'shots' ? [['shots', esc(shots.name())], ['shotsall', 'All shots']] : WAYS).map(([k, t]) => '<button type="button" role="menuitem" data-way="' + k + '">' + t + '</button>').join('');
-    ways.hidden = false; pdf.setAttribute('aria-expanded', 'true'); const r = pdf.getBoundingClientRect();
+  function shutWays(back){ if (ways.hidden) return; ways.hidden = true; asked.setAttribute('aria-expanded', 'false'); if (back) asked.focus({preventScroll:true}); }
+  function ask(btn, list){
+    if (!ways.hidden && asked === btn) return shutWays(true); shutWays();
+    asked = btn; shots.done(true); ways.setAttribute('aria-label', btn.textContent); ways.innerHTML = list.map(([k, t]) => '<button type="button" role="menuitem" data-way="' + k + '">' + t + '</button>').join('');
+    ways.hidden = false; btn.setAttribute('aria-expanded', 'true'); const r = btn.getBoundingClientRect();
     ways.style.right = Math.max(12, innerWidth - r.right) + 'px'; ways.style.top = $('.hud.top').getBoundingClientRect().bottom + 6 + 'px'; ways.firstChild.focus({preventScroll:true});
-  };
-  ways.onclick = e => { const b = e.target.closest('[data-way]'); if (!b) return; shutWays(true); makePdf(b.dataset.way); };
+  }
+  pdf.onclick = () => side === 'schedule' ? ask(pdf, [['schedule', 'Full schedule'], ['oneline', 'One-line schedule'], ['dood', 'Day out of days']]) : side === 'shots' ? ask(pdf, [['shots', esc(shots.name())], ['shotsall', 'All shots']]) : makePdf();
+  lnk.onclick = () => side === 'schedule' ? ask(lnk, [['line', 'One-line schedule'], ['days', 'Day out of days']]) : side === 'shots' ? ask(lnk, [['shots', esc(shots.name())], ['shotsall', 'All shots']]) : sendLink('call');
+  function sendLink(kind){ keep(); done(true); calls.done(true); shots.done(true); links.copy(kind); }
+  ways.onclick = e => { const b = e.target.closest('[data-way]'); if (!b) return; shutWays(true); asked === lnk ? sendLink(b.dataset.way) : makePdf(b.dataset.way); };
   ways.onkeydown = e => {
     const L = [...ways.children], i = L.indexOf(document.activeElement);
     if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); shutWays(true); } else if (e.key === 'Tab') shutWays(true);
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); L[(i + (e.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length].focus(); }
   };
-  document.addEventListener('pointerdown', e => { if (!ways.contains(e.target) && !pdf.contains(e.target)) shutWays(); });
+  document.addEventListener('pointerdown', e => { if (!ways.contains(e.target) && !pdf.contains(e.target) && !lnk.contains(e.target)) shutWays(); });
   addEventListener('resize', () => shutWays()); new MutationObserver(() => { if ((side === 'schedule' || side === 'shots') && !pdf.hidden) pdf.setAttribute('aria-haspopup', 'menu'); else { pdf.removeAttribute('aria-haspopup'); pdf.removeAttribute('aria-expanded'); ways.hidden = true; } }).observe(pdf, {attributes:true, attributeFilter:['hidden', 'title']});
   Object.assign(calls, MW.callSheets({root, rows, sheet, count, view, esc, title, by, plural, two, f8, sum, CAT, LEFT, RIGHT, TIME, INK, items, told, place, putPlace, mins, tone, clock, oclock, readClock, dood, store, change, render:() => render(), goDay, visit, keyOf, isAway, head, words, picOk, film, span, wrap, cut}));
   Object.assign(shots, MW.shotList({root, rows, sheet, count, view, esc, plural, two, f8, TIME, told, hm, readTime, say, headHtml, change, read, goDay, shrink, named:() => named(), side:() => side, render:() => render()}));
-  MW.maker = {read, title, daysFor:k => { const D = read(); return calls.forPart(k, D, plan(D)); }, enter, leave, makePdf, logo:bend, get on(){ return on; }, get side(){ return side; }, get pdfName(){ return what(); }, show,
+  if (window.MWLink) links = {can:window.MWLink.can, ...MW.makerLinks({calls, shots, read, plan, dood, title, told, place, tone, f8, TIME, plural})};
+  MW.maker = {read, title, link:kind => links.make(kind), daysFor:k => { const D = read(); return calls.forPart(k, D, plan(D)); }, enter, leave, makePdf, logo:bend, get on(){ return on; }, get side(){ return side; }, get pdfName(){ return what(); }, show,
     undo:again => { if (!on) return false; MW.shutToast(); if (!(side === 'sheets' && calls.undo(again))){ again ? MW.doRedo() : MW.doUndo(); MW.refreshNow(); render(); repaint(); } return true; }};
 })();

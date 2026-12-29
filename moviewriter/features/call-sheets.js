@@ -352,8 +352,28 @@ window.MW && (window.MW.callSheets = K => {
       }).filter(Boolean);
     } finally { [D, B] = was; }
   }
+  // the open day, for a link (maker-links.js): what the PDF has, so nothing from a part that is left off the sheet
+  function data(d0, b0){
+    const was = [D, B]; D = d0; B = b0;
+    try {
+      const i = index(), S = work(i), {d, r, ck} = S, h = K.head(), when = x => num(ck.at.get(x)), off = (k, v) => hidden(k) ? [] : v;
+      return {id:d.id, n:i + 1, of:B.days.length, date:d.date, v:str(r.v), call:d.call,
+        co:['company', 'address', 'phone'].map(k => K.words(h, k)).filter(Boolean), who:[['Director', K.words(h, 'director')], ['1st AD', K.words(h, 'ad')]].filter(x => x[1]),
+        facts:[['First shot', S.first], ['Lunch', S.lunch ? when(S.lunch) : null], ['Wrap', ck.wrap], ...off('sun', [['Sunrise', num(r.sun)], ['Sunset', num(r.set)]]), ...off('wx', [['Weather', str(r.wx)]])].filter(x => x[1] !== null && x[1] !== ''),
+        places:S.places.filter(p => p.p).map(p => [p.scenes.map(s => s.label), p.p, address(p.p)]),
+        going:off('go', [['Base camp', going(i, 'b'), ''], ['Parking', going(i, 'p'), ''], ['Hospital', going(i, 'hn'), going(i, 'ha')]]).filter(x => x[1] || x[2]),
+        items:d.items.map(x => x.ban ? [x.t || 'Note', when(x)] : [x.label, x.ie, x.home.name, TIME[x.dn] || '', x.people.map(nameNum), f8(x.e8), when(x), told(x, 'line'), place(x), K.tone(x)]),
+        cast:S.cast.map(c => [c.id, c.name, actor(c.key), c.t, c.sc.map(s => s.label), ...c.times]),
+        need:off('need', S.need.map(([n, L]) => [n, L.map(x => x.text).join(', ')])), bg:off('bg', [...S.extras.map(x => [x.text, num(own(obj(r.x), x.key))]), ...lists(r.bg).map(x => [str(x[0]), num(x[1])])]),
+        notes:off('notes', arr(r.n).map(str).filter(Boolean)),
+        next:S.next && !hidden('next') ? [nextName(S.next), S.next.call, S.next.scenes.map(s => [s.label, s.ie, s.home.name, TIME[s.dn] || '', place(s)])] : null,
+        crew:off('crew', jobsOf(i).map(q => [q.name, q.people.filter(p => p.job || p.name).map(p => [p.job, p.name, p.call])]).filter(q => q[1].length)),
+        meals:off('meals', [...(S.lunch ? [[S.lunch.t, when(S.lunch), str(r.lc)]] : []), ...carried(i, 'm').map(x => [str(x[0]), num(x[1]), str(x[2])])]).sort((a, b) => d.call === null ? 0 : near(a[1] ?? 1e4, d.call) - near(b[1] ?? 1e4, d.call)),
+        radio:off('radio', carried(i, 'r').map(x => [str(x[1]), str(x[0])])), late:off('late', carried(i, 'l').map(x => [str(x[0]), str(x[1])]))};
+    } finally { [D, B] = was; }
+  }
   return {
-    forPart, render, click, pick, rowKey, done, undo, pages,
+    data, forPart, render, click, pick, rowKey, done, undo, pages,
     typing:() => !!edit, ids:() => Object.keys(recs()).map(Number).filter(Number.isFinite), name:() => 'Day ' + (index() + 1), check:() => work(index()).warn,
     forget(){ past = []; future = []; shutMove(); last = ''; }, reset(){ edit = null; cur = null; past = []; future = []; last = ''; shutMove(); },
     sections:() => '<b>Show on the sheet</b><div>' + SECTIONS.map(([k, n]) => '<button type="button" data-sec="' + k + '" aria-pressed="' + !hidden(k) + '">' + n + '</button>').join('') + '</div>',

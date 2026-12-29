@@ -260,8 +260,14 @@ window.MW && (window.MW.shotList = K => {
     return {boards:as, shape:+shape(), pics:!as && thumbs && all(D.scenes).some(picOf), title:(as ? 'Storyboard' : 'Shot List') + (every ? '' : ', ' + name()), facts:[...(on1?.date ? [['', K.say(on1.date)]] : []), ...facts(L).filter(f => f[1] !== 'done').map(([a, w]) => [String(a), w])], scenes:by.map(s => ({s, line:told(s, 'line'), shots:of(s).map(x => ({...x, pic:picOf(x), time:x.t > 0 ? hm(x.t) : ''}))})), cols:cols().map(([k, n]) => [k, n]), total:L.length};
   }
   const name = () => tab === 'days' ? dayName(theDay()) : 'Scene ' + (theScene()?.label ?? '');
+  // the same list for a link (maker-links.js), without the pictures
+  function data(d, b, every){
+    const p = print(d, b, every, false), day = !every && tab === 'days' ? theDay() : null, keys = p.cols.map(c => c[0]).filter(k => k !== 't');
+    return {id:every ? 'all' : day ? 'd' + day.id : 's' + theScene()?.label, name:every ? '' : name(), date:day?.date || '',
+      groups:p.scenes.map(({s, line, shots}) => [s.label, s.ie, s.home.name, line, shots.map(x => [x.id.slice(0, 4), x.no, str(x.d), [...keys.map(k => str(x[k])), ...(p.cols.some(c => c[0] === 't') ? [x.time] : [])].filter(Boolean).join(', '), x.n ? 1 : 0])])};
+  }
   return {
-    boards:() => boards, render, click, pick, rowKey, done, print, name, shut, tab:() => tab, typing:() => !!edit || !!drag,
+    data, boards:() => boards, render, click, pick, rowKey, done, print, name, shut, tab:() => tab, typing:() => !!edit || !!drag,
     reset(){ edit = null; drag = press = null; tab = day = scene = fresh = null; last = ''; goes = null; shut(); tidy(); }, forget(){ last = ''; shut(); drop(false); },
     sections:() => '<b>Show in the list</b><div><button type="button" data-sec="p" aria-pressed="' + thumbs + '">Picture</button>' + COLS.map(([k, n]) => '<button type="button" data-sec="' + k + '" aria-pressed="' + shown.includes(k) + '">' + n + '</button>').join('') + '</div><b>Frame shape</b><div>' + SHAPES.map(([v, n]) => '<button type="button" data-sec="' + v + '" aria-pressed="' + (v === shape()) + '">' + n + '</button>').join('') + '</div>',
     toggle(k){

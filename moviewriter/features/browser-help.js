@@ -150,6 +150,8 @@
         <li>Actors, addresses and crew are typed once and show on every day. Crew times, meals, radio channels and late numbers carry on from the day before until you change them.</li>
         <li>Move times changes the crew call. Move everyone takes every time on the sheet with it. If an actor is ready after their scene starts, it shows in red.</li>
         <li>On a call sheet, Display chooses which parts show. The PDF is the front and the crew page, without anything you left empty. Addresses in it open in Maps.</li>
+        <li>Copy link, beside PDF, makes a link to the call sheet, the one-line schedule, the shot list or the day out of days. Text it to everyone. On a call sheet, each person picks their name once and sees their own day first, with their times, scenes and maps. Anyone with the link can read it.</li>
+        <li>A link does not change after you send it. When times change, send a new one. It shows each person what changed for them.</li>
         <li>Click the top of the page to add a picture, your company and the crew. It prints on the first page of every PDF.</li>
         <li>Display changes the text size, the spacing and the grid lines. Details hides or shows the second line on each strip. Cast shows names or cast numbers, with a list of who is who at the top.</li>
         <li>In Schedule, PDF gives you a choice: the full schedule, the one-line schedule with one line per scene, or the day out of days.</li>
