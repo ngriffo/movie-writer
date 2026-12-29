@@ -5,7 +5,7 @@ const MW = window.MW, J = JSON.stringify;
 
 // what goes to the partner. Drafts, notes and Vision pictures stay here unless the writer ticks the box; pictures always stay.
 const PRIVATE_META = new Set(['notes', 'vision', 'synopsis', 'tags']);
-const SHARED_EXTRA = ['layout', 'castSeed', 'castColors', 'castCustom', 'filmStock', 'pageLocks', 'makerHead', 'makerAway', 'makerOff', 'makerDays', 'makerCrew', 'makerActors', 'makerPlaces', 'makerHide', 'makerFrame'];
+const SHARED_EXTRA = ['layout', 'castSeed', 'castColors', 'castCustom', 'filmStock', 'pageLocks', 'makerHead', 'makerAway', 'makerOff', 'makerDays', 'makerCrew', 'makerActors', 'makerPlaces', 'makerHide', 'makerFrame', 'makerSent'];
 // each storyboard picture is shared by itself, so adding one does not send the others again
 const isPic = n => /^pic:[a-z0-9]{1,40}$/.test(n), texts = new WeakMap();
 const picText = p => { if(!texts.has(p)) texts.set(p, JSON.stringify(p)); return texts.get(p); };

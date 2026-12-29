@@ -23,7 +23,7 @@ swiftc -F "$SPARKLE" -framework Sparkle -Xlinker -rpath -Xlinker '@executable_pa
 cp AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 mkdir -p "$APP/Contents/Resources/Notices"
 cp "$SPARKLE/LICENSE" "$APP/Contents/Resources/Notices/Sparkle.txt"
-rsync -a --exclude '.*' "$ROOT/moviewriter/" "$APP/Contents/Resources/web/"
+rsync -a --exclude '.*' --exclude '/api' "$ROOT/moviewriter/" "$APP/Contents/Resources/web/"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

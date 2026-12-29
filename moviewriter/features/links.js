@@ -1,5 +1,6 @@
 /* The page a Movie Maker link opens: call sheet, one-line schedule, shot list, day out of days. It stands alone, without
-   the writing app. Nothing in a link is trusted: every word is escaped and every shape is checked.
+   the writing app. A long link holds everything after its #. A short one, /c/<id>#<key>, comes with it scrambled in the page.
+   Nothing in a link is trusted: every word is escaped and every shape is checked.
    Kept on this phone: mw.link.<film>.<page>.<day> {t when it was sent, code, was the one before it, done {shot: 0/1}},
    and mw.me.<film> {key, name}, so a name is picked once for the whole film. */
 (() => {
@@ -18,10 +19,11 @@
     const put = () => localStorage.setItem(k, JSON.stringify(v));
     try { put(); } catch { try { const all = Object.keys(localStorage).filter(x => x.startsWith('mw.link.') && x !== k).sort((a, b) => (load(a)?.t || 0) - (load(b)?.t || 0)); all.slice(0, Math.ceil(all.length / 2)).forEach(x => localStorage.removeItem(x)); put(); } catch {} } // full or switched off: the page still works
   }
-  let kind = '', p = null, was = null, slot = '', meKey = '', held = null; // held: the name, for a phone that does not let the page remember
+  const CACHE = 'movie-maker-links'; let kind = '', p = null, was = null, slot = '', meKey = '', held = null; // held: the name, for a phone that does not let the page remember
   const me = () => load(meKey) || held;
 
   /* ---------- pieces ---------- */
+  const short = /^\/c\/([A-Za-z0-9]{8})/.exec(location.pathname)?.[1];
   const h3 = (t, r = '') => '<h3><span>' + esc(t) + '</span>' + (r && '<span>' + esc(r) + '</span>') + '</h3>';
   const film = () => '<p class="film">' + esc(p.title) + '</p>';
   const map = (name, addr) => '<a class="bt" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent([S(name), S(addr)].filter(Boolean).join(', ').slice(0, 300)) + '" aria-label="Map, ' + esc(name || addr) + '">Map</a>';
@@ -57,6 +59,19 @@
   const past = () => isDate(p.date) && p.date < today() ? ban('This day has passed.') : '';
   const top = () => [date(p.date), 'Day ' + p.n + (N(p.of) ? ' of ' + p.of : '')].filter(Boolean);
 
+  /* ---------- add to calendar, and got it ---------- */
+  const passed = () => isDate(p.date) && p.date < today(), cal = d => isDate(p.date) && !passed() && d.times.length > 0;
+  function event(d){
+    const at = m => { const x = new Date(p.date + 'T00:00:00Z'); x.setUTCMinutes(m); return x.toISOString().slice(0, 19).replace(/[-:]/g, ''); }; // the set's own clock, wherever the phone is
+    const T = d.times.map(t => t[1]), from = d.times[0][1], wrap = N(rows(p.facts).find(f => f[0] === 'Wrap')?.[1]), to = wrap === null ? from + 720 : wrap <= from ? wrap + 1440 : wrap, x = d.places[0] || rows(p.going)[0];
+    const say = v => S(v).slice(0, 4000).replace(/\\/g, '\\\\').replace(/([;,])/g, '\\$1').replace(/\r?\n/g, '\\n').replace(/[\x00-\x1f]/g, ' ');
+    const about = [d.times.map(([n, t]) => n + ' ' + clock(t)).join('\n'), d.scenes.length ? 'Scenes ' + d.scenes.map(s => S(s[0])).filter(Boolean).join(', ') : '', short ? location.href : ''].filter(Boolean).join('\n\n');
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Movie Maker//Call sheet//EN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'UID:' + slot.replace(/[^\w.]/g, '') + '@movie-maker', 'SEQUENCE:' + (N(p.t) || 0), 'DTSTAMP:' + new Date().toISOString().slice(0, 19).replace(/[-:]/g, '') + 'Z', 'DTSTART:' + at(from), 'DTEND:' + at(to), 'SUMMARY:' + say(S(p.title) + ', Day ' + p.n + ': ' + d.times[0][0] + ' ' + clock(from)), x ? 'LOCATION:' + say([S(x[1]), S(x[2])].filter(Boolean).join(', ')) : '', 'DESCRIPTION:' + say(about), 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean);
+    const fold = l => { const out = []; let b = '', n = 0; for (const c of l){ const k = new TextEncoder().encode(c).length; if (n + k > 73){ out.push(b); b = ' '; n = 1; } b += c; n += k; } return [...out, b].join('\r\n'); };
+    return L.map(fold).join('\r\n') + '\r\n';
+  }
+  const tell = d => { if (passed()) return ''; const n = rows(p.late).map(x => S(x[1]).replace(/[^\d+]/g, '')).find(x => x.length > 6); if (!n) return ''; const t = d.times[0]; return 'sms:' + n + '?&body=' + encodeURIComponent(d.name + ' here. Got the call sheet for ' + (date(p.date) || 'Day ' + p.n) + '. ' + (d.hold ? 'On hold.' : t ? t[0] + ' ' + clock(t[1]) + '.' : '')); };
+
   const VIEWS = {
     who(){
       const m = me(), gone = m && !day(p, m.key), G = people(p);
@@ -65,9 +80,9 @@
     mine(){
       const d = day(p, me()?.key); if (!d) return VIEWS.who(); const c = changed(), [big, ...rest] = d.times;
       return {who:d.name, html:past() + (c ? ban([version(p) && version(p) + '.', c.t].filter(Boolean).join(' '), c.L) : '') + '<p class="dm">' + esc(top().join('  ·  ')) + '</p>' +
-        (d.hold ? '<div class="big"><small>' + esc(d.sub || 'You') + '</small>On hold</div>' : big ? '<div class="big"><small>' + esc(big[0]) + '</small>' + clock(big[1]) + '</div>' : '<h1 class="gap">No call time yet</h1>') + (rest.length ? '<div class="two">' + rest.map(([n, t]) => '<div><small>' + esc(n) + '</small><b>' + clock(t) + '</b></div>').join('') + '</div>' : '') +
+        (d.hold ? '<div class="big"><small>' + esc(d.sub || 'You') + '</small>On hold</div>' : big ? '<div class="big"><small>' + esc(big[0]) + '</small>' + clock(big[1]) + '</div>' : '<h1 class="gap">No call time yet</h1>') + (rest.length ? '<div class="two">' + rest.map(([n, t]) => '<div><small>' + esc(n) + '</small><b>' + clock(t) + '</b></div>').join('') + '</div>' : '') + (cal(d) ? '<button type="button" class="bt cal" data-cal>Add to calendar</button>' : '') +
         (d.scenes.length ? h3(d.crew ? 'Scenes' : d.scenes.length > 1 ? 'Your scenes' : 'Your scene') + d.scenes.map(sceneRow).join('') : '') +
-        (d.places.length || rows(p.going).length ? h3('Where') + d.places.map(x => spot('Scene ' + x[0].join(', '), x[1], x[2])).join('') + rows(p.going).map(x => spot(x[0], x[1], x[2])).join('') : '') + notes() + late(), foot:[['whole', 'Whole call sheet']]};
+        (d.places.length || rows(p.going).length ? h3('Where') + d.places.map(x => spot('Scene ' + x[0].join(', '), x[1], x[2])).join('') + rows(p.going).map(x => spot(x[0], x[1], x[2])).join('') : '') + notes() + late(), foot:[...(tell(d) ? [['got', 'Got it', 'go']] : []), ['whole', 'Whole call sheet']]};
     },
     whole(){
       const three = rows(p.next?.[2]), two = (t, L, f) => L.length ? h3(t) + L.map(f).join('') : '', facts = rows(p.facts);
@@ -97,6 +112,8 @@
         R.map(r => '<tr><th scope="row">' + esc(r[0]) + '</th>' + D.map((_, i) => { const t = S(A(r[1])[i]); return '<td class="' + (t === 'H' ? 'h' : t ? 'w' : '') + '">' + esc(t) + '</td>'; }).join('') + '<td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td></tr>').join('') + '</tbody></table></div><p class="dm">S start  ·  W work  ·  H hold  ·  F finish</p>'};
     },
     old(){ return {html:'<h1 class="gap">This is an old ' + WORD[kind] + '</h1><p class="say">You have opened a newer one on this phone.</p><p class="dm say">' + [version(newer), sent(newer)].filter(Boolean).map(esc).join('<br>') + '</p>', foot:[['new', 'Open the newest', 'go'], ['anyway', 'Open the old one anyway']]}; },
+    gone(){ return {html:'<h1 class="gap">This link has been taken down</h1><p class="say">Ask whoever sent it for a new one.</p>'}; },
+    wait(){ return {html:'<h1 class="gap">Could not get it just now</h1><p class="say">Check your signal, then try again.</p>', foot:[['again', 'Try again', 'go']]}; },
     bad(){ return {html:'<h1 class="gap">This link is not complete</h1><p class="say">Ask for it again.</p>'}; },
     update(){ return {html:'<h1 class="gap">Update this device to open the link</h1><p class="say">Or ask for the PDF.</p>'}; }
   };
@@ -122,13 +139,17 @@
   }
   let turn = 0;
   async function open(anyway){
-    const mine = ++turn, code = location.hash.slice(1); was = newer = p = null;
+    const mine = ++turn; let code = location.hash.slice(1); was = newer = p = null;
     if (!MWLink.can) return draw('update');
+    if (short){
+      if (main.dataset.state === 'gone') window.caches?.open(CACHE).then(c => c.delete('/c/' + short)).catch(() => {}); if (main.dataset.state !== 'here') return draw(main.dataset.state === 'gone' ? 'gone' : 'wait');
+      try { code = await MWLink.unseal(main.dataset.box, {i:short, k:code}); } catch { if (mine === turn) draw('bad'); return; } if (mine !== turn) return;
+    }
     let r; try { r = await read(code); } catch (e){ if (mine === turn){ console.warn('Link', e); draw('bad'); } return; } if (mine !== turn) return;
     kind = r.kind; p = r.p; const id = v => S(v).slice(0, 40).replace(/[^\w ]/g, ''); meKey = 'mw.me.' + id(p.film); slot = 'mw.link.' + [id(p.film), kind, id(String(p.id ?? ''))].join('.');
     document.title = S(p.title).slice(0, 80) + ', ' + (kind === 'call' ? 'call sheet, Day ' + (N(p.n) ?? '') : WORD[kind]);
     const had = load(slot), get = async c => { try { return S(c) ? (await read(c)).p : null; } catch { return null; } }, last = had && had.code !== code ? await get(had.code) : null, before = had?.code === code ? await get(had.was) : null; if (mine !== turn) return;
-    if (last && !same(last, p) && (N(last.t) || 0) > (N(p.t) || 0)){ if (!anyway){ newer = last; return start('old'); } }
+    if (last && !same(last, p) && (N(last.t) || 0) > (N(p.t) || 0)){ if (short){ p = last; was = await get(had.was); if (mine !== turn) return; } else if (!anyway){ newer = last; return start('old'); } }
     else if (last && !same(last, p)){ was = last; save(slot, {...had, t:N(p.t), code, was:had.code}); }
     else if (!had) save(slot, {t:N(p.t), code});
     else was = last ? await get(had.was) : before;
@@ -138,6 +159,8 @@
     const m = e.target.closest('[data-me]'), g = e.target.closest('[data-go]')?.dataset.go;
     if (m){ const w = people(p).flatMap(x => x[1]).find(x => x.key === m.dataset.me); held = {key:w.key, name:w.name}; save(meKey, held); return go('mine'); }
     if (e.target.closest('#me')) return go('who');
+    if (e.target.closest('[data-cal]')){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([event(day(p, me().key))], {type:'text/calendar'})); a.download = 'Day ' + p.n + '.ics'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return; }
+    if (g === 'got'){ location.href = tell(day(p, me().key)); return; } if (g === 'again') return location.reload();
     if (g === 'new') location.hash = load(slot).code; else if (g === 'anyway') open(true); else if (g) go(g === 'mine' && !(me() && day(p, me().key)) ? 'who' : g);
   });
   document.addEventListener('change', e => {
@@ -146,6 +169,13 @@
   });
   addEventListener('hashchange', () => open());
   open();
+  // a short link can change while it is open, or be shown from the phone's own copy first
+  let asked = 0;
+  async function fresh(){
+    if (!short || Date.now() - asked < 5000) return; asked = Date.now(); const r = await MWLink.look(short), D = main.dataset;
+    if (r.status === 404 && D.state !== 'gone'){ D.state = 'gone'; open(); } else if (r.status === 200 && r.box !== D.box){ D.state = 'here'; D.box = r.box; open(); }
+  }
+  addEventListener('visibilitychange', () => { if (!document.hidden) fresh(); }); addEventListener('online', fresh);
   // sets have bad signal: once opened, the page opens again without it
-  if (navigator.serviceWorker) navigator.serviceWorker.register('/link-sw.js', {scope:location.pathname}).catch(() => {});
+  if (navigator.serviceWorker) navigator.serviceWorker.register('/link-sw.js', {scope:short ? '/c/' : location.pathname}).then(() => { if (!short) return; if (navigator.serviceWorker.controller) return fresh(); if (main.dataset.state === 'here') return caches.open(CACHE).then(c => c.add('/c/' + short)); }).catch(() => {});
 })();

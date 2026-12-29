@@ -1,4 +1,4 @@
-// Movie Maker as links: copy beside PDF, open as the crew. Everyone sees their own day, changes show, old links say so, bad links do no harm.
+// Movie Maker as links: long links, which carry everything inside, opened as the crew. Everyone sees their own day, changes show, old links say so, bad links do no harm.
 const W=ms=>new Promise(r=>setTimeout(r,ms)),R=[],ok=(n,v,x)=>R.push((v?'ok   ':'FAIL ')+n+(v?'':' -> '+JSON.stringify(x))),errs=[];addEventListener('error',e=>/ResizeObserver loop/.test(e.message)||errs.push(e.message));addEventListener('unhandledrejection',e=>errs.push(String(e.reason)));
 const until=async(f,ms=6000)=>{const t=performance.now();for(;;){let v;try{v=f()}catch{}if(v||performance.now()-t>ms)return v;await W(40)}};
 document.hasFocus=()=>true;await W(1000);document.querySelectorAll('dialog[open]').forEach(d=>d.close());MW.showSample();await W(900);
@@ -11,14 +11,10 @@ x.makerPlaces={'Charterhouse Square':'North gate, London EC1M','Regent Street':'
 const day2=(v,c,more={})=>x.makerDays={2:{v,hn:'University College Hospital',ha:'235 Euston Road',b:'Finsbury Circus',c:{'SIR HENRY':c,HOLMES:[330,360,415]},cc:{p2:405},n:['Street closed until 10:30.'],l:[['Nia Powell','07700 900 142']],...more}};
 day2('2',[585,630,705]);MW.commit();MW.maker.enter();await W(400);
 const lnk=$('#mk-link'),tab=async s=>{$('[data-side='+s+']').click();await W(250)};ok('no link from Breakdown',!vis(lnk));
-await tab('sheets');$$('[data-sheet]')[1].click();await W(300);ok('Copy link sits beside PDF',vis(lnk)&&vis($('#mk-pdf'))&&Math.abs(lnk.getBoundingClientRect().top-$('#mk-pdf').getBoundingClientRect().top)<2&&lnk.getBoundingClientRect().right<=$('#mk-pdf').getBoundingClientRect().left+1,[lnk.hidden]);
+await tab('sheets');$$('[data-sheet]')[1].click();await W(300);ok('Send sits beside PDF',vis(lnk)&&vis($('#mk-pdf'))&&Math.abs(lnk.getBoundingClientRect().top-$('#mk-pdf').getBoundingClientRect().top)<2&&lnk.getBoundingClientRect().right<=$('#mk-pdf').getBoundingClientRect().left+1,[lnk.hidden]);
 {const a=[...$('.hud.top').querySelectorAll('button')].filter(vis).map(b=>[b.id||b.textContent,b.getBoundingClientRect()]).filter(b=>b[1].width),bad=[];for(const[i,p]of a.entries())for(const q of a.slice(i+1))if(p[1].left<q[1].right-1&&q[1].left<p[1].right-1&&p[1].top<q[1].bottom-1&&q[1].top<p[1].bottom-1)bad.push([p[0],q[0]]);ok('the bar has room for it',!bad.length&&a.every(b=>b[1].right<=innerWidth),bad)}
-// copying
-let url='';const copied=async f=>{url='';f();await until(()=>url);return url};
-if(MW.NATIVE){const w=window.webkit.messageHandlers.mw,o=w.postMessage;try{w.postMessage=m=>m?.type==='copy'?url=m.text:o.call(w,m)}catch{}}else Object.defineProperty(navigator,'clipboard',{configurable:true,value:{write:async L=>{url=await(await L[0].getType('text/plain')).text()}}});
-const click=async kind=>MW.NATIVE?MW.maker.link(kind):copied(()=>lnk.click());
+const click=kind=>MW.maker.link(kind);
 const call=await click('call');ok('a call sheet link',/^https:\/\/movie-writer\.vercel\.app\/call#[\w-]{300,4000}$/.test(call),call.slice(0,80)+call.length);
-if(!MW.NATIVE)ok('it says so',/Link copied/.test($('#toast').textContent),$('#toast').textContent);
 const code=u=>u.split('#')[1],open1=async u=>(await MWLink.unpack(code(u)))[2];const sheet=await open1(call);
 ok('nothing private goes along',!/SECRET|I had a great|EXT\. DARTMOOR/.test(JSON.stringify(sheet))&&!JSON.stringify(sheet).includes(MW.state.id),1);
 x.makerHide=['notes','crew','go','late'];const bare=await open1(await MW.maker.link('call'));ok('parts left off the sheet stay off the link',!bare.notes.length&&!bare.crew.length&&!bare.going.length&&!bare.late.length&&!/07700|Euston|closed/.test(JSON.stringify(bare)),bare);delete x.makerHide;
@@ -31,7 +27,7 @@ await W(1100);await tab('sheets');day2('3',[615,660,710]);const call2=await MW.m
 await W(1100);const base=structuredClone(x.makerDays);x.makerDays[2].cc.p2=390;const crewOnly=await MW.maker.link('call');x.makerDays=base;
 // the crew
 window.hit=0;const f=document.createElement('iframe');f.style.cssText='position:fixed;left:0;top:0;width:390px;height:844px;border:0;z-index:99999;background:#fff';document.body.append(f);
-let d,w;const t=()=>d.querySelector('main').innerText.replace(/[\s\u00a0]+/g,' '),go=async u=>{f.src='about:blank';await W(60);f.src='/'+u.split('/').pop().replace('#','.html#');await until(()=>{w=f.contentWindow;d=f.contentDocument;return d.querySelector('main h1,main .big')});await W(150)},tap=async s=>{const e=typeof s==='string'?d.querySelector(s):s;if(e)e.click();else ok('a button to tap: '+s,false,t().slice(0,200));await W(120)},pickMe=n=>tap([...d.querySelectorAll('[data-me]')].find(b=>b.textContent.includes(n)));
+let d,w;const t=()=>d.querySelector('main').innerText.replace(/[\s\u00a0]+/g,' '),go=async u=>{f.src='about:blank';await until(()=>!f.contentDocument.querySelector('main'));f.src='/'+u.split('/').pop().replace('#','.html#');await until(()=>{w=f.contentWindow;d=f.contentDocument;return d.querySelector('main h1,main .big')});await W(150)},tap=async s=>{const e=typeof s==='string'?d.querySelector(s):s;if(e)e.click();else ok('a button to tap: '+s,false,t().slice(0,200));await W(120)},pickMe=n=>tap([...d.querySelectorAll('[data-me]')].find(b=>b.textContent.includes(n)));
 const seen=Object.keys(localStorage);await go(call);ok('first time: Who are you?',/Who are you\?/.test(t())&&d.querySelectorAll('[data-me]').length>=6,t().slice(0,300));ok('it knows the day and the version',/January 15/.test(t())&&/Day 2 of/.test(t())&&/Version 2/.test(t()),t().slice(0,200));
 await pickMe('Owen Marsh');ok('their own day, pickup first',/Pickup 9:45 AM/.test(t())&&/10:30 AM/.test(t())&&/11:45 AM/.test(t()),t());ok('only their scene and place',/lost a boot/.test(t())&&/Charterhouse/.test(t())&&!/Regent Street/.test(t()),t());
 const href=[...d.querySelectorAll('a')].map(a=>a.href);ok('maps and a call button',href.some(a=>/maps.*Charterhouse%20Square%2C%20North%20gate/.test(a))&&href.includes('tel:07700900142'),href);ok('the phone never slides sideways',d.documentElement.scrollWidth<=390,d.documentElement.scrollWidth);

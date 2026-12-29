@@ -31,6 +31,9 @@ r('final class AppDelegate:','''final class OffWindow: NSWindow { override func 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { if on { d.windowDidEnterFullScreen(n) } else { d.windowDidExitFullScreen(n) } }
     } }
 final class AppDelegate:''')
+# copying and sharing are told back to the page: never his clipboard, never a menu on his screen
+r('NSPasteboard.general.clearContents(); NSPasteboard.general.setString(t, forType: .string)','web.callAsyncJavaScript("window.__copied=t", arguments: ["t": t], in: nil, in: .page)')
+r('NSSharingServicePicker(items: t.isEmpty ? [u] : [t, u]).show(relativeTo: NSRect(x: n("x"), y: n("y"), width: n("w"), height: n("h")), of: web, preferredEdge: .maxY)','web.callAsyncJavaScript("window.__shared={text:t,url:u,x:x,y:y}", arguments: ["t": t, "u": u.absoluteString, "x": n("x"), "y": n("y")], in: nil, in: .page)')
 # saving: same code, but the panel answers by itself
 r('panel.beginSheetModal(for: window) { r in done(r == .OK ? panel.url : nil) }','done(URL(fileURLWithPath: ProcessInfo.processInfo.environment["MWT_DATA"]!).appendingPathComponent(panel.nameFieldStringValue))')
 # the print window saves a PDF instead of waiting for someone
@@ -71,7 +74,6 @@ s=s.replace('        default: break\n        }\n    }\n\n    // MARK: Library on
 
     // MARK: Library on disk''',1)
 assert '"press"' in s
-r('NSPasteboard.general.clearContents(); NSPasteboard.general.setString(t, forType: .string)','print("COPIED", t)')
 r('NSApp.requestUserAttention(.informationalRequest)','print("ATTENTION")')
 open(p,'w',encoding='utf-8').write(s)
 shutil.rmtree(APP,ignore_errors=True); shutil.copytree(B+"dist/MOVIE WRITER.app",APP,symlinks=True)

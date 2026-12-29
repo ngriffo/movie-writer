@@ -193,6 +193,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             if let id=body["id"] as? String {UserDefaults.standard.set(id,forKey:"lastScriptID");UserDefaults.standard.set(true,forKey:"didLaunchEditor")}
         case "copy":
             if let t = body["text"] as? String { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(t, forType: .string) }
+        case "share": // Messages, Mail, AirDrop, beside the button that asked
+            guard let t = body["text"] as? String, let l = body["url"] as? String, let u = URL(string: l), u.scheme == "https" else { return }
+            let n = { (k: String) in body[k] as? Double ?? 0 }
+            NSSharingServicePicker(items: t.isEmpty ? [u] : [t, u]).show(relativeTo: NSRect(x: n("x"), y: n("y"), width: n("w"), height: n("h")), of: web, preferredEdge: .maxY)
         case "attention": NSApp.requestUserAttention(.informationalRequest) // does nothing when the app is in front
         case "appearanceState":
             if let mode=body["mode"] as? String {

@@ -132,7 +132,7 @@
   $('.document-tabs').after(tabs);
   const pdf = document.createElement('button');
   pdf.type = 'button'; pdf.id = 'mk-pdf'; pdf.textContent = 'PDF'; pdf.title = 'Breakdown PDF  ⌘P'; pdf.hidden = true;
-  const lnk = document.createElement('button'); lnk.type = 'button'; lnk.id = 'mk-link'; lnk.textContent = 'Copy link'; lnk.hidden = true;
+  const lnk = document.createElement('button'); lnk.type = 'button'; lnk.id = 'mk-link'; lnk.textContent = 'Send'; lnk.hidden = true;
   /* Display: how Movie Maker looks for this person, on this computer */
   const disp = document.createElement('button'), panel = document.createElement('div');
   disp.type = 'button'; disp.id = 'mk-display'; disp.textContent = 'Display'; disp.hidden = true; disp.setAttribute('aria-expanded', 'false'); disp.setAttribute('aria-controls', 'mk-panel');
@@ -660,12 +660,12 @@
     if (across) { const t = sheet.querySelector('.mk-dood'); if (t) t.scrollLeft = across; }
   }
   // the breakdown stays with the art department, and storyboard pictures do not fit in a link
-  const linkShows = () => { lnk.hidden = !on || !links?.can || side === 'breakdown' || side === 'shots' && shots.boards(); lnk.title = 'Copy a link to ' + (side === 'sheets' ? 'this call sheet' : side === 'shots' ? 'a shot list' : 'the schedule'); if (side === 'schedule' || side === 'shots') lnk.setAttribute('aria-haspopup', 'menu'); else { lnk.removeAttribute('aria-haspopup'); lnk.removeAttribute('aria-expanded'); } };
+  const linkShows = () => { lnk.hidden = !on || !links?.can || side === 'breakdown' || side === 'shots' && shots.boards(); lnk.title = 'Send a link to ' + (side === 'sheets' ? 'this call sheet' : side === 'shots' ? 'a shot list' : 'the schedule'); if (side === 'schedule' || side === 'shots') lnk.setAttribute('aria-haspopup', 'menu'); else { lnk.removeAttribute('aria-haspopup'); lnk.removeAttribute('aria-expanded'); } };
   const named = () => { pdf.title = what() + ' PDF  ⌘P'; linkShows(); };
   const what = () => side === 'sheets' ? 'Call Sheet' : side === 'shots' ? (shots.boards() ? 'Storyboard' : 'Shot List') : side !== 'schedule' ? 'Breakdown' : sched === 'cast' ? 'Day Out of Days' : 'Schedule';
   function show(which){
     if (!on || side === which) return;
-    keep(); done(true); calls.done(true); calls.forget(); shots.done(true); shots.forget(); shutCal(); shutKinds(); shutOff(); closePanel(); side = which; picked.clear(); anchor = null; sched = null; back = null;
+    keep(); done(true); calls.done(true); calls.forget(); shots.done(true); shots.forget(); shutCal(); shutKinds(); shutOff(); closePanel(); links?.shut(); side = which; picked.clear(); anchor = null; sched = null; back = null;
     sideTabs.forEach(b => { const s = b.dataset.side === which; b.setAttribute('aria-selected', String(s)); b.tabIndex = s ? 0 : -1; });
     const board = which === 'schedule';
     root.querySelector('.mk-lists:not(.mk-sched)').hidden = which !== 'breakdown'; root.querySelector('.mk-sched').hidden = !board; root.querySelector('.mk-calls').hidden = which !== 'sheets'; root.classList.toggle('sheets', which === 'sheets'); root.querySelector('.mk-shots').hidden = which !== 'shots'; root.classList.toggle('shots', which === 'shots');
@@ -812,7 +812,7 @@
     if (!on) return;
     drop(false); keep(); done(true); calls.done(true); calls.forget(); shots.done(true); shots.forget(); shutCal(); shutKinds(); shutOff(); on = false; adding = null; back = null;
     document.body.classList.remove('maker'); bend();
-    root.hidden = tabs.hidden = pdf.hidden = disp.hidden = lnk.hidden = true; closePanel();
+    root.hidden = tabs.hidden = pdf.hidden = disp.hidden = lnk.hidden = true; closePanel(); links?.shut();
     main.inert = document.body.matches('.board-open,.ins-dash-on');
   }
   nameLogo();
@@ -841,7 +841,7 @@
   MW.addCommand('Storyboard PDF', () => makePdf('shotsboards'), '', 'Movie Maker');
   MW.addCommand('Call Sheets', () => { enter(); show('sheets'); }, '', 'Movie Maker');
   MW.addCommand('Call Sheet PDF', () => { enter(); if (on){ show('sheets'); makePdf('sheets'); } }, '', 'Movie Maker');
-  [['Call Sheet Link', 'sheets', 'call'], ['One-Line Schedule Link', 'schedule', 'line'], ['Day Out of Days Link', 'schedule', 'days'], ['Shot List Link', 'shots', 'shotsall']].forEach(([n, tab, kind]) => MW.addCommand(n, () => { enter(); if (on && links?.can){ show(tab); sendLink(kind); } }, '', 'Movie Maker'));
+  [['Send Call Sheet', 'sheets', 'call'], ['Send One-Line Schedule', 'schedule', 'line'], ['Send Day Out of Days', 'schedule', 'days'], ['Send Shot List', 'shots', 'shotsall']].forEach(([n, tab, kind]) => MW.addCommand(n, () => { enter(); if (on && links?.can){ show(tab); sendLink(kind); } }, '', 'Movie Maker'));
   MW.addCommand('Schedule', () => { enter(); show('schedule'); }, '', 'Movie Maker');
 
   /* ================= printable breakdown ================= */
@@ -1127,7 +1127,7 @@
       const check = kind === 'sheets' ? calls.check() : 0; if (!MW.NATIVE) MW.toast('PDF saved to your Downloads · ' + plural(pages.length, 'page') + (check ? ' · ' + plural(check, 'warning') + ' on this day' : ''), check ? 6000 : 3500); else if (check) MW.toast(plural(check, 'warning') + ' on this day', 6000); // the Mac app asks where to save, then says so
     } catch (err){ console.error(err); MW.toast('Could not make the PDF. Try again.', 4000); }
   }
-  // Schedule and Shots go out more than one way, so PDF and Copy link ask which. ⌘P makes the one on screen
+  // Schedule and Shots go out more than one way, so PDF and Send ask which. ⌘P makes the one on screen
   const ways = document.createElement('div'); let asked = pdf;
   ways.id = 'mk-ways'; ways.hidden = true; ways.setAttribute('role', 'menu');
   document.body.append(ways);
@@ -1140,7 +1140,7 @@
   }
   pdf.onclick = () => side === 'schedule' ? ask(pdf, [['schedule', 'Full schedule'], ['oneline', 'One-line schedule'], ['dood', 'Day out of days']]) : side === 'shots' ? ask(pdf, [['shots', esc(shots.name())], ['shotsall', 'All shots']]) : makePdf();
   lnk.onclick = () => side === 'schedule' ? ask(lnk, [['line', 'One-line schedule'], ['days', 'Day out of days']]) : side === 'shots' ? ask(lnk, [['shots', esc(shots.name())], ['shotsall', 'All shots']]) : sendLink('call');
-  function sendLink(kind){ keep(); done(true); calls.done(true); shots.done(true); links.copy(kind); }
+  function sendLink(kind){ keep(); done(true); calls.done(true); shots.done(true); links.open(kind, lnk); }
   ways.onclick = e => { const b = e.target.closest('[data-way]'); if (!b) return; shutWays(true); asked === lnk ? sendLink(b.dataset.way) : makePdf(b.dataset.way); };
   ways.onkeydown = e => {
     const L = [...ways.children], i = L.indexOf(document.activeElement);
@@ -1151,7 +1151,7 @@
   addEventListener('resize', () => shutWays()); new MutationObserver(() => { if ((side === 'schedule' || side === 'shots') && !pdf.hidden) pdf.setAttribute('aria-haspopup', 'menu'); else { pdf.removeAttribute('aria-haspopup'); pdf.removeAttribute('aria-expanded'); ways.hidden = true; } }).observe(pdf, {attributes:true, attributeFilter:['hidden', 'title']});
   Object.assign(calls, MW.callSheets({root, rows, sheet, count, view, esc, title, by, plural, two, f8, sum, CAT, LEFT, RIGHT, TIME, INK, items, told, place, putPlace, mins, tone, clock, oclock, readClock, dood, store, change, render:() => render(), goDay, visit, keyOf, isAway, head, words, picOk, film, span, wrap, cut}));
   Object.assign(shots, MW.shotList({root, rows, sheet, count, view, esc, plural, two, f8, TIME, told, hm, readTime, say, headHtml, change, read, goDay, shrink, named:() => named(), side:() => side, render:() => render()}));
-  if (window.MWLink) links = {can:window.MWLink.can, ...MW.makerLinks({calls, shots, read, plan, dood, title, told, place, tone, f8, TIME, plural})};
+  if (window.MWLink) links = {can:window.MWLink.can, ...MW.makerLinks({calls, shots, read, plan, dood, title, told, place, tone, f8, TIME, plural, esc, faces:loadFonts, span, wrap})};
   MW.maker = {read, title, link:kind => links.make(kind), daysFor:k => { const D = read(); return calls.forPart(k, D, plan(D)); }, enter, leave, makePdf, logo:bend, logoRest:mark.rest, get on(){ return on; }, get side(){ return side; }, get pdfName(){ return what(); }, show,
     undo:again => { if (!on) return false; MW.shutToast(); if (!(side === 'sheets' && calls.undo(again))){ again ? MW.doRedo() : MW.doUndo(); MW.refreshNow(); render(); repaint(); } return true; }};
 })();
