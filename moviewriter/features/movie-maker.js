@@ -120,7 +120,7 @@
   const narrow = () => small.matches || document.body.classList.contains('phone'); // Movie Maker needs the room
   const nameLogo = () => { const t = 'Switch to Movie ' + (MW.actor?.on ? 'Writer' : on || narrow() ? 'Actor' : 'Maker'); logo.title = t; logo.setAttribute('aria-label', t); };
   logo.onclick = () => { if (MW.actor?.on) MW.actor.leave(); else if (on || narrow()) MW.actor?.enter(); else enter(); };
-  const roomy = matchMedia('(min-width:1051px)'), mark = MW.logoMorph(logo, word, load); // the heads need the room
+  const roomy = matchMedia('(min-width:1051px)'), mark = MW.logoMorph(logo, word, load); MW.logoFile = load; // the heads need the room
   const says = () => on ? 'maker' : MW.actor?.on ? 'actor' : roomy.matches && document.body.classList.contains('tw-two') ? 'two' : 'writer';
   const bend = () => { nameLogo(); mark.go(says()); };
   roomy.addEventListener('change', () => mark.snap(says()));
@@ -1152,6 +1152,6 @@
   Object.assign(calls, MW.callSheets({root, rows, sheet, count, view, esc, title, by, plural, two, f8, sum, CAT, LEFT, RIGHT, TIME, INK, items, told, place, putPlace, mins, tone, clock, oclock, readClock, dood, store, change, render:() => render(), goDay, visit, keyOf, isAway, head, words, picOk, film, span, wrap, cut}));
   Object.assign(shots, MW.shotList({root, rows, sheet, count, view, esc, plural, two, f8, TIME, told, hm, readTime, say, headHtml, change, read, goDay, shrink, named:() => named(), side:() => side, render:() => render()}));
   if (window.MWLink) links = {can:window.MWLink.can, ...MW.makerLinks({calls, shots, read, plan, dood, title, told, place, tone, f8, TIME, plural})};
-  MW.maker = {read, title, link:kind => links.make(kind), daysFor:k => { const D = read(); return calls.forPart(k, D, plan(D)); }, enter, leave, makePdf, logo:bend, get on(){ return on; }, get side(){ return side; }, get pdfName(){ return what(); }, show,
+  MW.maker = {read, title, link:kind => links.make(kind), daysFor:k => { const D = read(); return calls.forPart(k, D, plan(D)); }, enter, leave, makePdf, logo:bend, logoRest:mark.rest, get on(){ return on; }, get side(){ return side; }, get pdfName(){ return what(); }, show,
     undo:again => { if (!on) return false; MW.shutToast(); if (!(side === 'sheets' && calls.undo(again))){ again ? MW.doRedo() : MW.doUndo(); MW.refreshNow(); render(); repaint(); } return true; }};
 })();

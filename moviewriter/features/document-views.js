@@ -1,6 +1,5 @@
 (() => {
   const tabs = [...document.querySelectorAll('.document-tabs button')];
-  const welcome = document.getElementById('welcome-card');
   const credit = document.getElementById('sample-credit');
   const pageMode = document.querySelector('.writing-view');
   const tools = document.querySelector('.top .tools');
@@ -52,27 +51,4 @@
       history.replaceState(history.state, '', url);
     }
   });
-  MW.on('document-ready', () => {
-    // The web version is a try-it-out page: greet visitors on every load,
-    // until they have a script of their own. Then open straight into it.
-    if (MW.NATIVE || welcome.open || /^#(write=|sides=|[a-z2-9]{4}-)/i.test(location.hash)) return;
-    if (Object.values(MW.lib()).some(doc => doc.source !== movieWriterDemo.source && (doc.blocks || []).some(block => (block.x || '').trim()))) return;
-    if (narrow.matches) document.activeElement?.blur(); // closing the card hands focus back, and on a phone that raises the keyboard
-    welcome.showModal();
-  });
-  document.getElementById('fileIn').addEventListener('change', event => {
-    if (welcome.open && event.target.files.length) welcome.close();
-  }, true);
-  welcome.onclick = event => {
-    const button = event.target.closest('button');
-    if (!button && event.target !== welcome) return;
-    if (!button) {
-      const box = welcome.getBoundingClientRect();
-      if (event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom) return;
-    }
-    if (button?.value === 'import') { MW.ACTIONS.import(); return; }
-    welcome.close();
-    if (button?.value === 'sample') MW.showSample();
-    if (button?.value === 'blank') { MW.insights.close(); MW.startWriting(); }
-  };
 })();

@@ -4,18 +4,24 @@
 .sample-attribution { font:italic 13px/1.45 var(--sans); color:var(--muted); margin:0}
 #sample-credit { text-align:center; padding:8px 0}
 #welcome-card { box-sizing:border-box; width:min(440px,calc(100vw - 24px)); padding:clamp(16px,5vw,32px); border:1px solid var(--hair2); border-radius:18px; background:var(--panel-solid); color:var(--text); box-shadow:0 16px 64px #0003; margin:auto}
-#welcome-card h1 { margin:0 0 12px}
-.welcome-wordmark {
-  display:block; width:142px; aspect-ratio:300/125; background:currentColor;
-  -webkit-mask:url('../app-icons/movie-writer.svg') center/contain no-repeat;
-  mask:url('../app-icons/movie-writer.svg') center/contain no-repeat}
-#welcome-card p { margin:7px 0 24px; font:14px var(--sans)}
-#welcome-card ul { padding-left:18px; margin:0 0 25px; font:14px/1.55 var(--sans)}
-#welcome-card li+li { margin-top:6px}
-#welcome-card footer { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px}
+#welcome-card h1 { margin:0; height:60px}
+#welcome-card :is(h1,.jobs) button { display:block; margin:0; padding:0; border:0; background:none; color:inherit; cursor:pointer}
+#welcome-logo { position:relative; margin-left:-5px!important; width:84px; height:32px; transform:scale(1.888); transform-origin:0 0; border-radius:4px}
+:is(#welcome-logo,.logo-glide) span { display:block; width:84px; height:32px; background:currentColor; --logo-art:url('../app-icons/movie-writer.svg'); -webkit-mask:var(--logo-art) 2.5px .5px/auto 31.25px no-repeat; mask:var(--logo-art) 2.5px .5px/auto 31.25px no-repeat}
+[data-side=maker]>span { --logo-art:url('../app-icons/movie-maker.svg')!important}
+[data-side=actor]>span { --logo-art:url('../app-icons/movie-actor.svg')!important}
+.logo-glide { position:fixed; left:0; top:0; z-index:100000; width:84px; height:32px; transform-origin:0 0; color:var(--ink,var(--text)); pointer-events:none}
+#welcome-card .jobs { margin:18px 0 24px; justify-items:start; display:grid}
+#welcome-card .jobs button[data-side] { padding:8px 0; font:17px/1.05 var(--sans); opacity:.64}
+#welcome-card .jobs button:hover { opacity:1}
+#welcome-card .jobs button[aria-pressed=true] { font-weight:600; opacity:1}
+#welcome-card :is(h1,.jobs) button:focus-visible { outline:2px solid currentColor; outline-offset:2px}
+@media(max-width:900px){ #welcome-card [data-side=maker]:not(#welcome-logo) { display:none} }
+#welcome-card footer { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px}
 #welcome-card footer .btn { min-width:0; padding:0 4px; height:36px; font-size:13px; white-space:nowrap}
+#welcome-card footer [hidden] { display:none}
 @media(max-width:360px){
-  #welcome-card footer { grid-template-columns:1fr 1fr 1.15fr; gap:4px}
+  #welcome-card footer { gap:4px}
   #welcome-card footer .btn { font-size:12px}
 }
 #welcome-card .dismiss { position:absolute; right:10px; top:8px; width:30px; height:30px; font-size:21px; background:transparent; color:var(--muted); border:0; cursor:pointer}
@@ -32,7 +38,7 @@
     .top .tools .writing-view { flex:none}
   }
 }
-@media print { #welcome-card,.document-tabs,.sample-attribution { display:none!important} }
+@media print { #welcome-card,.logo-glide,.document-tabs,.sample-attribution { display:none!important} }
 @media screen {
   #document-workspace { position:absolute; inset:88px 0 0; pointer-events:none}
   #document-workspace > main,#document-workspace > .open { pointer-events:auto}
@@ -42,7 +48,6 @@
   body.board-open .top { opacity:1}
   @media(max-width:940px){ #document-workspace { top:118px} }
 }
-#welcome-card footer{margin-top:22px}
 #welcome-card footer .btn.primary{background:var(--text);color:var(--panel-solid);border-color:var(--text)}
 #welcome-card footer .btn.primary:hover{filter:none;opacity:.88}
 #welcome-card footer .btn:focus-visible{outline:2px solid var(--text);outline-offset:2px}

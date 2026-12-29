@@ -6,7 +6,8 @@
 (() => {
   const MW = window.MW;
   if (!MW) return;
-  MW.logoMorph = (logo, word, load) => {
+  let drawn = null; // measured once, for the logo in the bar and the one on the welcome card
+  MW.logoMorph = (logo, word, load, card) => {
     const W = 496, H = 176, OX = 123, OY = 8, SIDE = 27.75, TIME = 600, SETTLE = 320, ROUND = [0, 2.5, 6, 11]; // four units to a pixel; the 2 stands left of Writer
     const calm = matchMedia('(prefers-reduced-motion:reduce)'), soft = u => { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * (3 - 2 * u); };
     const art = document.createElement('canvas'), ink = art.getContext('2d', {willReadFrequently:true}), seen = new Float32Array(W * H);
@@ -39,9 +40,10 @@
         if (!movie){ movie = distances(paths.slice(0, 1), 1); await pause(); }
         const plain = distances(paths.slice(1), 1), ink = [...plain.keys()].filter(i => plain[i] > 0), across = ink.map(i => i % W), end = f => across.reduce((a, b) => f(a, b)); await pause();
         made[k] = {melt:ROUND.map(r => rounder(plain, r)), left:end(Math.min), right:end(Math.max), foot:Math.floor(ink[ink.length - 1] / W)}; }
-      shapes = made;
+      return {made, movie};
     }
-    setTimeout(() => draw().catch(() => {}), 1500); // without the drawings the logo simply changes
+    const ready = () => (drawn ||= draw()).then(d => { shapes = d.made; movie = d.movie; }).catch(() => {}); // without the drawings the logo simply changes
+    setTimeout(ready, card ? 400 : 1500);
 
     function moment(){
       const {from:A, to:B, ms, x0, x1, rgb:[r, g, b]} = run, s = ms / 1000, p = ms / TIME, t = soft((p - .2) / .6), goo = soft(p / .45) * (1 - soft((p - .5) / .5)), free = s - TIME * .00074;
@@ -69,8 +71,9 @@
       requestAnimationFrame(() => { dispatchEvent(new Event('resize')); const dx = title && x0 - title.getBoundingClientRect().left; if (dx) title.animate([{transform:`translateX(${dx}px)`}, {transform:'none'}], {duration:700, easing:'cubic-bezier(.45,0,.2,1)'}); });
     }
     return {
+      ready, rest,
       go(next){
-        if (next === at) return; const was = at, wide = was === 'two' || next === 'two'; at = next; place();
+        if (next === at) return; const was = at, wide = was === 'two' || next === 'two'; at = next; if (!card) place();
         if (!shapes || calm.matches || document.hidden) return rest();
         let from = shapes[was]; if (run){ const now = seen.slice(); from = {...from, melt:[now, now, now, now]}; } cancelAnimationFrame(raf); clearTimeout(end); word.style.removeProperty('background'); // clicked again: carry on from what is on screen
         ink.fillStyle = getComputedStyle(word).backgroundColor; ink.fillRect(0, 0, 1, 1); const rgb = [...ink.getImageData(0, 0, 1, 1).data].slice(0, 3);
