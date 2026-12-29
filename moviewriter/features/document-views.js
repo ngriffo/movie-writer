@@ -55,7 +55,7 @@
   MW.on('document-ready', () => {
     // The web version is a try-it-out page: greet visitors on every load,
     // until they have a script of their own. Then open straight into it.
-    if (MW.NATIVE || welcome.open || /^#(write=|[a-z2-9]{4}-)/i.test(location.hash)) return;
+    if (MW.NATIVE || welcome.open || /^#(write=|sides=|[a-z2-9]{4}-)/i.test(location.hash)) return;
     if (Object.values(MW.lib()).some(doc => doc.source !== movieWriterDemo.source && (doc.blocks || []).some(block => (block.x || '').trim()))) return;
     if (narrow.matches) document.activeElement?.blur(); // closing the card hands focus back, and on a phone that raises the keyboard
     welcome.showModal();

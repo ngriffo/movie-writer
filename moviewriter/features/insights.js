@@ -895,7 +895,7 @@
   function sidesList(name){
     fresh(); const c = dashData?.cast.find(x => x.name === name); if(!c) return [];
     const n = new Map(); let sc = -1; dashBlocks.forEach((b, i) => { while(dashData.scenes[sc + 1]?.i <= i) sc++; if(b.dataset.t === 'character' && cleanName(textOf(b)) === name) n.set(sc, (n.get(sc) || 0) + 1); });
-    return [...new Set([...c.scenes, ...(sidesNamed ? c.named || [] : [])])].sort((a, b) => a - b).map(k => { const s = dashData.scenes[k]; return {n: s.opening ? '' : dashBlocks[s.i].dataset.n || s.n, head: s.opening ? 'Opening' : s.head, page: s.pg || Math.floor(s.p0) + 1, lines: n.get(k) || 0}; });
+    return [...new Set([...c.scenes, ...(sidesNamed ? c.named || [] : [])])].sort((a, b) => a - b).map(k => { const s = dashData.scenes[k]; return {b: dashBlocks[s.i], n: s.opening ? '' : dashBlocks[s.i].dataset.n || s.n, head: s.opening ? 'Opening' : s.head, page: s.pg || Math.floor(s.p0) + 1, lines: n.get(k) || 0}; });
   }
   function exportReport(kind){
     if(kind==='summary'){exportDashboard();return;}
