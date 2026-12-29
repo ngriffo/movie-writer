@@ -1,4 +1,4 @@
-/* The welcome card, on the website until there is a script of your own. It asks what you came to do, and its logo
+/* The welcome card, on every visit to the website; × goes back to your script. It asks what you came to do, and its logo
    works like the one in the corner: click it and it changes side. Choose how to start and the logo glides to its place. */
 (() => {
   const MW = window.MW, card = document.getElementById('welcome-card'), logo = document.getElementById('welcome-logo');
@@ -20,7 +20,6 @@
   }
   function greet(){
     if (MW.NATIVE || card.open || !MW.state.id || /^#(write=|sides=|[a-z2-9]{4}-)/i.test(location.hash)) return;
-    if (Object.values(MW.lib()).some(doc => doc.source !== movieWriterDemo.source && (doc.blocks || []).some(block => (block.x || '').trim()))) return;
     if (matchMedia('(max-width:600px)').matches) document.activeElement?.blur(); // closing the card hands focus back, and on a phone that raises the keyboard
     logo.title = 'Switch to ' + NAME[after()];
     card.showModal();
