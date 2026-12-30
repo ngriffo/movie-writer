@@ -7,8 +7,8 @@ for(let i=0;i<4;i++)put(i,1,i,i?{}:{date:'2099-01-14',call:420},{mins:60});put(4
 x.makerPlaces={'Charterhouse Square':'North gate, London; EC1M'};x.makerActors={WATSON:'Adam Keene',HOLMES:'Daniel Roe','SIR HENRY':'Owen Marsh'};x.makerCrew=[{id:'d1',name:'Directing',p:[{id:'p2',job:'2nd AD',name:'Nia Powell'}]}];
 const day2=(c,more={})=>x.makerDays={2:{c:{'SIR HENRY':c},l:[['Nia Powell','07700 900 142']],...more}};day2([555,630,705]);MW.commit();MW.maker.enter();await W(400);
 // every request, so what leaves is known; the Mac app has no server here, so one is played for it
-const real=window.fetch.bind(window),out=[],mem=new Map();let mode='';
-window.fetch=async(u,o={})=>{u=String(u);if(!/\/api\/c/.test(u))return real(u,o);out.push([u,o.body||'']);if(mode==='off')throw TypeError('offline');if(mode==='503')return new Response('{}',{status:503});if(!MW.NATIVE)return real(u,o);
+const real=window.fetch.bind(window),out=[],mem=new Map(),slow=[];let mode='';
+window.fetch=async(u,o={})=>{u=String(u);if(!/\/api\/c/.test(u))return real(u,o);out.push([u,o.body||'']);if(mode==='off')throw TypeError('offline');if(mode==='503')return new Response('{}',{status:503});if(!MW.NATIVE){const t=performance.now(),said=w=>slow.push(w+' after '+Math.round(performance.now()-t)+' ms');try{const r=await real(u,o);said(r.status);return r}catch(e){said(e.name);throw e}}
   if(o.method==='POST'){const b=JSON.parse(o.body),r=mem.get(b.id);if(r&&r.pw!==b.pw)return new Response('{}',{status:403});if(b.gone){mem.delete(b.id);return new Response('{"gone":true}')}mem.set(b.id,{pw:b.pw,box:b.box,u:(r?.u||0)+(r&&b.quiet?0:1)});return new Response(JSON.stringify({u:mem.get(b.id).u}))}
   const r=mem.get(/id=(\w+)/.exec(u)[1]);return new Response(JSON.stringify(r?{u:r.u,box:r.box}:{}),{status:r?200:404})};
 let copied='',shared=null;if(MW.NATIVE){Object.defineProperty(window,'__copied',{set:v=>{copied=v}});Object.defineProperty(window,'__shared',{set:v=>{shared=v}})}else{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{copied=t}}});Object.defineProperty(navigator,'share',{configurable:true,value:async v=>{shared=v}})}
@@ -17,6 +17,7 @@ $('[data-side=sheets]').click();await W(250);$$('[data-sheet]')[1].click();await
 await open();const one=link();ok('a short link',/^https:\/\/movie-writer\.vercel\.app\/c\/[A-Za-z0-9]{8}#[\w-]{22}$/.test(one)&&one.length<70,one);
 ok('a message ready to send',msg()==='Call sheet for Thursday, January 15. Crew call 7:00 AM. Tap your name to see your day.',msg());
 {const r=box.getBoundingClientRect();ok('the panel is on screen',r.left>=0&&r.right<=innerWidth&&r.top>0&&r.bottom<=innerHeight,r)}ok('Send, Copy and See it',b('share')&&b('copy')&&b('see'),box.textContent);
+if(!x.makerSent){ok('the short link was kept',false,[one.slice(0,60),slow,errs]);return R.join('\n')}
 const key=one.split('#')[1],sent=()=>out.map(x=>x.join(' ')).join('\n'),rec=x.makerSent['call:2'];
 ok('the key and the names never leave',!sent().includes(key)&&!/Owen|Marsh|Nia|Charterhouse|07700|HENRY|Regent/i.test(sent()),out);
 const body=JSON.parse(out.find(o=>o[1])[1]);ok('only what the picture shows can be read',JSON.stringify(Object.keys(body.card).sort())==='["b","c","d","k","n","of","t"]'&&body.card.c===420&&/^[a-e]{3}$/.test(body.card.b)&&/HOUND/i.test(body.card.t),body.card);
