@@ -3,7 +3,7 @@ const W=ms=>new Promise(r=>setTimeout(r,ms)),R=[],ok=(n,v,x)=>R.push((v?'ok   ':
 const until=async(f,ms=8000)=>{const t=performance.now();for(;;){let v;try{v=f()}catch{}if(v||performance.now()-t>ms)return v;await W(40)}};
 document.hasFocus=()=>true;await W(1000);document.querySelectorAll('dialog[open]').forEach(d=>d.close());MW.showSample();await W(900);
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],vis=e=>!!e&&e.offsetWidth>0,h=MW.blocks().filter(b=>MW.isSceneHeading(b)),x=MW.state.extra,put=(i,d,o,s={},m={})=>MW.setMeta(h[i],{shoot:{d,o,...s},...m});
-for(let i=0;i<4;i++)put(i,1,i,i?{}:{date:'2099-01-14',call:420},{mins:60});put(4,2,0,{call:420},{mins:120,loc:'Regent Street',shots:[{id:'aaaa1111',d:'Holmes steps off the kerb'}]});put(5,2,1,{},{mins:120});put(6,2,2,{},{mins:180,loc:'Charterhouse Square'});
+h.forEach(b=>MW.setMeta(b,{shoot:null,shots:null,mins:null,loc:null,line:null}));for(let i=0;i<4;i++)put(i,1,i,i?{}:{date:'2099-01-14',call:420},{mins:60});put(4,2,0,{call:420},{mins:120,loc:'Regent Street',shots:[{id:'aaaa1111',d:'Holmes steps off the kerb'}]});put(5,2,1,{},{mins:120});put(6,2,2,{},{mins:180,loc:'Charterhouse Square'});
 x.makerPlaces={'Charterhouse Square':'North gate, London; EC1M'};x.makerActors={WATSON:'Adam Keene',HOLMES:'Daniel Roe','SIR HENRY':'Owen Marsh'};x.makerCrew=[{id:'d1',name:'Directing',p:[{id:'p2',job:'2nd AD',name:'Nia Powell'}]}];
 const day2=(c,more={})=>x.makerDays={2:{c:{'SIR HENRY':c},l:[['Nia Powell','07700 900 142']],...more}};day2([555,630,705]);MW.commit();MW.maker.enter();await W(400);
 // every request, so what leaves is known; the Mac app has no server here, so one is played for it

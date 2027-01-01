@@ -1434,10 +1434,24 @@ function updateSampleContact(doc){
   }
   doc.sampleContactUpdated = true;
 }
+// The sample opens with beats, a shooting day and shots. Once for each copy, and never over anything someone put there.
+function fillSample(doc){
+  if(doc.source !== movieWriterDemo.source || doc.roomsFilled || isEditedSample(doc)) return;
+  doc.roomsFilled = true;
+  if(doc.extra?.board?.beats?.length || doc.blocks.some(b => b.m?.shoot || b.m?.shots)) return;
+  const R = movieWriterDemoRooms, scenes = doc.blocks.filter(b => b.t === 'scene'), put = (n, m) => { const b = scenes[n - 1]; b.m = {...m, ...b.m}; };
+  const day = new Date(); day.setDate(day.getDate() + 7 + (8 - day.getDay()) % 7); // a Monday, at least a week away
+  const date = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map(x => String(x).padStart(2, '0')).join('-');
+  R.day.forEach(({n, mins, line, a, call}, o) => put(n, {mins, line, loc:R.place, shoot:{d:1, o, ...(!o && {date, call}), ...(a && {a})}}));
+  for(const [n, list] of Object.entries(R.shots)) put(n, {shots:list.map((x, i) => ({id:'sample' + n + i, ...x}))});
+  doc.extra = doc.extra || {};
+  doc.extra.board = {pan:{x:0, y:0}, ...doc.extra.board, beats:R.beats.map(([color, x, y, text], i) => ({id:'sample' + i, x, y, text, color}))};
+}
 function openScript(id){
   if(state.id) saveNow();
   const l = lib(); const d = l[id]; if(!d) return;
   updateSampleContact(d);
+  fillSample(d);
   state.id = id; state.name = d.name || 'Untitled'; state.title = d.title || {}; state.extra = d.extra || {};
   $('#docName').value = state.name; renderTitle();
   load(d.blocks); undo = []; redo = []; commit();

@@ -3,7 +3,7 @@ const W=ms=>new Promise(r=>setTimeout(r,ms)),R=[],ok=(n,v,x)=>R.push((v?'ok   ':
 const until=async(f,ms=6000)=>{const t=performance.now();for(;;){let v;try{v=f()}catch{}if(v||performance.now()-t>ms)return v;await W(40)}};
 document.hasFocus=()=>true;await W(1000);document.querySelectorAll('dialog[open]').forEach(d=>d.close());MW.showSample();await W(900);
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],vis=e=>!!e&&e.offsetWidth>0,h=MW.blocks().filter(b=>MW.isSceneHeading(b)),x=MW.state.extra;
-const put=(i,d,o,s={},m={})=>MW.setMeta(h[i],{shoot:{d,o,...s},...m}),evil='<img src=x onerror="parent.hit=1">';
+h.forEach(b=>MW.setMeta(b,{shoot:null,shots:null,mins:null,loc:null,line:null}));const put=(i,d,o,s={},m={})=>MW.setMeta(h[i],{shoot:{d,o,...s},...m}),evil='<img src=x onerror="parent.hit=1">';
 for(let i=0;i<4;i++)put(i,1,i,i?{}:{date:'2099-01-14',call:420},{mins:60});
 put(4,2,0,{call:420},{mins:120,loc:'Regent Street',line:'Holmes spots the man. '+evil,items:[{cat:'props',text:'Walking stick'}],notes:[{text:'SECRET NOTE'}],shots:[{id:'aaaa1111',d:'Holmes steps off the kerb',s:'Wide',l:'24mm',n:'5'},{id:'bbbb2222',d:'The cab window drops',s:'Close-up'}]});
 put(5,2,1,{a:[['Lunch',60]]},{mins:120,loc:'Smithfield Market',shots:[{id:'cccc3333',d:'The rank from above'}]});put(6,2,2,{},{mins:180,loc:'Charterhouse Square',line:'Sir Henry has lost a boot.'});for(let i=7;i<20;i++)put(i,3+Math.floor((i-7)/4),(i-7)%4);
